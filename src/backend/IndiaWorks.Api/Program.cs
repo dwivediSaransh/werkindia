@@ -8,6 +8,13 @@ using IndiaWorks.Api.GraphQL.E02;
 using IndiaWorks.Api.GraphQL.E02.Types;
 using IndiaWorks.Api.GraphQL.E03;
 using IndiaWorks.Api.GraphQL.E03.Types;
+using IndiaWorks.Api.GraphQL.E04;
+using IndiaWorks.Api.GraphQL.E04.Types;
+using GraphQLErrorFilter = IndiaWorks.Api.GraphQL.E04.Types.GraphQLErrorFilter;
+using IndiaWorks.Api.GraphQL.E05;
+using IndiaWorks.Api.GraphQL.E05.Types;
+using CandidateQueries = IndiaWorks.Api.GraphQL.E06.ExposeQueries;
+using CandidateMutations = IndiaWorks.Api.GraphQL.E06.ExposeMutations;
 using IndiaWorks.Api.Options;
 using IndiaWorks.Api.Routing;
 using IndiaWorks.Api.Rest.E01;
@@ -43,6 +50,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 });
 builder.Services.AddIndiaWorksApplication();
 builder.Services.AddIndiaWorksInfrastructure(builder.Configuration);
+builder.Services.AddHttpContextAccessor();
 
 builder.Services
     .AddGraphQLServer()
@@ -66,13 +74,23 @@ builder.Services
     .AddTypeExtension<InvitationQueries>()
     .AddTypeExtension<InvitationMutations>()
     .AddTypeExtension<TaxonomyAndGeographyQueries>()
-    .AddType<JobFamilySummaryType>()
-    .AddType<RoleSummaryType>()
-    .AddType<SpecialisationSummaryType>()
-    .AddType<WorkContextSummaryType>()
-    .AddType<SkillSummaryType>()
-    .AddType<TaxonomyVersionSummaryType>()
-    .AddType<GeographySummaryType>()
+        .AddTypeExtension<CandidateAccessStatusQueries>()
+        .AddTypeExtension<UnlockCandidateProfileMutations>()
+        .AddTypeExtension<RoleTemplateDefaultQueries>()
+        .AddTypeExtension<ExposeMutations>()
+        .AddTypeExtension<CandidateQueries>()
+        .AddTypeExtension<CandidateMutations>()
+        .AddType<JobFamilySummaryType>()
+        .AddType<RoleSummaryType>()
+        .AddType<SpecialisationSummaryType>()
+        .AddType<WorkContextSummaryType>()
+        .AddType<SkillSummaryType>()
+        .AddType<TaxonomyVersionSummaryType>()
+        .AddType<GeographySummaryType>()
+        .AddType<RoleTemplateDefaultRequirementTypeType>()
+        .AddType<RoleTemplateDefaultRequirementsPayloadType>()
+        .AddType<CreateJobDraftPayloadType>()
+        .AddType<UpdateJobDraftPayloadType>()
     .ModifyRequestOptions(options =>
     {
         options.IncludeExceptionDetails = builder.Environment.IsDevelopment();
@@ -80,7 +98,7 @@ builder.Services
 
 var app = builder.Build();
 
-app.UseExceptionHandler();
+
 app.MapGet("/", () => Results.Redirect("/health"))
     .WithName("IndiaWorks.Root");
 app.MapGet("/ready", (Microsoft.Extensions.Options.IOptions<IndiaWorksApiOptions> options) =>

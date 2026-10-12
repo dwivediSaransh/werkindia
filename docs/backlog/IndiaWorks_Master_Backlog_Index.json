@@ -1,7 +1,7 @@
 {
   "schema": "indiaworks.hermes.backlog-index.v1",
-  "generatedAt": "2026-10-06T14:43:59.343076+00:00",
-  "activeSprint": "Sprint 3",
+  "generatedAt": "2026-10-12T04:04:37.951741+00:00",
+  "activeSprint": "Sprint 6",
   "sourceFiles": {
     "masterBacklog": "docs/backlog/IndiaWorks_Master_Backlog.csv",
     "qualityMatrix": "docs/backlog/IndiaWorks_Quality_Matrix.csv",
@@ -15,9 +15,9 @@
     "agentPackages": 278,
     "status": {
       "BLOCKED": 0,
-      "DONE": 75,
+      "DONE": 126,
       "IN PROGRESS": 0,
-      "TODO": 203
+      "TODO": 152
     },
     "priority": {
       "P0": 264,
@@ -40,8 +40,7 @@
     }
   },
   "nextReadyStoryIds": [
-    "IW8-076",
-    "IW8-079"
+    "IW8-127"
   ],
   "sprints": [
     {
@@ -165,22 +164,12 @@
       "totalStories": 20,
       "statusCounts": {
         "BLOCKED": 0,
-        "DONE": 16,
+        "DONE": 20,
         "IN PROGRESS": 0,
-        "TODO": 4
+        "TODO": 0
       },
-      "dependencyReadyByPriority": [
-        "IW8-076",
-        "IW8-079"
-      ],
-      "blockingDependencies": {
-        "IW8-077": [
-          "IW8-076"
-        ],
-        "IW8-078": [
-          "IW8-076"
-        ]
-      },
+      "dependencyReadyByPriority": [],
+      "blockingDependencies": {},
       "storyIds": [
         "IW8-060",
         "IW8-061",
@@ -213,77 +202,12 @@
       "totalStories": 18,
       "statusCounts": {
         "BLOCKED": 0,
-        "DONE": 0,
+        "DONE": 18,
         "IN PROGRESS": 0,
-        "TODO": 18
+        "TODO": 0
       },
-      "dependencyReadyByPriority": [
-        "IW8-080"
-      ],
-      "blockingDependencies": {
-        "IW8-081": [
-          "IW8-080"
-        ],
-        "IW8-082": [
-          "IW8-080"
-        ],
-        "IW8-083": [
-          "IW8-080"
-        ],
-        "IW8-084": [
-          "IW8-080"
-        ],
-        "IW8-085": [
-          "IW8-080"
-        ],
-        "IW8-086": [
-          "IW8-080"
-        ],
-        "IW8-087": [
-          "IW8-080"
-        ],
-        "IW8-088": [
-          "IW8-080"
-        ],
-        "IW8-089": [
-          "IW8-081",
-          "IW8-082",
-          "IW8-083",
-          "IW8-084",
-          "IW8-085",
-          "IW8-086",
-          "IW8-087",
-          "IW8-088"
-        ],
-        "IW8-090": [
-          "IW8-089"
-        ],
-        "IW8-091": [
-          "IW8-083"
-        ],
-        "IW8-092": [
-          "IW8-090",
-          "IW8-091"
-        ],
-        "IW8-093": [
-          "IW8-092"
-        ],
-        "IW8-094": [
-          "IW8-092"
-        ],
-        "IW8-095": [
-          "IW8-092",
-          "IW8-093"
-        ],
-        "IW8-096": [
-          "IW8-091"
-        ],
-        "IW8-097": [
-          "IW8-094",
-          "IW8-095",
-          "IW8-096"
-        ]
-      },
+      "dependencyReadyByPriority": [],
+      "blockingDependencies": {},
       "storyIds": [
         "IW8-080",
         "IW8-081",
@@ -314,73 +238,12 @@
       "totalStories": 17,
       "statusCounts": {
         "BLOCKED": 0,
-        "DONE": 0,
+        "DONE": 17,
         "IN PROGRESS": 0,
-        "TODO": 17
+        "TODO": 0
       },
       "dependencyReadyByPriority": [],
-      "blockingDependencies": {
-        "IW8-098": [
-          "IW8-095"
-        ],
-        "IW8-099": [
-          "IW8-098",
-          "IW8-096"
-        ],
-        "IW8-100": [
-          "IW8-098"
-        ],
-        "IW8-101": [
-          "IW8-099"
-        ],
-        "IW8-102": [
-          "IW8-099"
-        ],
-        "IW8-103": [
-          "IW8-098"
-        ],
-        "IW8-104": [
-          "IW8-098"
-        ],
-        "IW8-105": [
-          "IW8-098"
-        ],
-        "IW8-106": [
-          "IW8-100",
-          "IW8-101",
-          "IW8-102",
-          "IW8-103",
-          "IW8-104",
-          "IW8-105"
-        ],
-        "IW8-107": [
-          "IW8-080"
-        ],
-        "IW8-108": [
-          "IW8-107"
-        ],
-        "IW8-109": [
-          "IW8-080"
-        ],
-        "IW8-110": [
-          "IW8-094",
-          "IW8-108",
-          "IW8-109"
-        ],
-        "IW8-111": [
-          "IW8-110"
-        ],
-        "IW8-112": [
-          "IW8-111",
-          "IW8-106"
-        ],
-        "IW8-113": [
-          "IW8-112"
-        ],
-        "IW8-114": [
-          "IW8-113"
-        ]
-      },
+      "blockingDependencies": {},
       "storyIds": [
         "IW8-098",
         "IW8-099",
@@ -410,57 +273,14 @@
       "totalStories": 18,
       "statusCounts": {
         "BLOCKED": 0,
-        "DONE": 0,
+        "DONE": 12,
         "IN PROGRESS": 0,
-        "TODO": 18
+        "TODO": 6
       },
       "dependencyReadyByPriority": [
-        "IW8-115"
+        "IW8-127"
       ],
       "blockingDependencies": {
-        "IW8-116": [
-          "IW8-115"
-        ],
-        "IW8-117": [
-          "IW8-115"
-        ],
-        "IW8-118": [
-          "IW8-115"
-        ],
-        "IW8-119": [
-          "IW8-115"
-        ],
-        "IW8-120": [
-          "IW8-115"
-        ],
-        "IW8-121": [
-          "IW8-116",
-          "IW8-117",
-          "IW8-118",
-          "IW8-119",
-          "IW8-120"
-        ],
-        "IW8-122": [
-          "IW8-121"
-        ],
-        "IW8-123": [
-          "IW8-121"
-        ],
-        "IW8-124": [
-          "IW8-121"
-        ],
-        "IW8-125": [
-          "IW8-121"
-        ],
-        "IW8-126": [
-          "IW8-122",
-          "IW8-123",
-          "IW8-124",
-          "IW8-125"
-        ],
-        "IW8-127": [
-          "IW8-126"
-        ],
         "IW8-128": [
           "IW8-127"
         ],
@@ -471,7 +291,6 @@
           "IW8-127"
         ],
         "IW8-131": [
-          "IW8-126",
           "IW8-127"
         ],
         "IW8-132": [
@@ -515,12 +334,11 @@
         "IN PROGRESS": 0,
         "TODO": 20
       },
-      "dependencyReadyByPriority": [],
+      "dependencyReadyByPriority": [
+        "IW8-133",
+        "IW8-146"
+      ],
       "blockingDependencies": {
-        "IW8-133": [
-          "IW8-090",
-          "IW8-110"
-        ],
         "IW8-134": [
           "IW8-133"
         ],
@@ -529,8 +347,7 @@
           "IW8-134"
         ],
         "IW8-136": [
-          "IW8-135",
-          "IW8-109"
+          "IW8-135"
         ],
         "IW8-137": [
           "IW8-136"
@@ -561,10 +378,6 @@
           "IW8-141",
           "IW8-142"
         ],
-        "IW8-146": [
-          "IW8-121",
-          "IW8-090"
-        ],
         "IW8-147": [
           "IW8-146",
           "IW8-136"
@@ -583,7 +396,6 @@
           "IW8-145"
         ],
         "IW8-150": [
-          "IW8-090",
           "IW8-136"
         ],
         "IW8-151": [
@@ -632,7 +444,10 @@
         "IN PROGRESS": 0,
         "TODO": 18
       },
-      "dependencyReadyByPriority": [],
+      "dependencyReadyByPriority": [
+        "IW8-163",
+        "IW8-165"
+      ],
       "blockingDependencies": {
         "IW8-153": [
           "IW8-148",
@@ -666,16 +481,9 @@
           "IW8-150",
           "IW8-154"
         ],
-        "IW8-163": [
-          "IW8-115",
-          "IW8-080"
-        ],
         "IW8-164": [
           "IW8-163",
           "IW8-162"
-        ],
-        "IW8-165": [
-          "IW8-080"
         ],
         "IW8-166": [
           "IW8-165",
@@ -732,15 +540,13 @@
         "IN PROGRESS": 0,
         "TODO": 20
       },
-      "dependencyReadyByPriority": [],
+      "dependencyReadyByPriority": [
+        "IW8-171",
+        "IW8-180"
+      ],
       "blockingDependencies": {
-        "IW8-171": [
-          "IW8-115",
-          "IW8-080"
-        ],
         "IW8-172": [
-          "IW8-171",
-          "IW8-087"
+          "IW8-171"
         ],
         "IW8-173": [
           "IW8-171",
@@ -766,10 +572,6 @@
         "IW8-179": [
           "IW8-178"
         ],
-        "IW8-180": [
-          "IW8-084",
-          "IW8-115"
-        ],
         "IW8-181": [
           "IW8-180"
         ],
@@ -778,8 +580,7 @@
           "IW8-162"
         ],
         "IW8-183": [
-          "IW8-148",
-          "IW8-115"
+          "IW8-148"
         ],
         "IW8-184": [
           "IW8-183"
@@ -844,11 +645,10 @@
         "IN PROGRESS": 0,
         "TODO": 19
       },
-      "dependencyReadyByPriority": [],
+      "dependencyReadyByPriority": [
+        "IW8-191"
+      ],
       "blockingDependencies": {
-        "IW8-191": [
-          "IW8-115"
-        ],
         "IW8-192": [
           "IW8-191"
         ],
@@ -864,12 +664,10 @@
           "IW8-194"
         ],
         "IW8-196": [
-          "IW8-195",
-          "IW8-113"
+          "IW8-195"
         ],
         "IW8-197": [
-          "IW8-196",
-          "IW8-077"
+          "IW8-196"
         ],
         "IW8-198": [
           "IW8-193"
@@ -955,10 +753,11 @@
         "IN PROGRESS": 0,
         "TODO": 17
       },
-      "dependencyReadyByPriority": [],
+      "dependencyReadyByPriority": [
+        "IW8-220"
+      ],
       "blockingDependencies": {
         "IW8-210": [
-          "IW8-121",
           "IW8-193"
         ],
         "IW8-211": [
@@ -969,8 +768,7 @@
           "IW8-211"
         ],
         "IW8-213": [
-          "IW8-212",
-          "IW8-125"
+          "IW8-212"
         ],
         "IW8-214": [
           "IW8-213"
@@ -991,9 +789,6 @@
         "IW8-219": [
           "IW8-218"
         ],
-        "IW8-220": [
-          "IW8-120"
-        ],
         "IW8-221": [
           "IW8-220"
         ],
@@ -1004,8 +799,7 @@
           "IW8-222"
         ],
         "IW8-224": [
-          "IW8-222",
-          "IW8-077"
+          "IW8-222"
         ],
         "IW8-225": [
           "IW8-221",
@@ -1050,20 +844,18 @@
         "TODO": 17
       },
       "dependencyReadyByPriority": [
+        "IW8-227",
+        "IW8-234",
         "IW8-238",
         "IW8-240",
         "IW8-242"
       ],
       "blockingDependencies": {
-        "IW8-227": [
-          "IW8-080"
-        ],
         "IW8-228": [
           "IW8-227"
         ],
         "IW8-229": [
-          "IW8-228",
-          "IW8-110"
+          "IW8-228"
         ],
         "IW8-230": [
           "IW8-229",
@@ -1077,11 +869,7 @@
           "IW8-229"
         ],
         "IW8-233": [
-          "IW8-232",
-          "IW8-113"
-        ],
-        "IW8-234": [
-          "IW8-120"
+          "IW8-232"
         ],
         "IW8-235": [
           "IW8-234",
@@ -1095,12 +883,10 @@
           "IW8-189"
         ],
         "IW8-239": [
-          "IW8-238",
-          "IW8-078"
+          "IW8-238"
         ],
         "IW8-241": [
-          "IW8-240",
-          "IW8-078"
+          "IW8-240"
         ],
         "IW8-243": [
           "IW8-232",
@@ -1142,14 +928,12 @@
         "TODO": 18
       },
       "dependencyReadyByPriority": [
+        "IW8-244",
         "IW8-246",
         "IW8-248",
         "IW8-257"
       ],
       "blockingDependencies": {
-        "IW8-244": [
-          "IW8-115"
-        ],
         "IW8-245": [
           "IW8-244"
         ],
@@ -1158,7 +942,6 @@
           "IW8-246"
         ],
         "IW8-249": [
-          "IW8-108",
           "IW8-248"
         ],
         "IW8-250": [
