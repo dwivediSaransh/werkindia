@@ -3,6 +3,7 @@ import { JobPortalComponent } from '../job-portal/job-portal.component';
 import { JobDetailComponent } from './pages/job-detail/job-detail.component';
 import { BuildCandidateMobileOtpLoginScreenComponent } from './build-candidate-mobile-otp-login-screen/build-candidate-mobile-otp-login-screen.component';
 import { BuildCandidateProfileCompletionShellComponent } from './build-candidate-profile-completion-shell/build-candidate-profile-completion-shell.component';
+import { BuildCandidateOccupationAndExperienceEditorComponent } from './build-candidate-occupation-and-experience-editor/build-candidate-occupation-and-experience-editor.component';
 import { authGuard, personaGuard } from '../../core/auth/auth.guards';
 
 export const candidateRoutes: Routes = [
@@ -16,6 +17,12 @@ export const candidateRoutes: Routes = [
     path: 'profile',
     component: BuildCandidateProfileCompletionShellComponent,
     title: 'IndiaWorks — Candidate Profile',
+    canActivate: [authGuard, personaGuard('Candidate')],
+  },
+  {
+    path: 'profile/occupations',
+    component: BuildCandidateOccupationAndExperienceEditorComponent,
+    title: 'IndiaWorks — Candidate Occupations',
     canActivate: [authGuard, personaGuard('Candidate')],
   },
   {
