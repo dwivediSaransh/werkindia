@@ -1,0 +1,418 @@
+<div class="container mx-auto p-4 max-w-4xl">
+  <!-- Education Section -->
+  <section class="mb-8 bg-white rounded-lg shadow p-6 hover:shadow-md transition-shadow">
+    <div
+      *ngIf="vm().education.state === 'loading'"
+      class="text-center py-8"
+      data-testid="loading-state"
+    >
+      <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
+      <p class="mt-4 text-gray-600">Loading education data...</p>
+    </div>
+
+    <div
+      *ngIf="vm().education.state === 'error' && vm().education.errorMessage"
+      class="text-center py-4 bg-red-50 text-red-600 rounded-lg p-4 mb-4"
+      data-testid="education-error"
+    >
+      <p>{{ vm().education.errorMessage }}</p>
+    </div>
+
+    <div *ngIf="vm().education.state !== 'loading'" class="space-y-6">
+      <div class="flex items-center justify-between">
+        <h2 class="text-2xl font-bold">Education</h2>
+        <div class="flex items-center space-x-3">
+          <span
+            *ngIf="vm().education.state === 'success'"
+            class="text-green-600 font-semibold"
+            data-testid="education-success"
+            >Saved!</span
+          >
+          <span
+            *ngIf="vm().education.state === 'skipped'"
+            class="text-gray-500 font-semibold"
+            data-testid="education-skipped"
+            >Skipped</span
+          >
+        </div>
+      </div>
+
+      <form class="space-y-6">
+        <!-- Education Level -->
+        <div class="space-y-2">
+          <label class="block text-sm font-medium text-gray-700">
+            Education Level <span class="text-red-500">*</span>
+          </label>
+          <select
+            [ngModel]="vm().education.educationLevelCode"
+            (ngModelChange)="selectEducationLevel($event)"
+            name="educationLevel"
+            data-testid="education-level-select"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-base"
+          >
+            <option [ngValue]="null">Select education level</option>
+            <option *ngFor="let level of educationLevels" [value]="level.code">
+              {{ level.name }}
+            </option>
+          </select>
+        </div>
+
+        <!-- Course Code -->
+        <div class="space-y-2">
+          <label class="block text-sm font-medium text-gray-700"> Course Code (Optional) </label>
+          <input
+            type="text"
+            [ngModel]="vm().education.courseCode"
+            (ngModelChange)="setCourseCode($event)"
+            name="courseCode"
+            data-testid="course-code-input"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-base"
+          />
+        </div>
+
+        <!-- Field of Study -->
+        <div class="space-y-2">
+          <label class="block text-sm font-medium text-gray-700"> Field of Study (Optional) </label>
+          <input
+            type="text"
+            [ngModel]="vm().education.fieldOfStudy"
+            (ngModelChange)="setFieldOfStudy($event)"
+            name="fieldOfStudy"
+            data-testid="field-of-study-input"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-base"
+          />
+        </div>
+
+        <!-- Institution -->
+        <div class="space-y-2">
+          <label class="block text-sm font-medium text-gray-700"> Institution (Optional) </label>
+          <input
+            type="text"
+            [ngModel]="vm().education.institution"
+            (ngModelChange)="setInstitution($event)"
+            name="institution"
+            data-testid="institution-input"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-base"
+          />
+        </div>
+
+        <!-- Completion Year -->
+        <div class="space-y-2">
+          <label class="block text-sm font-medium text-gray-700">
+            Completion Year (Optional)
+          </label>
+          <input
+            type="number"
+            min="1900"
+            max="2100"
+            [ngModel]="vm().education.completionYear"
+            (ngModelChange)="setCompletionYear($event)"
+            name="completionYear"
+            data-testid="completion-year-input"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-base"
+          />
+        </div>
+
+        <!-- Is Highest -->
+        <div class="pt-2">
+          <label class="flex items-center space-x-3 cursor-pointer">
+            <input
+              type="checkbox"
+              [ngModel]="vm().education.isHighest"
+              (ngModelChange)="setIsHighest($event)"
+              name="isHighest"
+              data-testid="is-highest-checkbox"
+              class="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded"
+            />
+            <span class="text-sm font-medium text-gray-700">
+              This is my highest education level
+            </span>
+          </label>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="pt-4 flex items-center space-x-4">
+          <button
+            type="button"
+            (click)="saveEducation()"
+            [disabled]="vm().education.state === 'submitting'"
+            data-testid="save-education-button"
+            class="flex-1 py-3 px-4 bg-primary text-white font-medium rounded-lg shadow hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center space-x-2"
+          >
+            <span
+              *ngIf="vm().education.state === 'submitting'"
+              class="animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full"
+            ></span>
+            <span>{{
+              vm().education.state === 'submitting' ? 'Saving...' : 'Save Education'
+            }}</span>
+          </button>
+          <button
+            type="button"
+            (click)="skipEducation()"
+            [disabled]="vm().education.state === 'submitting'"
+            data-testid="skip-education-button"
+            class="py-3 px-6 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 focus:outline-none transition-colors"
+          >
+            Skip
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- Skill Section -->
+  <section class="mb-8 bg-white rounded-lg shadow p-6 hover:shadow-md transition-shadow">
+    <div
+      *ngIf="vm().skill.state === 'loading'"
+      class="text-center py-8"
+      data-testid="loading-state"
+    >
+      <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
+      <p class="mt-4 text-gray-600">Loading skill data...</p>
+    </div>
+
+    <div
+      *ngIf="vm().skill.state === 'error' && vm().skill.errorMessage"
+      class="text-center py-4 bg-red-50 text-red-600 rounded-lg p-4 mb-4"
+      data-testid="skill-error"
+    >
+      <p>{{ vm().skill.errorMessage }}</p>
+    </div>
+
+    <div *ngIf="vm().skill.state !== 'loading'" class="space-y-6">
+      <div class="flex items-center justify-between">
+        <h2 class="text-2xl font-bold">Skills</h2>
+        <div class="flex items-center space-x-3">
+          <span
+            *ngIf="vm().skill.state === 'success'"
+            class="text-green-600 font-semibold"
+            data-testid="skill-success"
+            >Saved!</span
+          >
+          <span
+            *ngIf="vm().skill.state === 'skipped'"
+            class="text-gray-500 font-semibold"
+            data-testid="skill-skipped"
+            >Skipped</span
+          >
+        </div>
+      </div>
+
+      <form class="space-y-6">
+        <!-- Skill -->
+        <div class="space-y-2">
+          <label class="block text-sm font-medium text-gray-700">
+            Skill <span class="text-red-500">*</span>
+          </label>
+          <select
+            [ngModel]="vm().skill.skillId"
+            (ngModelChange)="selectSkill($event)"
+            name="skill"
+            data-testid="skill-select"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-base"
+          >
+            <option [ngValue]="null">Select skill</option>
+            <option *ngFor="let skill of availableSkills()" [value]="skill.id">
+              {{ skill.name }}
+            </option>
+          </select>
+        </div>
+
+        <!-- Proficiency -->
+        <div class="space-y-2">
+          <label class="block text-sm font-medium text-gray-700"> Proficiency (Optional) </label>
+          <input
+            type="text"
+            [ngModel]="vm().skill.proficiency"
+            (ngModelChange)="setProficiency($event)"
+            name="proficiency"
+            data-testid="proficiency-input"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-base"
+          />
+        </div>
+
+        <!-- Experience Months -->
+        <div class="space-y-2">
+          <label class="block text-sm font-medium text-gray-700">
+            Experience in Months (Optional)
+          </label>
+          <input
+            type="number"
+            min="0"
+            [ngModel]="vm().skill.experienceMonths"
+            (ngModelChange)="setExperienceMonths($event)"
+            name="experienceMonths"
+            data-testid="experience-months-input"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-base"
+          />
+        </div>
+
+        <!-- Last Used Date -->
+        <div class="space-y-2">
+          <label class="block text-sm font-medium text-gray-700"> Last Used Date (Optional) </label>
+          <input
+            type="date"
+            [ngModel]="vm().skill.lastUsedDate"
+            (ngModelChange)="setLastUsedDate($event)"
+            name="lastUsedDate"
+            data-testid="last-used-date-input"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-base"
+          />
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="pt-4 flex items-center space-x-4">
+          <button
+            type="button"
+            (click)="saveSkill()"
+            [disabled]="vm().skill.state === 'submitting'"
+            data-testid="save-skill-button"
+            class="flex-1 py-3 px-4 bg-primary text-white font-medium rounded-lg shadow hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center space-x-2"
+          >
+            <span
+              *ngIf="vm().skill.state === 'submitting'"
+              class="animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full"
+            ></span>
+            <span>{{ vm().skill.state === 'submitting' ? 'Saving...' : 'Save Skill' }}</span>
+          </button>
+          <button
+            type="button"
+            (click)="skipSkill()"
+            [disabled]="vm().skill.state === 'submitting'"
+            data-testid="skip-skill-button"
+            class="py-3 px-6 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 focus:outline-none transition-colors"
+          >
+            Skip
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- Language Section -->
+  <section class="mb-8 bg-white rounded-lg shadow p-6 hover:shadow-md transition-shadow">
+    <div
+      *ngIf="vm().language.state === 'loading'"
+      class="text-center py-8"
+      data-testid="loading-state"
+    >
+      <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
+      <p class="mt-4 text-gray-600">Loading language data...</p>
+    </div>
+
+    <div
+      *ngIf="vm().language.state === 'error' && vm().language.errorMessage"
+      class="text-center py-4 bg-red-50 text-red-600 rounded-lg p-4 mb-4"
+      data-testid="language-error"
+    >
+      <p>{{ vm().language.errorMessage }}</p>
+    </div>
+
+    <div *ngIf="vm().language.state !== 'loading'" class="space-y-6">
+      <div class="flex items-center justify-between">
+        <h2 class="text-2xl font-bold">Languages</h2>
+        <div class="flex items-center space-x-3">
+          <span
+            *ngIf="vm().language.state === 'success'"
+            class="text-green-600 font-semibold"
+            data-testid="language-success"
+            >Saved!</span
+          >
+          <span
+            *ngIf="vm().language.state === 'skipped'"
+            class="text-gray-500 font-semibold"
+            data-testid="language-skipped"
+            >Skipped</span
+          >
+        </div>
+      </div>
+
+      <form class="space-y-6">
+        <!-- Language -->
+        <div class="space-y-2">
+          <label class="block text-sm font-medium text-gray-700">
+            Language <span class="text-red-500">*</span>
+          </label>
+          <select
+            [ngModel]="vm().language.languageCode"
+            (ngModelChange)="selectLanguage($event)"
+            name="language"
+            data-testid="language-select"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-base"
+          >
+            <option [ngValue]="null">Select language</option>
+            <option *ngFor="let lang of availableLanguages" [value]="lang.code">
+              {{ lang.name }}
+            </option>
+          </select>
+        </div>
+
+        <!-- Speaking Level -->
+        <div class="space-y-2">
+          <label class="block text-sm font-medium text-gray-700"> Speaking Level (Optional) </label>
+          <input
+            type="text"
+            [ngModel]="vm().language.speakingLevel"
+            (ngModelChange)="setSpeakingLevel($event)"
+            name="speakingLevel"
+            data-testid="speaking-level-input"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-base"
+          />
+        </div>
+
+        <!-- Reading Level -->
+        <div class="space-y-2">
+          <label class="block text-sm font-medium text-gray-700"> Reading Level (Optional) </label>
+          <input
+            type="text"
+            [ngModel]="vm().language.readingLevel"
+            (ngModelChange)="setReadingLevel($event)"
+            name="readingLevel"
+            data-testid="reading-level-input"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-base"
+          />
+        </div>
+
+        <!-- Writing Level -->
+        <div class="space-y-2">
+          <label class="block text-sm font-medium text-gray-700"> Writing Level (Optional) </label>
+          <input
+            type="text"
+            [ngModel]="vm().language.writingLevel"
+            (ngModelChange)="setWritingLevel($event)"
+            name="writingLevel"
+            data-testid="writing-level-input"
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-base"
+          />
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="pt-4 flex items-center space-x-4">
+          <button
+            type="button"
+            (click)="saveLanguage()"
+            [disabled]="vm().language.state === 'submitting'"
+            data-testid="save-language-button"
+            class="flex-1 py-3 px-4 bg-primary text-white font-medium rounded-lg shadow hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center space-x-2"
+          >
+            <span
+              *ngIf="vm().language.state === 'submitting'"
+              class="animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full"
+            ></span>
+            <span>{{ vm().language.state === 'submitting' ? 'Saving...' : 'Save Language' }}</span>
+          </button>
+          <button
+            type="button"
+            (click)="skipLanguage()"
+            [disabled]="vm().language.state === 'submitting'"
+            data-testid="skip-language-button"
+            class="py-3 px-6 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 focus:outline-none transition-colors"
+          >
+            Skip
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
