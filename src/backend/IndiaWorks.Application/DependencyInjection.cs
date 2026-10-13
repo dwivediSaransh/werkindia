@@ -54,6 +54,7 @@ public static class DependencyInjection
         services.AddScoped<UpdateCandidateCredentialsAssetsAndPrivacyService>();
         services.AddScoped<JobSearchProjectorService>();
         services.AddScoped<RebuildJobSearchProjectionsHandler>();
+        services.AddSingleton<JobSearchInputParser>();
 
         return services;
     }

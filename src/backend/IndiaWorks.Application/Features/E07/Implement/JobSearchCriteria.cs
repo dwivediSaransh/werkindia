@@ -1,0 +1,81 @@
+using System;
+using System.Collections.Generic;
+using IndiaWorks.Domain.E05;
+using IndiaWorks.Domain.E06;
+using IndiaWorks.Domain.E07;
+
+namespace IndiaWorks.Application.Features.E07.Implement;
+
+/// <summary>
+/// Normalized internal search criteria representing validated client filters,
+/// sort directives, and cursor boundaries.
+/// </summary>
+public sealed record JobSearchCriteria(
+    string? Query,
+    IReadOnlyList<Guid>? JobFamilyIds,
+    IReadOnlyList<Guid>? RoleIds,
+    IReadOnlyList<Guid>? SpecialisationIds,
+    IReadOnlyList<string>? OrganisationIndustryCodes,
+    IReadOnlyList<string>? EmployerSectors,
+    IReadOnlyList<string>? EducationLevelCodes,
+    int? MinExperienceMonths,
+    int? MaxExperienceMonths,
+    IReadOnlyList<EngagementMode>? EngagementModes,
+    IReadOnlyList<WorkMode>? WorkModes,
+    IReadOnlyList<Urgency>? HiringUrgencies,
+    IReadOnlyList<Guid>? GeographyIds,
+    decimal? Latitude,
+    decimal? Longitude,
+    decimal? RadiusKm,
+    decimal? MonthlyMinSalary,
+    decimal? MonthlyMaxSalary,
+    DateTime? PostedAfterUtc,
+    IReadOnlyList<string>? EmployeeBands,
+    bool VerifiedEmployerOnly,
+    bool DirectEmployerOnly,
+    bool? FresherFriendly,
+    bool? HasImmediateCall,
+    bool? HasWhatsAppContact,
+    IReadOnlyList<Guid>? SkillIds,
+    IReadOnlyList<Guid>? LanguageIds,
+    IReadOnlyList<string>? LanguageCodes,
+    IReadOnlyList<Guid>? CredentialTypeIds,
+    IReadOnlyList<Guid>? AssetTypeIds,
+    IReadOnlyList<Guid>? BenefitTypeIds,
+    IReadOnlyList<string>? BenefitCodes,
+    JobSort Sort,
+    JobSearchCursor? Cursor,
+    int PageSize
+)
+{
+    public JobSearchFilter ToDomainFilter() => new(
+        Query: Query,
+        RoleIds: RoleIds,
+        SpecialisationIds: SpecialisationIds,
+        WorkModes: WorkModes,
+        EngagementModes: EngagementModes,
+        MinMonthlySalary: MonthlyMinSalary,
+        MaxMonthlySalary: MonthlyMaxSalary,
+        MaxExperienceMonths: MaxExperienceMonths,
+        FresherFriendly: FresherFriendly,
+        VerifiedEmployerOnly: VerifiedEmployerOnly ? true : null,
+        DirectEmployerOnly: DirectEmployerOnly ? true : null,
+        GeographyIds: GeographyIds,
+        Urgencies: HiringUrgencies,
+        HasImmediateCall: HasImmediateCall,
+        HasWhatsAppContact: HasWhatsAppContact,
+        SkillIds: SkillIds,
+        LanguageCodes: LanguageCodes,
+        CredentialTypeIds: CredentialTypeIds,
+        AssetTypeIds: AssetTypeIds,
+        BenefitCodes: BenefitCodes
+    );
+
+    public JobSearchSort ToDomainSort() => Sort switch
+    {
+        JobSort.SalaryHighToLow => JobSearchSort.Salary,
+        JobSort.Distance => JobSearchSort.Nearest,
+        JobSort.Newest => JobSearchSort.Newest,
+        _ => JobSearchSort.Relevance
+    };
+}
