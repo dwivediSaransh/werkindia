@@ -79,6 +79,12 @@ public class AppDbContext : DbContext
     public DbSet<CandidateLocationPreference> CandidateLocationPreferences => Set<CandidateLocationPreference>();
     public DbSet<CandidateConsent> CandidateConsents => Set<CandidateConsent>();
     public DbSet<JobSearchProjection> JobSearchProjections => Set<JobSearchProjection>();
+    public DbSet<JobSearchSkillBridge> JobSearchSkillBridges => Set<JobSearchSkillBridge>();
+    public DbSet<JobSearchLanguageBridge> JobSearchLanguageBridges => Set<JobSearchLanguageBridge>();
+    public DbSet<JobSearchCredentialBridge> JobSearchCredentialBridges => Set<JobSearchCredentialBridge>();
+    public DbSet<JobSearchAssetBridge> JobSearchAssetBridges => Set<JobSearchAssetBridge>();
+    public DbSet<JobSearchBenefitBridge> JobSearchBenefitBridges => Set<JobSearchBenefitBridge>();
+    public DbSet<JobSearchGeographyBridge> JobSearchGeographyBridges => Set<JobSearchGeographyBridge>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

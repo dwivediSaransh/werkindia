@@ -2860,6 +2860,174 @@ namespace IndiaWorks.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("IndiaWorks.Domain.E07.JobSearchAssetBridge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AssetTypeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AssetTypeName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("JobSearchProjectionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssetTypeId");
+
+                    b.HasIndex("JobSearchProjectionId");
+
+                    b.HasIndex("AssetTypeId", "JobSearchProjectionId");
+
+                    b.ToTable("JobSearchAssetBridges", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E07.JobSearchBenefitBridge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("BenefitCode")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("BenefitName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<Guid>("JobSearchProjectionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BenefitCode");
+
+                    b.HasIndex("JobSearchProjectionId");
+
+                    b.HasIndex("BenefitCode", "JobSearchProjectionId");
+
+                    b.ToTable("JobSearchBenefitBridges", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E07.JobSearchCredentialBridge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CredentialTypeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CredentialTypeName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("JobSearchProjectionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CredentialTypeId");
+
+                    b.HasIndex("JobSearchProjectionId");
+
+                    b.HasIndex("CredentialTypeId", "JobSearchProjectionId");
+
+                    b.ToTable("JobSearchCredentialBridges", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E07.JobSearchGeographyBridge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("City")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("GeographyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("JobSearchProjectionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("Latitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<decimal?>("Longitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GeographyId");
+
+                    b.HasIndex("JobSearchProjectionId");
+
+                    b.HasIndex("GeographyId", "JobSearchProjectionId");
+
+                    b.ToTable("JobSearchGeographyBridges", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E07.JobSearchLanguageBridge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("JobSearchProjectionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("LanguageCode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("LanguageName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("MinProficiency")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobSearchProjectionId");
+
+                    b.HasIndex("LanguageCode");
+
+                    b.HasIndex("LanguageCode", "JobSearchProjectionId");
+
+                    b.ToTable("JobSearchLanguageBridges", (string)null);
+                });
+
             modelBuilder.Entity("IndiaWorks.Domain.E07.JobSearchProjection", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3060,6 +3228,36 @@ namespace IndiaWorks.Infrastructure.Migrations
                     b.HasIndex("Status", "RoleId");
 
                     b.ToTable("JobSearchProjections", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E07.JobSearchSkillBridge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("JobSearchProjectionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("SkillId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SkillName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobSearchProjectionId");
+
+                    b.HasIndex("SkillId");
+
+                    b.HasIndex("SkillId", "JobSearchProjectionId");
+
+                    b.ToTable("JobSearchSkillBridges", (string)null);
                 });
 
             modelBuilder.Entity("IndiaWorks.Domain.E13.JobModerationReview", b =>
@@ -3756,6 +3954,72 @@ namespace IndiaWorks.Infrastructure.Migrations
                     b.Navigation("CandidateProfile");
                 });
 
+            modelBuilder.Entity("IndiaWorks.Domain.E07.JobSearchAssetBridge", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E07.JobSearchProjection", "JobSearchProjection")
+                        .WithMany("Assets")
+                        .HasForeignKey("JobSearchProjectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("JobSearchProjection");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E07.JobSearchBenefitBridge", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E07.JobSearchProjection", "JobSearchProjection")
+                        .WithMany("Benefits")
+                        .HasForeignKey("JobSearchProjectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("JobSearchProjection");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E07.JobSearchCredentialBridge", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E07.JobSearchProjection", "JobSearchProjection")
+                        .WithMany("Credentials")
+                        .HasForeignKey("JobSearchProjectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("JobSearchProjection");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E07.JobSearchGeographyBridge", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E07.JobSearchProjection", "JobSearchProjection")
+                        .WithMany("Geographies")
+                        .HasForeignKey("JobSearchProjectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("JobSearchProjection");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E07.JobSearchLanguageBridge", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E07.JobSearchProjection", "JobSearchProjection")
+                        .WithMany("Languages")
+                        .HasForeignKey("JobSearchProjectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("JobSearchProjection");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E07.JobSearchSkillBridge", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E07.JobSearchProjection", "JobSearchProjection")
+                        .WithMany("Skills")
+                        .HasForeignKey("JobSearchProjectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("JobSearchProjection");
+                });
+
             modelBuilder.Entity("IndiaWorks.Domain.E13.JobModerationReview", b =>
                 {
                     b.HasOne("IndiaWorks.Domain.E05.JobPosting", "JobPosting")
@@ -3816,6 +4080,21 @@ namespace IndiaWorks.Infrastructure.Migrations
                     b.Navigation("JobScreeningQuestions");
 
                     b.Navigation("JobSkillRequirements");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E07.JobSearchProjection", b =>
+                {
+                    b.Navigation("Assets");
+
+                    b.Navigation("Benefits");
+
+                    b.Navigation("Credentials");
+
+                    b.Navigation("Geographies");
+
+                    b.Navigation("Languages");
+
+                    b.Navigation("Skills");
                 });
 #pragma warning restore 612, 618
         }

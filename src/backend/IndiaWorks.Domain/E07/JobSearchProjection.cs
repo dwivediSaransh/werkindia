@@ -62,6 +62,14 @@ public sealed class JobSearchProjection
     public DateTime CreatedAt { get; private set; }
     public DateTime? UpdatedAt { get; private set; }
 
+    // Facet bridges
+    public ICollection<JobSearchSkillBridge> Skills { get; private set; } = new List<JobSearchSkillBridge>();
+    public ICollection<JobSearchLanguageBridge> Languages { get; private set; } = new List<JobSearchLanguageBridge>();
+    public ICollection<JobSearchCredentialBridge> Credentials { get; private set; } = new List<JobSearchCredentialBridge>();
+    public ICollection<JobSearchAssetBridge> Assets { get; private set; } = new List<JobSearchAssetBridge>();
+    public ICollection<JobSearchBenefitBridge> Benefits { get; private set; } = new List<JobSearchBenefitBridge>();
+    public ICollection<JobSearchGeographyBridge> Geographies { get; private set; } = new List<JobSearchGeographyBridge>();
+
     private JobSearchProjection() { }
 
     public static JobSearchProjection Create(
@@ -183,6 +191,36 @@ public sealed class JobSearchProjection
         UpdatedAt = DateTime.UtcNow;
     }
 
+    public void AddSkill(Guid skillId, string skillName, bool isRequired = false)
+    {
+        Skills.Add(JobSearchSkillBridge.Create(Id, skillId, skillName, isRequired));
+    }
+
+    public void AddLanguage(string languageCode, string languageName, string? minProficiency = null, bool isRequired = false)
+    {
+        Languages.Add(JobSearchLanguageBridge.Create(Id, languageCode, languageName, minProficiency, isRequired));
+    }
+
+    public void AddCredential(Guid credentialTypeId, string credentialTypeName, bool isRequired = false)
+    {
+        Credentials.Add(JobSearchCredentialBridge.Create(Id, credentialTypeId, credentialTypeName, isRequired));
+    }
+
+    public void AddAsset(Guid assetTypeId, string assetTypeName, bool isRequired = false)
+    {
+        Assets.Add(JobSearchAssetBridge.Create(Id, assetTypeId, assetTypeName, isRequired));
+    }
+
+    public void AddBenefit(string benefitCode, string benefitName)
+    {
+        Benefits.Add(JobSearchBenefitBridge.Create(Id, benefitCode, benefitName));
+    }
+
+    public void AddGeography(Guid geographyId, string city, string state, decimal? latitude = null, decimal? longitude = null, bool isPrimary = false)
+    {
+        Geographies.Add(JobSearchGeographyBridge.Create(Id, geographyId, city, state, latitude, longitude, isPrimary));
+    }
+
     public JobSearchReadModel ToReadModel() => new(
         Id: Id,
         JobPostingId: JobPostingId,
@@ -242,7 +280,12 @@ public sealed record JobSearchFilter(
     IReadOnlyCollection<Guid>? GeographyIds = null,
     IReadOnlyCollection<Urgency>? Urgencies = null,
     bool? HasImmediateCall = null,
-    bool? HasWhatsAppContact = null
+    bool? HasWhatsAppContact = null,
+    IReadOnlyCollection<Guid>? SkillIds = null,
+    IReadOnlyCollection<string>? LanguageCodes = null,
+    IReadOnlyCollection<Guid>? CredentialTypeIds = null,
+    IReadOnlyCollection<Guid>? AssetTypeIds = null,
+    IReadOnlyCollection<string>? BenefitCodes = null
 );
 
 public enum JobSearchSort
@@ -416,7 +459,8 @@ public static class JobSearchQueryEngine
                 query = query.Where(x => x.DirectEmployer);
 
             if (filter.GeographyIds != null && filter.GeographyIds.Count > 0)
-                query = query.Where(x => x.PrimaryGeographyId.HasValue && filter.GeographyIds.Contains(x.PrimaryGeographyId.Value));
+                query = query.Where(x => (x.PrimaryGeographyId.HasValue && filter.GeographyIds.Contains(x.PrimaryGeographyId.Value)) ||
+                                         x.Geographies.Any(g => filter.GeographyIds.Contains(g.GeographyId)));
 
             if (filter.Urgencies != null && filter.Urgencies.Count > 0)
                 query = query.Where(x => filter.Urgencies.Contains(x.Urgency));
@@ -426,6 +470,21 @@ public static class JobSearchQueryEngine
 
             if (filter.HasWhatsAppContact == true)
                 query = query.Where(x => x.HasWhatsAppContact);
+
+            if (filter.SkillIds != null && filter.SkillIds.Count > 0)
+                query = query.Where(x => x.Skills.Any(s => filter.SkillIds.Contains(s.SkillId)));
+
+            if (filter.LanguageCodes != null && filter.LanguageCodes.Count > 0)
+                query = query.Where(x => x.Languages.Any(l => filter.LanguageCodes.Contains(l.LanguageCode)));
+
+            if (filter.CredentialTypeIds != null && filter.CredentialTypeIds.Count > 0)
+                query = query.Where(x => x.Credentials.Any(c => filter.CredentialTypeIds.Contains(c.CredentialTypeId)));
+
+            if (filter.AssetTypeIds != null && filter.AssetTypeIds.Count > 0)
+                query = query.Where(x => x.Assets.Any(a => filter.AssetTypeIds.Contains(a.AssetTypeId)));
+
+            if (filter.BenefitCodes != null && filter.BenefitCodes.Count > 0)
+                query = query.Where(x => x.Benefits.Any(b => filter.BenefitCodes.Contains(b.BenefitCode)));
         }
 
         // 5. Deterministic sorting with Id tie-breaker
