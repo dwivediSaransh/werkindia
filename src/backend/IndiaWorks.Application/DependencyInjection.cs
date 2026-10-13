@@ -2,9 +2,15 @@ using Microsoft.Extensions.DependencyInjection;
 using IndiaWorks.Application.Features.E01.Create;
 using IndiaWorks.Application.Features.E01.Implement;
 using IndiaWorks.Application.Features.E02.Implement;
+using IndiaWorks.Application.Features.E04.Create;
 using IndiaWorks.Application.Features.E04.Implement;
 using IndiaWorks.Application.Features.E04.Provision;
 using IndiaWorks.Application.Features.E04.Receive;
+using IndiaWorks.Application.Features.E05.Implement;
+using IndiaWorks.Application.Features.E06.Implement;
+using IndiaWorks.Application.Features.E07.Implement;
+using IndiaWorks.Application.Features.E13.Add;
+
 
 namespace IndiaWorks.Application;
 
@@ -20,7 +26,6 @@ public static class DependencyInjection
         services.AddScoped<RequestOtpUseCase>();
         services.AddScoped<VerifyOtpUseCase>();
         services.AddScoped<CompleteAuthUseCase>();
-
         services.AddSingleton(ProviderServices.JwtSettings);
         services.AddScoped<IJwtTokenService, JwtTokenService>();
 
@@ -32,6 +37,22 @@ public static class DependencyInjection
         services.AddScoped<EntitlementEvaluator>();
         services.AddScoped<ProvisionCandidateUnlockHandler>();
         services.AddScoped<ReceivePaymentWebhookHandler>();
+        services.AddScoped<CreateCheckoutSessionHandler>();
+        services.AddScoped<ChangePlanHandler>();
+        services.AddScoped<CancelSubscriptionHandler>();
+        services.AddScoped<CreateJobDraftService>();
+        services.AddScoped<UpdateJobDraftService>();
+        services.AddScoped<RoleTemplateDefaultRequirementService>();
+        services.AddScoped<AddJobModerationReviewService>();
+        services.AddScoped<RecordJobPublicationEventService>();
+        services.AddScoped<GetJobPublicationHistoryService>();
+        services.AddScoped<ValidateJobPublicationService>();
+        services.AddScoped<JobLifecycleService>();
+        services.AddScoped<GetMyCandidateProfileService>();
+        services.AddScoped<UpdateCandidateBasicsAndPreferencesService>();
+        services.AddScoped<UpdateCandidateStructuredCollectionsService>();
+        services.AddScoped<UpdateCandidateCredentialsAssetsAndPrivacyService>();
+        services.AddScoped<JobSearchProjectorService>();
 
         return services;
     }
