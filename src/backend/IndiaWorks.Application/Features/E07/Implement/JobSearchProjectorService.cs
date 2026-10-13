@@ -52,6 +52,7 @@ public sealed class JobSearchProjectorService(
         // Build projection from canonical aggregate
         var role = jobPosting.JobPostingRole.FirstOrDefault();
         var expReq = jobPosting.JobExperienceRequirements.FirstOrDefault();
+        var eduReq = jobPosting.JobEducationRequirements.FirstOrDefault();
         var loc = jobPosting.JobLocations.FirstOrDefault();
 
         // Determine work mode - default to Onsite (JobLocation doesn't have remote/work mode info)
@@ -62,8 +63,10 @@ public sealed class JobSearchProjectorService(
             ? jobPosting.Description[..300] + "..."
             : jobPosting.Description;
 
-        Guid? roleGuid = role != null ? Guid.Parse($"00000000-0000-0000-0000-{role.RoleId:d12}") : null;
-        Guid? specGuid = role?.SpecialisationId != null ? Guid.Parse($"00000000-0000-0000-0000-{role.SpecialisationId.Value:d12}") : null;
+        Guid? roleGuid = role != null ? Guid.Parse($"{role.RoleId:d32}") : null;
+        Guid? specGuid = role?.SpecialisationId.HasValue == true 
+            ? Guid.Parse($"{role.SpecialisationId.Value:d32}") 
+            : null;
 
         var projection = JobSearchProjection.Create(
             jobPostingId: jobPosting.Id,
@@ -81,11 +84,13 @@ public sealed class JobSearchProjectorService(
             employeeBand: employeeBand,
             descriptionSnippet: snippet,
             roleId: roleGuid,
-            roleName: role != null ? $"Role-{role.RoleId}" : null,
+            roleName: role != null ? role.Role?.CanonicalName ?? $"Role-{role.RoleId}" : null,
             specialisationId: specGuid,
             minExperienceMonths: expReq?.MinMonths,
             maxExperienceMonths: expReq?.MaxMonths,
-            fresherFriendly: (expReq == null || !expReq.MinMonths.HasValue || expReq.MinMonths.Value == 0),
+            fresherFriendly: expReq?.MinMonths == 0,
+            minEducationLevelCode: eduReq?.EducationLevelCode,
+            courseCode: eduReq?.CourseCode,
             minSalary: minSalary,
             maxSalary: maxSalary,
             payFrequency: payFrequency,

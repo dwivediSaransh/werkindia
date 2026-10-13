@@ -40,6 +40,7 @@ public sealed class JobSearchProjection
     public int? MaxExperienceMonths { get; private set; }
     public bool FresherFriendly { get; private set; }
     public string? MinEducationLevelCode { get; private set; }
+    public string? CourseCode { get; private set; }
     public decimal? MinSalary { get; private set; }
     public decimal? MaxSalary { get; private set; }
     public PayFrequency? PayFrequency { get; private set; }
@@ -99,6 +100,7 @@ public sealed class JobSearchProjection
         int? maxExperienceMonths = null,
         bool fresherFriendly = false,
         string? minEducationLevelCode = null,
+        string? courseCode = null,
         decimal? minSalary = null,
         decimal? maxSalary = null,
         PayFrequency? payFrequency = null,
@@ -155,6 +157,7 @@ public sealed class JobSearchProjection
             MaxExperienceMonths = maxExperienceMonths,
             FresherFriendly = fresherFriendly || (minExperienceMonths == 0),
             MinEducationLevelCode = minEducationLevelCode?.Trim(),
+            CourseCode = courseCode?.Trim(),
             MinSalary = minSalary,
             MaxSalary = maxSalary,
             PayFrequency = payFrequency,
@@ -253,8 +256,8 @@ public sealed class JobSearchProjection
         Urgency: Urgency,
         HasImmediateCall: HasImmediateCall,
         HasWhatsAppContact: HasWhatsAppContact,
-        PostedAt: PostedAt
-    );
+        PostedAt: PostedAt,
+        CourseCode: CourseCode);
 }
 
 public static class JobSearchErrorCodes
@@ -271,6 +274,9 @@ public sealed class JobSearchFacetCounts
     public IReadOnlyDictionary<Guid, int> SpecialisationIds { get; init; } = null!;
     public IReadOnlyDictionary<WorkMode, int> WorkModes { get; init; } = null!;
     public IReadOnlyDictionary<EngagementMode, int> EngagementModes { get; init; } = null!;
+    public IReadOnlyDictionary<string, int> EducationLevelCounts { get; init; } = null!;
+    public IReadOnlyDictionary<string, int> ExperienceBucketCounts { get; init; } = null!;
+    public IReadOnlyDictionary<string, int> CourseCodeCounts { get; init; } = null!;
 }
 
 public sealed record JobSearchFilter(
@@ -350,7 +356,8 @@ public sealed record JobSearchReadModel(
     Urgency Urgency,
     bool HasImmediateCall,
     bool HasWhatsAppContact,
-    DateTime? PostedAt
+    DateTime? PostedAt,
+    string? CourseCode
 );
 
 public sealed class JobSearchEngineResult
@@ -512,7 +519,26 @@ public static class JobSearchQueryEngine
             WorkModes = filtered.GroupBy(x => x.WorkMode)
                                 .ToDictionary(g => g.Key, g => g.Count()),
             EngagementModes = filtered.GroupBy(x => x.EngagementMode)
-                                      .ToDictionary(g => g.Key, g => g.Count())
+                                      .ToDictionary(g => g.Key, g => g.Count()),
+            EducationLevelCounts = filtered.Where(x => x.MinEducationLevelCode != null)
+                                           .GroupBy(x => x.MinEducationLevelCode!)
+                                           .ToDictionary(g => g.Key, g => g.Count()),
+            ExperienceBucketCounts = filtered.GroupBy(x => 
+                                                    x.FresherFriendly ? "FRESHER" : 
+                                                    x.MaxExperienceMonths.HasValue ? 
+                                                        x.MaxExperienceMonths.Value switch
+                                                        {
+                                                            <= 12 => "0-1",
+                                                            <= 36 => "1-3", 
+                                                            <= 60 => "3-5",
+                                                            _ => "5+"
+                                                        } : 
+                                                        "5+"
+                                                )
+                                           .ToDictionary(g => g.Key, g => g.Count()),
+            CourseCodeCounts = filtered.Where(x => x.CourseCode != null)
+                                       .GroupBy(x => x.CourseCode!)
+                                       .ToDictionary(g => g.Key, g => g.Count())
         };
 
         // 5. Deterministic sorting with Id tie-breaker
