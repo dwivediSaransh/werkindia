@@ -265,6 +265,14 @@ public static class JobSearchErrorCodes
     public const string InvalidCursor = "INVALID_CURSOR";
 }
 
+public sealed class JobSearchFacetCounts
+{
+    public IReadOnlyDictionary<Guid, int> RoleIds { get; init; } = null!;
+    public IReadOnlyDictionary<Guid, int> SpecialisationIds { get; init; } = null!;
+    public IReadOnlyDictionary<WorkMode, int> WorkModes { get; init; } = null!;
+    public IReadOnlyDictionary<EngagementMode, int> EngagementModes { get; init; } = null!;
+}
+
 public sealed record JobSearchFilter(
     string? Query = null,
     IReadOnlyCollection<Guid>? RoleIds = null,
@@ -306,7 +314,8 @@ public sealed record JobSearchPageInfo(
 public sealed record JobSearchResultPage(
     IReadOnlyList<JobSearchReadModel> Items,
     int TotalCount,
-    JobSearchPageInfo PageInfo
+    JobSearchPageInfo PageInfo,
+    JobSearchFacetCounts? FacetCounts = null
 );
 
 public sealed record JobSearchReadModel(
@@ -487,6 +496,25 @@ public static class JobSearchQueryEngine
                 query = query.Where(x => x.Benefits.Any(b => filter.BenefitCodes.Contains(b.BenefitCode)));
         }
 
+        var filtered = query.ToList();
+
+        // Compute facet counts
+        var facetCounts = new JobSearchFacetCounts
+        {
+            RoleIds = filtered.Where(x => x.RoleId.HasValue)
+                              .Select(x => x.RoleId!.Value)
+                              .GroupBy(id => id)
+                              .ToDictionary(g => g.Key, g => g.Count()),
+            SpecialisationIds = filtered.Where(x => x.SpecialisationId.HasValue)
+                                        .Select(x => x.SpecialisationId!.Value)
+                                        .GroupBy(id => id)
+                                        .ToDictionary(g => g.Key, g => g.Count()),
+            WorkModes = filtered.GroupBy(x => x.WorkMode)
+                                .ToDictionary(g => g.Key, g => g.Count()),
+            EngagementModes = filtered.GroupBy(x => x.EngagementMode)
+                                      .ToDictionary(g => g.Key, g => g.Count())
+        };
+
         // 5. Deterministic sorting with Id tie-breaker
         IOrderedEnumerable<JobSearchProjection> ordered = sort switch
         {
@@ -529,7 +557,8 @@ public static class JobSearchQueryEngine
         var page = new JobSearchResultPage(
             readModels,
             totalCount,
-            new JobSearchPageInfo(hasNextPage, hasPreviousPage, startCursor, endCursor)
+            new JobSearchPageInfo(hasNextPage, hasPreviousPage, startCursor, endCursor),
+            facetCounts
         );
 
         return JobSearchEngineResult.Success(page);
