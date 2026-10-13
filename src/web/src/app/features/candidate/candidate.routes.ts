@@ -6,6 +6,7 @@ import { BuildCandidateProfileCompletionShellComponent } from './build-candidate
 import { BuildCandidateOccupationAndExperienceEditorComponent } from './build-candidate-occupation-and-experience-editor/build-candidate-occupation-and-experience-editor.component';
 import { BuildCandidateEducationSkillsAndLanguagesEditorComponent } from './build-candidate-education-skills-and-languages-editor/build-candidate-education-skills-and-languages-editor.component';
 import { BuildCandidateCredentialsAssetsAndWorkPreferenceEditorComponent } from './build-candidate-credentials-assets-and-work-preference-editor/build-candidate-credentials-assets-and-work-preference-editor.component';
+import { BuildCandidatePrivacyDiscoverabilityControlsComponent } from './build-candidate-privacy-discoverability-controls/build-candidate-privacy-discoverability-controls.component';
 import { authGuard, personaGuard } from '../../core/auth/auth.guards';
 
 export const candidateRoutes: Routes = [
@@ -37,6 +38,12 @@ export const candidateRoutes: Routes = [
     path: 'profile/preferences',
     component: BuildCandidateCredentialsAssetsAndWorkPreferenceEditorComponent,
     title: 'IndiaWorks — Candidate Credentials, Assets & Preferences',
+    canActivate: [authGuard, personaGuard('Candidate')],
+  },
+  {
+    path: 'profile/privacy',
+    component: BuildCandidatePrivacyDiscoverabilityControlsComponent,
+    title: 'IndiaWorks — Candidate Privacy & Discoverability',
     canActivate: [authGuard, personaGuard('Candidate')],
   },
   {
