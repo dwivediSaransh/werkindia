@@ -31,6 +31,15 @@ public class ImplementTests
             return Task.FromResult(posting);
         }
 
+        public Task<IReadOnlyList<JobPosting>> GetPublishedPostingsAsync(DateTime? sinceUtc = null, int limit = 1000, CancellationToken cancellationToken = default)
+        {
+            var list = _store.Values
+                .Where(p => p.Status == DraftStatus.Published && (sinceUtc == null || p.UpdatedAt >= sinceUtc.Value))
+                .Take(limit)
+                .ToList();
+            return Task.FromResult<IReadOnlyList<JobPosting>>(list);
+        }
+
         public Task SaveChangesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
@@ -70,6 +79,12 @@ public class ImplementTests
         {
             IReadOnlyList<JobSearchProjection> list = _store.Values.ToList();
             return Task.FromResult(list);
+        }
+
+        public Task TruncateAllAsync(CancellationToken cancellationToken = default)
+        {
+            _store.Clear();
+            return Task.CompletedTask;
         }
 
         public Task SaveChangesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
@@ -221,5 +236,47 @@ public class ImplementTests
         // Assert
         Assert.False(result.IsSuccess);
         Assert.Equal(JobSearchProjectorErrorCodes.JobPostingNotFound, result.ErrorCode);
+    }
+
+    [Fact]
+    public async Task RebuildJobSearchProjectionsHandler_TruncatesAndRebuilds_Successfully()
+    {
+        // Arrange
+        var jobRepo = new InMemoryJobPostingRepository();
+        var projRepo = new InMemoryJobSearchProjectionRepository();
+        var serviceLogger = NullLogger<JobSearchProjectorService>.Instance;
+        var handlerLogger = NullLogger<RebuildJobSearchProjectionsHandler>.Instance;
+        var projectorService = new JobSearchProjectorService(jobRepo, projRepo, serviceLogger);
+        var handler = new RebuildJobSearchProjectionsHandler(jobRepo, projRepo, projectorService, handlerLogger);
+
+        var orgId = Guid.NewGuid();
+        for (int i = 0; i < 4; i++)
+        {
+            var p = JobPosting.Create(
+                organisationId: orgId,
+                title: $"Driver Role {i}",
+                description: $"Driver details {i}",
+                engagementMode: EngagementMode.Contract
+            );
+            p.Submit();
+            p.Publish();
+            await jobRepo.AddAsync(p);
+        }
+
+        var command = new RebuildJobSearchProjectionsCommand(
+            WatermarkSinceUtc: null,
+            TruncateBeforeRebuild: true,
+            BatchSize: 100);
+
+        // Act
+        var result = await handler.HandleAsync(command);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        Assert.Equal(4, result.TotalProcessed);
+        Assert.Equal(4, result.TotalProjected);
+
+        var projections = await projRepo.GetAllAsync();
+        Assert.Equal(4, projections.Count);
     }
 }

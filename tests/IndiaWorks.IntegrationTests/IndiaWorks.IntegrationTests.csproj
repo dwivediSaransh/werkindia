@@ -31,6 +31,7 @@
     <ProjectReference Include="..\..\src\backend\IndiaWorks.Domain\IndiaWorks.Domain.csproj" />
     <ProjectReference Include="..\..\src\backend\IndiaWorks.Infrastructure\IndiaWorks.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\backend\IndiaWorks.Contracts\IndiaWorks.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\backend\IndiaWorks.Workers\IndiaWorks.Workers.csproj" />
   </ItemGroup>
 
 </Project>

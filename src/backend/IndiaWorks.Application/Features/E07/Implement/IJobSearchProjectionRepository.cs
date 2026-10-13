@@ -9,5 +9,6 @@ public interface IJobSearchProjectionRepository
     Task UpsertAsync(JobSearchProjection projection, CancellationToken cancellationToken = default);
     Task DeleteByJobPostingIdAsync(Guid jobPostingId, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<JobSearchProjection>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task TruncateAllAsync(CancellationToken cancellationToken = default);
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
 }

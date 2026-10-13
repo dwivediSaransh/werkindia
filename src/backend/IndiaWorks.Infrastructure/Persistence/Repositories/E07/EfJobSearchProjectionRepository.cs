@@ -77,6 +77,12 @@ public sealed class EfJobSearchProjectionRepository(AppDbContext dbContext) : IJ
             .ToListAsync(cancellationToken);
     }
 
+    public async Task TruncateAllAsync(CancellationToken cancellationToken = default)
+    {
+        dbContext.JobSearchProjections.RemoveRange(dbContext.JobSearchProjections);
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         await dbContext.SaveChangesAsync(cancellationToken);

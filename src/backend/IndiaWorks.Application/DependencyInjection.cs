@@ -53,6 +53,7 @@ public static class DependencyInjection
         services.AddScoped<UpdateCandidateStructuredCollectionsService>();
         services.AddScoped<UpdateCandidateCredentialsAssetsAndPrivacyService>();
         services.AddScoped<JobSearchProjectorService>();
+        services.AddScoped<RebuildJobSearchProjectionsHandler>();
 
         return services;
     }
