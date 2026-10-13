@@ -1,7 +1,7 @@
 {
   "schema": "indiaworks.hermes.backlog-index.v1",
-  "generatedAt": "2026-10-12T04:56:34.841214+00:00",
-  "activeSprint": "Sprint 6",
+  "generatedAt": "2026-10-13T05:44:26.256909+00:00",
+  "activeSprint": "Sprint 7",
   "sourceFiles": {
     "masterBacklog": "docs/backlog/IndiaWorks_Master_Backlog.csv",
     "qualityMatrix": "docs/backlog/IndiaWorks_Quality_Matrix.csv",
@@ -15,9 +15,9 @@
     "agentPackages": 278,
     "status": {
       "BLOCKED": 0,
-      "DONE": 128,
+      "DONE": 133,
       "IN PROGRESS": 0,
-      "TODO": 150
+      "TODO": 145
     },
     "priority": {
       "P0": 264,
@@ -40,9 +40,9 @@
     }
   },
   "nextReadyStoryIds": [
-    "IW8-129",
-    "IW8-130",
-    "IW8-131"
+    "IW8-134",
+    "IW8-146",
+    "IW8-151"
   ],
   "sprints": [
     {
@@ -275,22 +275,12 @@
       "totalStories": 18,
       "statusCounts": {
         "BLOCKED": 0,
-        "DONE": 14,
+        "DONE": 18,
         "IN PROGRESS": 0,
-        "TODO": 4
+        "TODO": 0
       },
-      "dependencyReadyByPriority": [
-        "IW8-129",
-        "IW8-130",
-        "IW8-131"
-      ],
-      "blockingDependencies": {
-        "IW8-132": [
-          "IW8-129",
-          "IW8-130",
-          "IW8-131"
-        ]
-      },
+      "dependencyReadyByPriority": [],
+      "blockingDependencies": {},
       "storyIds": [
         "IW8-115",
         "IW8-116",
@@ -321,20 +311,17 @@
       "totalStories": 20,
       "statusCounts": {
         "BLOCKED": 0,
-        "DONE": 0,
+        "DONE": 1,
         "IN PROGRESS": 0,
-        "TODO": 20
+        "TODO": 19
       },
       "dependencyReadyByPriority": [
-        "IW8-133",
-        "IW8-146"
+        "IW8-134",
+        "IW8-146",
+        "IW8-151"
       ],
       "blockingDependencies": {
-        "IW8-134": [
-          "IW8-133"
-        ],
         "IW8-135": [
-          "IW8-133",
           "IW8-134"
         ],
         "IW8-136": [
@@ -388,9 +375,6 @@
         ],
         "IW8-150": [
           "IW8-136"
-        ],
-        "IW8-151": [
-          "IW8-133"
         ],
         "IW8-152": [
           "IW8-148",

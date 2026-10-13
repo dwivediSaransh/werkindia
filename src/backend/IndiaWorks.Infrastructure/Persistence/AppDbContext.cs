@@ -4,6 +4,10 @@ using IndiaWorks.Domain.E01;
 using IndiaWorks.Domain.E02;
 using IndiaWorks.Domain.E03;
 using IndiaWorks.Domain.E04;
+using IndiaWorks.Domain.E05;
+using IndiaWorks.Domain.E06;
+using IndiaWorks.Domain.E07;
+using IndiaWorks.Domain.E13;
 
 namespace IndiaWorks.Infrastructure.Persistence;
 
@@ -45,6 +49,36 @@ public class AppDbContext : DbContext
     public DbSet<CandidatePaywallEvent> CandidatePaywallEvents => Set<CandidatePaywallEvent>();
     public DbSet<BillingWebhookInbox> BillingWebhookInbox => Set<BillingWebhookInbox>();
     public DbSet<PaymentTransaction> PaymentTransactions => Set<PaymentTransaction>();
+    public DbSet<JobPosting> JobPostings => Set<JobPosting>();
+    public DbSet<JobPostingRole> JobPostingRoles => Set<JobPostingRole>();
+    public DbSet<JobLocation> JobLocations => Set<JobLocation>();
+    public DbSet<JobExperienceRequirement> JobExperienceRequirements => Set<JobExperienceRequirement>();
+        public DbSet<JobEducationRequirement> JobEducationRequirements => Set<JobEducationRequirement>();
+        public DbSet<JobSkillRequirement> JobSkillRequirements => Set<JobSkillRequirement>();
+        public DbSet<JobLanguageRequirement> JobLanguageRequirements => Set<JobLanguageRequirement>();
+        public DbSet<JobCredentialRequirement> JobCredentialRequirements => Set<JobCredentialRequirement>();
+        public DbSet<JobAssetRequirement> JobAssetRequirements => Set<JobAssetRequirement>();
+    public DbSet<JobSchedule> JobSchedules => Set<JobSchedule>();
+    public DbSet<JobContactWindow> JobContactWindows => Set<JobContactWindow>();
+    public DbSet<CompensationPackage> CompensationPackages => Set<CompensationPackage>();
+    public DbSet<BonusComponent> BonusComponents => Set<BonusComponent>();
+    public DbSet<BenefitType> BenefitTypes => Set<BenefitType>();
+    public DbSet<JobBenefit> JobBenefits => Set<JobBenefit>();
+    public DbSet<JobInterviewWindow> JobInterviewWindows => Set<JobInterviewWindow>();
+    public DbSet<JobScreeningQuestion> JobScreeningQuestions => Set<JobScreeningQuestion>();
+    public DbSet<JobModerationReview> JobModerationReviews => Set<JobModerationReview>();
+    public DbSet<JobPublicationEvent> JobPublicationEvents => Set<JobPublicationEvent>();
+    public DbSet<CandidateProfile> CandidateProfiles => Set<CandidateProfile>();
+    public DbSet<CandidateOccupation> CandidateOccupations => Set<CandidateOccupation>();
+    public DbSet<CandidateEducation> CandidateEducations => Set<CandidateEducation>();
+    public DbSet<CandidateSkill> CandidateSkills => Set<CandidateSkill>();
+    public DbSet<CandidateLanguage> CandidateLanguages => Set<CandidateLanguage>();
+    public DbSet<CandidateCredential> CandidateCredentials => Set<CandidateCredential>();
+    public DbSet<CandidateAsset> CandidateAssets => Set<CandidateAsset>();
+    public DbSet<CandidateWorkPreference> CandidateWorkPreferences => Set<CandidateWorkPreference>();
+    public DbSet<CandidateLocationPreference> CandidateLocationPreferences => Set<CandidateLocationPreference>();
+    public DbSet<CandidateConsent> CandidateConsents => Set<CandidateConsent>();
+    public DbSet<JobSearchProjection> JobSearchProjections => Set<JobSearchProjection>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

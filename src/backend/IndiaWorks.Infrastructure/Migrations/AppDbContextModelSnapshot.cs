@@ -1089,6 +1089,8 @@ namespace IndiaWorks.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CandidateProfileId");
+
                     b.HasIndex("CorrelationId")
                         .IsUnique()
                         .HasDatabaseName("IX_CandidatePaywallEvents_CorrelationId");
@@ -1207,6 +1209,8 @@ namespace IndiaWorks.Infrastructure.Migrations
                         .HasColumnType("datetime2");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CandidateProfileId");
 
                     b.HasIndex("OrganisationId", "CandidateProfileId")
                         .IsUnique()
@@ -1468,6 +1472,1634 @@ namespace IndiaWorks.Infrastructure.Migrations
                     b.ToTable("SubscriptionPlanVersions", (string)null);
                 });
 
+            modelBuilder.Entity("IndiaWorks.Domain.E05.BenefitType", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("IX_BenefitTypes_Code");
+
+                    b.ToTable("BenefitTypes", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.BonusComponent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("CompensationPackageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<decimal?>("PercentOfGross")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompensationPackageId")
+                        .HasDatabaseName("IX_BonusComponents_CompensationPackageId");
+
+                    b.ToTable("BonusComponents", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.CompensationPackage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<decimal?>("FixedGrossAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("GrossMaxAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("GrossMinAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("InHandAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("JobPostingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PayFrequency")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobPostingId")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_CompensationPackages_JobPostingId");
+
+                    b.ToTable("CompensationPackages", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobAssetRequirement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ApplicationGate")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<long>("AssetTypeId")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("JobPostingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Level")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssetTypeId")
+                        .HasDatabaseName("IX_JobAssetRequirements_AssetTypeId");
+
+                    b.HasIndex("JobPostingId")
+                        .HasDatabaseName("IX_JobAssetRequirements_JobPostingId");
+
+                    b.ToTable("JobAssetRequirements", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobBenefit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BenefitTypeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("Details")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid>("JobPostingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BenefitTypeId")
+                        .HasDatabaseName("IX_JobBenefits_BenefitTypeId");
+
+                    b.HasIndex("JobPostingId")
+                        .HasDatabaseName("IX_JobBenefits_JobPostingId");
+
+                    b.ToTable("JobBenefits", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobContactWindow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<bool>("IsCallAllowed")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsSmsAllowed")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsWhatsappAllowed")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("JobPostingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<TimeOnly?>("WindowEndTime")
+                        .HasPrecision(0)
+                        .HasColumnType("time(0)");
+
+                    b.Property<TimeOnly?>("WindowStartTime")
+                        .HasPrecision(0)
+                        .HasColumnType("time(0)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobPostingId")
+                        .HasDatabaseName("IX_JobContactWindows_JobPostingId");
+
+                    b.ToTable("JobContactWindows", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobCredentialRequirement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ApplicationGate")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<long>("CredentialTypeId")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("JobPostingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Level")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CredentialTypeId")
+                        .HasDatabaseName("IX_JobCredentialRequirements_CredentialTypeId");
+
+                    b.HasIndex("JobPostingId")
+                        .HasDatabaseName("IX_JobCredentialRequirements_JobPostingId");
+
+                    b.ToTable("JobCredentialRequirements", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobEducationRequirement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ApplicationGate")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("CourseCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("EducationLevelCode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<Guid>("JobPostingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Level")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EducationLevelCode")
+                        .HasDatabaseName("IX_JobEducationRequirements_EducationLevelCode");
+
+                    b.HasIndex("JobPostingId")
+                        .HasDatabaseName("IX_JobEducationRequirements_JobPostingId");
+
+                    b.ToTable("JobEducationRequirements", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobExperienceRequirement", b =>
+                {
+                    b.Property<Guid>("JobPostingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ApplicationGate")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Level")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int?>("MaxMonths")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("MinMonths")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Policy")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("JobPostingId");
+
+                    b.HasIndex("JobPostingId")
+                        .HasDatabaseName("IX_JobExperienceRequirements_JobPostingId");
+
+                    b.ToTable("JobExperienceRequirements", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobInterviewWindow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AddressLine1")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("AddressLine2")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<int>("AddressVisibility")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("GeographyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Instructions")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateOnly>("InterviewDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("InterviewType")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("JobPostingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PostalCode")
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<TimeOnly?>("WindowEndTime")
+                        .HasPrecision(0)
+                        .HasColumnType("time(0)");
+
+                    b.Property<TimeOnly?>("WindowStartTime")
+                        .HasPrecision(0)
+                        .HasColumnType("time(0)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GeographyId")
+                        .HasDatabaseName("IX_JobInterviewWindows_GeographyId");
+
+                    b.HasIndex("JobPostingId")
+                        .HasDatabaseName("IX_JobInterviewWindows_JobPostingId");
+
+                    b.ToTable("JobInterviewWindows", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobLanguageRequirement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ApplicationGate")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("JobPostingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("LanguageCode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("Level")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobPostingId")
+                        .HasDatabaseName("IX_JobLanguageRequirements_JobPostingId");
+
+                    b.HasIndex("LanguageCode")
+                        .HasDatabaseName("IX_JobLanguageRequirements_LanguageCode");
+
+                    b.ToTable("JobLanguageRequirements", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobLocation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AddressLine1")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("AddressLine2")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<decimal?>("CandidateRadiusKm")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("GeographyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsPrimary")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<Guid>("JobPostingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("Latitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<decimal?>("Longitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<string>("PostalCode")
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GeographyId")
+                        .HasDatabaseName("IX_JobLocations_GeographyId");
+
+                    b.HasIndex("JobPostingId")
+                        .HasDatabaseName("IX_JobLocations_JobPostingId");
+
+                    b.HasIndex("JobPostingId", "IsPrimary")
+                        .HasDatabaseName("IX_JobLocations_JobPostingId_IsPrimary");
+
+                    b.ToTable("JobLocation", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobPosting", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("EngagementMode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime?>("LastRefreshedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid>("OrganisationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("PostedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("Urgency")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<int?>("VacancyCount")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganisationId")
+                        .HasDatabaseName("IX_JobPostings_OrganisationId");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_JobPostings_Status");
+
+                    b.HasIndex("Urgency")
+                        .HasDatabaseName("IX_JobPostings_Urgency");
+
+                    b.ToTable("JobPostings", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobPostingRole", b =>
+                {
+                    b.Property<Guid>("JobPostingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("RoleId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("SpecialisationId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("WorkContextId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("JobPostingId", "RoleId");
+
+                    b.HasIndex("RoleId")
+                        .HasDatabaseName("IX_JobPostingRole_RoleId");
+
+                    b.HasIndex("SpecialisationId")
+                        .HasDatabaseName("IX_JobPostingRole_SpecialisationId");
+
+                    b.HasIndex("WorkContextId")
+                        .HasDatabaseName("IX_JobPostingRole_WorkContextId");
+
+                    b.ToTable("JobPostingRole", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobPublicationEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("JobPostingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("OccurredOn")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EventType")
+                        .HasDatabaseName("IX_JobPublicationEvents_EventType");
+
+                    b.HasIndex("JobPostingId")
+                        .HasDatabaseName("IX_JobPublicationEvents_JobPostingId");
+
+                    b.HasIndex("OccurredOn")
+                        .HasDatabaseName("IX_JobPublicationEvents_OccurredOn");
+
+                    b.ToTable("JobPublicationEvents", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobSchedule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<bool>("Friday")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsNightShift")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsRotational")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("JobPostingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Monday")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("Saturday")
+                        .HasColumnType("bit");
+
+                    b.Property<TimeOnly?>("ShiftEndTime")
+                        .HasPrecision(0)
+                        .HasColumnType("time(0)");
+
+                    b.Property<TimeOnly?>("ShiftStartTime")
+                        .HasPrecision(0)
+                        .HasColumnType("time(0)");
+
+                    b.Property<bool>("Sunday")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("Thursday")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("Tuesday")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<bool>("Wednesday")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobPostingId")
+                        .HasDatabaseName("IX_JobSchedules_JobPostingId");
+
+                    b.ToTable("JobSchedules", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobScreeningQuestion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Gate")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("JobPostingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Options")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("QuestionText")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DisplayOrder")
+                        .HasDatabaseName("IX_JobScreeningQuestions_DisplayOrder");
+
+                    b.HasIndex("JobPostingId")
+                        .HasDatabaseName("IX_JobScreeningQuestions_JobPostingId");
+
+                    b.ToTable("JobScreeningQuestions", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobSkillRequirement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ApplicationGate")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid>("JobPostingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Level")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<long>("SkillId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobPostingId")
+                        .HasDatabaseName("IX_JobSkillRequirements_JobPostingId");
+
+                    b.HasIndex("SkillId")
+                        .HasDatabaseName("IX_JobSkillRequirements_SkillId");
+
+                    b.ToTable("JobSkillRequirements", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E06.CandidateAsset", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long>("AssetTypeId")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("CandidateProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("OwnershipStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("VerificationStatus")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime?>("VerifiedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssetTypeId")
+                        .HasDatabaseName("IX_CandidateAssets_AssetTypeId");
+
+                    b.HasIndex("OwnershipStatus")
+                        .HasDatabaseName("IX_CandidateAssets_OwnershipStatus");
+
+                    b.HasIndex("CandidateProfileId", "AssetTypeId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CandidateAssets_Profile_AssetType");
+
+                    b.ToTable("CandidateAssets", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E06.CandidateConsent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CandidateProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime?>("GrantedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("NoticeVersion")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<string>("Source")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime?>("WithdrawnAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("IX_CandidateConsents_ExpiresAt");
+
+                    b.HasIndex("Purpose", "Status")
+                        .HasDatabaseName("IX_CandidateConsents_Purpose_Status");
+
+                    b.HasIndex("CandidateProfileId", "Purpose", "NoticeVersion")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CandidateConsents_Profile_Purpose_NoticeVersion");
+
+                    b.ToTable("CandidateConsents", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CandidateConsents_ExpiryAfterGrant", "[GrantedAt] IS NULL OR [ExpiresAt] IS NULL OR [ExpiresAt] > [GrantedAt]");
+
+                            t.HasCheckConstraint("CK_CandidateConsents_GrantedAt", "[Status] <> 'Granted' OR [GrantedAt] IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_CandidateConsents_GrantedBeforeWithdrawn", "[GrantedAt] IS NULL OR [WithdrawnAt] IS NULL OR [WithdrawnAt] >= [GrantedAt]");
+
+                            t.HasCheckConstraint("CK_CandidateConsents_Purpose", "[Purpose] IN ('JobApplicationProcessing','EmployerContact','TalentPoolDiscovery','WhatsAppJobAlerts','IdentityVerification')");
+
+                            t.HasCheckConstraint("CK_CandidateConsents_Status", "[Status] IN ('Pending','Granted','Withdrawn','Expired')");
+
+                            t.HasCheckConstraint("CK_CandidateConsents_WithdrawnAt", "[Status] <> 'Withdrawn' OR [WithdrawnAt] IS NOT NULL");
+                        });
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E06.CandidateCredential", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CandidateProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<byte[]>("CredentialNumberEncrypted")
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<byte[]>("CredentialNumberHash")
+                        .HasMaxLength(32)
+                        .HasColumnType("binary(32)")
+                        .IsFixedLength();
+
+                    b.Property<long>("CredentialTypeId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateOnly?>("ExpiryDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("IssueDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Issuer")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("MaskedDisplay")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("VerificationStatus")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime?>("VerifiedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CandidateProfileId")
+                        .HasDatabaseName("IX_CandidateCredentials_CandidateProfileId");
+
+                    b.HasIndex("CredentialTypeId", "CredentialNumberHash")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CandidateCredentials_Type_NumberHash")
+                        .HasFilter("[CredentialNumberHash] IS NOT NULL");
+
+                    b.HasIndex("CredentialTypeId", "VerificationStatus", "ExpiryDate")
+                        .HasDatabaseName("IX_CandidateCredentials_Eligibility");
+
+                    b.ToTable("CandidateCredentials", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E06.CandidateEducation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CandidateProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("CompletionYear")
+                        .HasColumnType("int");
+
+                    b.Property<string>("CourseCode")
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("EducationLevelCode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("FieldOfStudy")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("Institution")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<bool>("IsHighest")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("VerificationStatus")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CandidateProfileId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CandidateEducations_Profile_Highest")
+                        .HasFilter("[IsHighest] = 1");
+
+                    b.HasIndex("VerificationStatus")
+                        .HasDatabaseName("IX_CandidateEducations_VerificationStatus");
+
+                    b.HasIndex("CandidateProfileId", "EducationLevelCode")
+                        .HasDatabaseName("IX_CandidateEducations_Profile_Level");
+
+                    b.ToTable("CandidateEducations", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E06.CandidateLanguage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CandidateProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("LanguageCode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("ReadingLevel")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("SpeakingLevel")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("WritingLevel")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LanguageCode")
+                        .HasDatabaseName("IX_CandidateLanguages_LanguageCode");
+
+                    b.HasIndex("CandidateProfileId", "LanguageCode")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CandidateLanguages_Profile_Language");
+
+                    b.ToTable("CandidateLanguages", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E06.CandidateLocationPreference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CandidateProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid>("GeographyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsCurrentLocation")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<int>("Priority")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
+                    b.Property<decimal?>("RadiusKm")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<bool?>("WillingToRelocateHere")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CandidateProfileId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CandidateLocationPreferences_Profile_Current")
+                        .HasFilter("[IsCurrentLocation] = 1");
+
+                    b.HasIndex("CandidateProfileId", "GeographyId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CandidateLocationPreferences_Profile_Geography");
+
+                    b.HasIndex("CandidateProfileId", "Priority")
+                        .HasDatabaseName("IX_CandidateLocationPreferences_Profile_Priority");
+
+                    b.HasIndex("GeographyId", "CandidateProfileId")
+                        .HasDatabaseName("IX_CandidateLocationPreferences_Geography_Profile");
+
+                    b.ToTable("CandidateLocationPreferences", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CandidateLocationPreferences_Priority", "[Priority] >= 1");
+
+                            t.HasCheckConstraint("CK_CandidateLocationPreferences_RadiusKm", "[RadiusKm] IS NULL OR ([RadiusKm] >= 0 AND [RadiusKm] <= 500)");
+                        });
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E06.CandidateOccupation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CandidateProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<int>("ExperienceMonths")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<bool>("IsCurrent")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("IsPrimary")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<long>("RoleId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("SpecialisationId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("VerificationStatus")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CandidateProfileId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CandidateOccupations_Profile_Primary")
+                        .HasFilter("[IsPrimary] = 1");
+
+                    b.HasIndex("RoleId")
+                        .HasDatabaseName("IX_CandidateOccupations_RoleId");
+
+                    b.HasIndex("SpecialisationId")
+                        .HasDatabaseName("IX_CandidateOccupations_SpecialisationId");
+
+                    b.HasIndex("CandidateProfileId", "IsPrimary")
+                        .HasDatabaseName("IX_CandidateOccupations_Profile_IsPrimary");
+
+                    b.HasIndex("CandidateProfileId", "RoleId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CandidateOccupations_Profile_Role_NoSpec")
+                        .HasFilter("[SpecialisationId] IS NULL");
+
+                    b.HasIndex("CandidateProfileId", "RoleId", "SpecialisationId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CandidateOccupations_Profile_Role_Spec")
+                        .HasFilter("[SpecialisationId] IS NOT NULL");
+
+                    b.ToTable("CandidateOccupations", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E06.CandidateProfile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DiscoverabilityStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)")
+                        .HasDefaultValue("AppliedJobsOnly");
+
+                    b.Property<string>("DisplayName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ProfileStatus")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<Guid>("UserAccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("VisibilityStatus")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DiscoverabilityStatus")
+                        .HasDatabaseName("IX_CandidateProfiles_DiscoverabilityStatus");
+
+                    b.HasIndex("ProfileStatus")
+                        .HasDatabaseName("IX_CandidateProfiles_ProfileStatus");
+
+                    b.HasIndex("UserAccountId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CandidateProfiles_UserAccountId");
+
+                    b.ToTable("CandidateProfiles", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CandidateProfiles_DiscoverabilityStatus", "[DiscoverabilityStatus] IN ('Private','AppliedJobsOnly','SearchableVerifiedEmployers')");
+                        });
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E06.CandidateSkill", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CandidateProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<int>("ExperienceMonths")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<DateOnly?>("LastUsedDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Proficiency")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<long>("SkillId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("VerificationStatus")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Proficiency")
+                        .HasDatabaseName("IX_CandidateSkills_Proficiency");
+
+                    b.HasIndex("SkillId")
+                        .HasDatabaseName("IX_CandidateSkills_SkillId");
+
+                    b.HasIndex("CandidateProfileId", "SkillId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CandidateSkills_Profile_Skill");
+
+                    b.ToTable("CandidateSkills", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E06.CandidateWorkPreference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateOnly?>("AvailableFrom")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("CandidateProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<decimal?>("ExpectedMonthlyMax")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("ExpectedMonthlyMin")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("NoticePeriodDays")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PreferredEngagementModes")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("PreferredEngagementModesJson");
+
+                    b.Property<string>("PreferredShiftTypeCodes")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("PreferredShiftTypesJson");
+
+                    b.Property<string>("PreferredWorkModes")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("PreferredWorkModesJson");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<bool?>("WillingToRelocate")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CandidateProfileId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CandidateWorkPreferences_CandidateProfileId");
+
+                    b.HasIndex("NoticePeriodDays")
+                        .HasDatabaseName("IX_CandidateWorkPreferences_NoticePeriodDays");
+
+                    b.HasIndex("WillingToRelocate", "AvailableFrom")
+                        .HasDatabaseName("IX_CandidateWorkPreferences_Relocation_AvailableFrom");
+
+                    b.ToTable("CandidateWorkPreferences", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CandidateWorkPreferences_ExpectedMonthlyMax", "[ExpectedMonthlyMax] IS NULL OR [ExpectedMonthlyMax] >= 0");
+
+                            t.HasCheckConstraint("CK_CandidateWorkPreferences_ExpectedMonthlyMin", "[ExpectedMonthlyMin] IS NULL OR [ExpectedMonthlyMin] >= 0");
+
+                            t.HasCheckConstraint("CK_CandidateWorkPreferences_ExpectedMonthlyRange", "[ExpectedMonthlyMin] IS NULL OR [ExpectedMonthlyMax] IS NULL OR [ExpectedMonthlyMin] <= [ExpectedMonthlyMax]");
+
+                            t.HasCheckConstraint("CK_CandidateWorkPreferences_NoticePeriodDays", "[NoticePeriodDays] IS NULL OR ([NoticePeriodDays] >= 0 AND [NoticePeriodDays] <= 365)");
+                        });
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E07.JobSearchProjection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("DescriptionSnippet")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<bool>("DirectEmployer")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("EmployeeBand")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("EmployerSector")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("EngagementMode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<bool>("FresherFriendly")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("HasBonus")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("HasImmediateCall")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("HasIncentive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("HasWhatsAppContact")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsOrganisationVerified")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("JobFamilyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("JobFamilyName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<Guid>("JobPostingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("LastRefreshedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<decimal?>("Latitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<decimal?>("Longitude")
+                        .HasPrecision(9, 6)
+                        .HasColumnType("decimal(9,6)");
+
+                    b.Property<int?>("MaxExperienceMonths")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("MaxSalary")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("MinEducationLevelCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int?>("MinExperienceMonths")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("MinSalary")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("OrganisationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("OrganisationIndustryCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("OrganisationName")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("PayFrequency")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("PostedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("PrimaryCity")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid?>("PrimaryGeographyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PrimaryState")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid?>("RoleId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("RoleName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("ShiftType")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("SourceType")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<Guid?>("SpecialisationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SpecialisationName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("Urgency")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int?>("VacancyCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("WorkContext")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("WorkMode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobPostingId")
+                        .IsUnique();
+
+                    b.HasIndex("OrganisationId");
+
+                    b.HasIndex("PrimaryGeographyId");
+
+                    b.HasIndex("RoleId");
+
+                    b.HasIndex("SpecialisationId");
+
+                    b.HasIndex("Status", "PostedAt");
+
+                    b.HasIndex("Status", "PrimaryGeographyId");
+
+                    b.HasIndex("Status", "RoleId");
+
+                    b.ToTable("JobSearchProjections", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E13.JobModerationReview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid>("JobPostingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobPostingId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_JobModerationReviews_JobPostingId");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_JobModerationReviews_Status");
+
+                    b.ToTable("JobModerationReviews", (string)null);
+                });
+
             modelBuilder.Entity("IndiaWorks.Domain.E01.LoginIdentifier", b =>
                 {
                     b.HasOne("IndiaWorks.Domain.E01.UserAccount", null)
@@ -1674,6 +3306,24 @@ namespace IndiaWorks.Infrastructure.Migrations
                     b.Navigation("Role");
                 });
 
+            modelBuilder.Entity("IndiaWorks.Domain.E04.CandidatePaywallEvent", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E06.CandidateProfile", null)
+                        .WithMany()
+                        .HasForeignKey("CandidateProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E04.OrganisationCandidateUnlock", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E06.CandidateProfile", null)
+                        .WithMany()
+                        .HasForeignKey("CandidateProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("IndiaWorks.Domain.E04.PlanEntitlement", b =>
                 {
                     b.HasOne("IndiaWorks.Domain.E04.EntitlementDefinition", null)
@@ -1698,6 +3348,425 @@ namespace IndiaWorks.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("IndiaWorks.Domain.E05.BonusComponent", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E05.CompensationPackage", "CompensationPackage")
+                        .WithMany()
+                        .HasForeignKey("CompensationPackageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CompensationPackage");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.CompensationPackage", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E05.JobPosting", "JobPosting")
+                        .WithMany()
+                        .HasForeignKey("JobPostingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("JobPosting");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobAssetRequirement", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E03.AssetType", "AssetType")
+                        .WithMany()
+                        .HasForeignKey("AssetTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("IndiaWorks.Domain.E05.JobPosting", "JobPosting")
+                        .WithMany("JobAssetRequirements")
+                        .HasForeignKey("JobPostingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AssetType");
+
+                    b.Navigation("JobPosting");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobBenefit", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E05.BenefitType", "BenefitType")
+                        .WithMany()
+                        .HasForeignKey("BenefitTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("IndiaWorks.Domain.E05.JobPosting", "JobPosting")
+                        .WithMany("JobBenefits")
+                        .HasForeignKey("JobPostingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("BenefitType");
+
+                    b.Navigation("JobPosting");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobContactWindow", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E05.JobPosting", "JobPosting")
+                        .WithMany("JobContactWindows")
+                        .HasForeignKey("JobPostingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("JobPosting");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobCredentialRequirement", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E03.CredentialType", "CredentialType")
+                        .WithMany()
+                        .HasForeignKey("CredentialTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("IndiaWorks.Domain.E05.JobPosting", "JobPosting")
+                        .WithMany("JobCredentialRequirements")
+                        .HasForeignKey("JobPostingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CredentialType");
+
+                    b.Navigation("JobPosting");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobEducationRequirement", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E05.JobPosting", "JobPosting")
+                        .WithMany("JobEducationRequirements")
+                        .HasForeignKey("JobPostingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("JobPosting");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobExperienceRequirement", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E05.JobPosting", "JobPosting")
+                        .WithMany("JobExperienceRequirements")
+                        .HasForeignKey("JobPostingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("JobPosting");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobInterviewWindow", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E03.Geography", "Geography")
+                        .WithMany()
+                        .HasForeignKey("GeographyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IndiaWorks.Domain.E05.JobPosting", "JobPosting")
+                        .WithMany("JobInterviewWindows")
+                        .HasForeignKey("JobPostingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Geography");
+
+                    b.Navigation("JobPosting");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobLanguageRequirement", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E05.JobPosting", "JobPosting")
+                        .WithMany("JobLanguageRequirements")
+                        .HasForeignKey("JobPostingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("JobPosting");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobLocation", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E03.Geography", "Geography")
+                        .WithMany()
+                        .HasForeignKey("GeographyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IndiaWorks.Domain.E05.JobPosting", "JobPosting")
+                        .WithMany("JobLocations")
+                        .HasForeignKey("JobPostingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Geography");
+
+                    b.Navigation("JobPosting");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobPosting", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E02.Organisation", "Organisation")
+                        .WithMany()
+                        .HasForeignKey("OrganisationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Organisation");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobPostingRole", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E05.JobPosting", "JobPosting")
+                        .WithMany("JobPostingRole")
+                        .HasForeignKey("JobPostingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IndiaWorks.Domain.E03.Role", "Role")
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("IndiaWorks.Domain.E03.Specialisation", "Specialisation")
+                        .WithMany()
+                        .HasForeignKey("SpecialisationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IndiaWorks.Domain.E03.WorkContext", "WorkContext")
+                        .WithMany()
+                        .HasForeignKey("WorkContextId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("JobPosting");
+
+                    b.Navigation("Role");
+
+                    b.Navigation("Specialisation");
+
+                    b.Navigation("WorkContext");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobPublicationEvent", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E05.JobPosting", null)
+                        .WithMany("JobPublicationEvents")
+                        .HasForeignKey("JobPostingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobSchedule", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E05.JobPosting", "JobPosting")
+                        .WithMany("JobSchedules")
+                        .HasForeignKey("JobPostingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("JobPosting");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobScreeningQuestion", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E05.JobPosting", "JobPosting")
+                        .WithMany("JobScreeningQuestions")
+                        .HasForeignKey("JobPostingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("JobPosting");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobSkillRequirement", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E05.JobPosting", "JobPosting")
+                        .WithMany("JobSkillRequirements")
+                        .HasForeignKey("JobPostingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IndiaWorks.Domain.E03.Skill", "Skill")
+                        .WithMany()
+                        .HasForeignKey("SkillId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("JobPosting");
+
+                    b.Navigation("Skill");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E06.CandidateAsset", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E03.AssetType", "AssetType")
+                        .WithMany()
+                        .HasForeignKey("AssetTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("IndiaWorks.Domain.E06.CandidateProfile", "CandidateProfile")
+                        .WithMany()
+                        .HasForeignKey("CandidateProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AssetType");
+
+                    b.Navigation("CandidateProfile");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E06.CandidateConsent", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E06.CandidateProfile", "CandidateProfile")
+                        .WithMany()
+                        .HasForeignKey("CandidateProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CandidateProfile");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E06.CandidateCredential", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E06.CandidateProfile", "CandidateProfile")
+                        .WithMany()
+                        .HasForeignKey("CandidateProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IndiaWorks.Domain.E03.CredentialType", "CredentialType")
+                        .WithMany()
+                        .HasForeignKey("CredentialTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CandidateProfile");
+
+                    b.Navigation("CredentialType");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E06.CandidateEducation", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E06.CandidateProfile", "CandidateProfile")
+                        .WithMany()
+                        .HasForeignKey("CandidateProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CandidateProfile");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E06.CandidateLanguage", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E06.CandidateProfile", "CandidateProfile")
+                        .WithMany()
+                        .HasForeignKey("CandidateProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CandidateProfile");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E06.CandidateLocationPreference", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E06.CandidateProfile", "CandidateProfile")
+                        .WithMany()
+                        .HasForeignKey("CandidateProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IndiaWorks.Domain.E03.Geography", "Geography")
+                        .WithMany()
+                        .HasForeignKey("GeographyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CandidateProfile");
+
+                    b.Navigation("Geography");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E06.CandidateOccupation", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E06.CandidateProfile", "CandidateProfile")
+                        .WithMany()
+                        .HasForeignKey("CandidateProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IndiaWorks.Domain.E03.Role", "Role")
+                        .WithMany()
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("IndiaWorks.Domain.E03.Specialisation", "Specialisation")
+                        .WithMany()
+                        .HasForeignKey("SpecialisationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("CandidateProfile");
+
+                    b.Navigation("Role");
+
+                    b.Navigation("Specialisation");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E06.CandidateProfile", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E01.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("UserAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E06.CandidateSkill", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E06.CandidateProfile", "CandidateProfile")
+                        .WithMany()
+                        .HasForeignKey("CandidateProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IndiaWorks.Domain.E03.Skill", "Skill")
+                        .WithMany()
+                        .HasForeignKey("SkillId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CandidateProfile");
+
+                    b.Navigation("Skill");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E06.CandidateWorkPreference", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E06.CandidateProfile", "CandidateProfile")
+                        .WithMany()
+                        .HasForeignKey("CandidateProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CandidateProfile");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E13.JobModerationReview", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E05.JobPosting", "JobPosting")
+                        .WithOne()
+                        .HasForeignKey("IndiaWorks.Domain.E13.JobModerationReview", "JobPostingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("JobPosting");
+                });
+
             modelBuilder.Entity("IndiaWorks.Domain.E01.UserAccount", b =>
                 {
                     b.Navigation("Identifiers");
@@ -1716,6 +3785,37 @@ namespace IndiaWorks.Infrastructure.Migrations
             modelBuilder.Entity("IndiaWorks.Domain.E04.SubscriptionPlan", b =>
                 {
                     b.Navigation("Versions");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E05.JobPosting", b =>
+                {
+                    b.Navigation("JobAssetRequirements");
+
+                    b.Navigation("JobBenefits");
+
+                    b.Navigation("JobContactWindows");
+
+                    b.Navigation("JobCredentialRequirements");
+
+                    b.Navigation("JobEducationRequirements");
+
+                    b.Navigation("JobExperienceRequirements");
+
+                    b.Navigation("JobInterviewWindows");
+
+                    b.Navigation("JobLanguageRequirements");
+
+                    b.Navigation("JobLocations");
+
+                    b.Navigation("JobPostingRole");
+
+                    b.Navigation("JobPublicationEvents");
+
+                    b.Navigation("JobSchedules");
+
+                    b.Navigation("JobScreeningQuestions");
+
+                    b.Navigation("JobSkillRequirements");
                 });
 #pragma warning restore 612, 618
         }
