@@ -293,13 +293,18 @@ public sealed record JobSearchFilter(
     bool? DirectEmployerOnly = null,
     IReadOnlyCollection<Guid>? GeographyIds = null,
     IReadOnlyCollection<Urgency>? Urgencies = null,
+    IReadOnlyCollection<string>? ShiftTypes = null,
     bool? HasImmediateCall = null,
     bool? HasWhatsAppContact = null,
+    DateTime? PostedAfterUtc = null,
     IReadOnlyCollection<Guid>? SkillIds = null,
     IReadOnlyCollection<string>? LanguageCodes = null,
     IReadOnlyCollection<Guid>? CredentialTypeIds = null,
     IReadOnlyCollection<Guid>? AssetTypeIds = null,
-    IReadOnlyCollection<string>? BenefitCodes = null
+    IReadOnlyCollection<string>? BenefitCodes = null,
+    decimal? Latitude = null,
+    decimal? Longitude = null,
+    decimal? RadiusKm = null
 );
 
 public enum JobSearchSort
@@ -397,7 +402,7 @@ public static class JobSearchQueryEngine
         // 1. Validate filter
         if (filter != null)
         {
-            if (filter.MinMonthlySalary.HasValue && filter.MaxMonthlySalary.HasValue &&
+            if (filter.MinMonthlySalary.HasValue && filter.MaxMonthlySalary.HasValue && 
                 filter.MinMonthlySalary.Value > filter.MaxMonthlySalary.Value)
             {
                 return JobSearchEngineResult.Failure(JobSearchErrorCodes.InvalidFilter, "Minimum salary cannot exceed maximum salary.");
@@ -406,6 +411,18 @@ public static class JobSearchQueryEngine
             if (filter.MaxExperienceMonths.HasValue && filter.MaxExperienceMonths.Value < 0)
             {
                 return JobSearchEngineResult.Failure(JobSearchErrorCodes.InvalidFilter, "Experience filter cannot be negative.");
+            }
+
+            // Validate geography filters: if Latitude or Longitude is provided, both must be provided
+            if ((filter.Latitude.HasValue && !filter.Longitude.HasValue) || 
+                (!filter.Latitude.HasValue && filter.Longitude.HasValue))
+            {
+                return JobSearchEngineResult.Failure(JobSearchErrorCodes.InvalidFilter, "Latitude and Longitude must both be provided or both be omitted.");
+            }
+
+            if (filter.RadiusKm.HasValue && filter.RadiusKm.Value < 0)
+            {
+                return JobSearchEngineResult.Failure(JobSearchErrorCodes.InvalidFilter, "Radius cannot be negative.");
             }
         }
 
@@ -438,9 +455,9 @@ public static class JobSearchQueryEngine
             if (!string.IsNullOrWhiteSpace(filter.Query))
             {
                 var q = filter.Query.Trim();
-                query = query.Where(x =>
-                    x.Title.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                    (x.RoleName != null && x.RoleName.Contains(q, StringComparison.OrdinalIgnoreCase)) ||
+                query = query.Where(x => 
+                    x.Title.Contains(q, StringComparison.OrdinalIgnoreCase) || 
+                    (x.RoleName != null && x.RoleName.Contains(q, StringComparison.OrdinalIgnoreCase)) || 
                     (x.OrganisationName.Contains(q, StringComparison.OrdinalIgnoreCase)));
             }
 
@@ -475,8 +492,19 @@ public static class JobSearchQueryEngine
                 query = query.Where(x => x.DirectEmployer);
 
             if (filter.GeographyIds != null && filter.GeographyIds.Count > 0)
-                query = query.Where(x => (x.PrimaryGeographyId.HasValue && filter.GeographyIds.Contains(x.PrimaryGeographyId.Value)) ||
-                                         x.Geographies.Any(g => filter.GeographyIds.Contains(g.GeographyId)));
+                query = query.Where(x => (x.PrimaryGeographyId.HasValue && filter.GeographyIds.Contains(x.PrimaryGeographyId.Value)) || 
+                                     x.Geographies.Any(g => filter.GeographyIds.Contains(g.GeographyId)));
+
+            // Geography radius filtering - use latitude/longitude/radius if provided
+            if (filter.Latitude.HasValue && filter.Longitude.HasValue)
+            {
+                // For now, we'll do in-memory filtering and sorting since we don't have SQL geography support in this projection engine
+                // In a real implementation with direct database access, we would use SQL geography types for indexed prefilter and distance calculation
+                // But since this is operating on IEnumerable<JobSearchProjection>, we'll do the calculation here
+                query = query.Where(x => 
+                    x.Latitude.HasValue && x.Longitude.HasValue && 
+                    CalculateDistance((double)filter.Latitude.Value, (double)filter.Longitude.Value, (double)x.Latitude!.Value, (double)x.Longitude!.Value) <= (filter.RadiusKm.HasValue ? (double)filter.RadiusKm.Value : double.MaxValue));
+            }
 
             if (filter.Urgencies != null && filter.Urgencies.Count > 0)
                 query = query.Where(x => filter.Urgencies.Contains(x.Urgency));
@@ -550,6 +578,11 @@ public static class JobSearchQueryEngine
                 query.OrderByDescending(x => x.MaxSalary ?? x.MinSalary ?? 0).ThenBy(x => x.Id),
             JobSearchSort.Relevance =>
                 query.OrderByDescending(x => x.Urgency).ThenByDescending(x => x.PostedAt ?? x.CreatedAt).ThenBy(x => x.Id),
+            JobSearchSort.Nearest =>
+                (filter != null && filter.Latitude.HasValue && filter.Longitude.HasValue)
+                    ? query.OrderBy(x => CalculateDistance((double)filter.Latitude.Value, (double)filter.Longitude.Value, (double)x.Latitude!.Value, (double)x.Longitude!.Value))
+                          .ThenBy(x => x.Id)
+                    : query.OrderByDescending(x => x.Urgency).ThenByDescending(x => x.PostedAt ?? x.CreatedAt).ThenBy(x => x.Id),
             _ =>
                 query.OrderByDescending(x => x.PostedAt ?? x.CreatedAt).ThenBy(x => x.Id)
         };
@@ -588,6 +621,25 @@ public static class JobSearchQueryEngine
         );
 
         return JobSearchEngineResult.Success(page);
+    }
+
+    private static double CalculateDistance(double lat1, double lon1, double lat2, double lon2)
+    {
+        // Haversine formula to calculate distance between two points on Earth
+        // Returns distance in kilometers
+        var R = 6371.0; // Earth radius in kilometers
+        var dLat = ToRadians(lat2 - lat1);
+        var dLon = ToRadians(lon2 - lon1);
+        var a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) +
+                Math.Cos(ToRadians(lat1)) * Math.Cos(ToRadians(lat2)) *
+                Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
+        var c = 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
+        return R * c;
+    }
+
+    private static double ToRadians(double degrees)
+    {
+        return degrees * Math.PI / 180.0;
     }
 
     private static string EncodeCursor(JobSearchSort sort, JobSearchProjection item)

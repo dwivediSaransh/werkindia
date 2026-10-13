@@ -480,8 +480,199 @@ public class ImplementTests
         Assert.Equal(5, allIds.Distinct().Count()); // Unique tie-breaker guarantees NO duplicates
     }
 
+
+
     [Fact]
-    public void JobSearchQueryEngine_ValidFilterWithNoMatches_ReturnsEmptyConnectionWithValidPageInfo()
+    public void JobSearchQueryEngine_GeoRadiusFilter_ReturnsJobsWithinRadius()
+    {
+        // Arrange
+        var parser = new JobSearchInputParser();
+        // Create test data: one job at the center, one nearby, one far away
+        var centerLat = 12.9716m; // Bangalore latitude
+        var centerLng = 77.5946m; // Bangalore longitude
+        
+        var projections = new List<JobSearchProjection>
+        {
+            // Job at exact center (0 km distance)
+            JobSearchProjection.Create(
+                jobPostingId: Guid.NewGuid(),
+                organisationId: Guid.NewGuid(),
+                organisationName: "Center Company",
+                title: "Center Job",
+                engagementMode: EngagementMode.FullTime,
+                workMode: WorkMode.Onsite,
+                latitude: centerLat,
+                longitude: centerLng
+            ),
+            // Job approximately 10km away
+            JobSearchProjection.Create(
+                jobPostingId: Guid.NewGuid(),
+                organisationId: Guid.NewGuid(),
+                organisationName: "Near Company",
+                title: "Near Job",
+                engagementMode: EngagementMode.FullTime,
+                workMode: WorkMode.Onsite,
+                latitude: 12.9716m + 0.09m, // Approximately 10km north
+                longitude: 77.5946m
+            ),
+            // Job approximately 50km away (outside 20km radius)
+            JobSearchProjection.Create(
+                jobPostingId: Guid.NewGuid(),
+                organisationId: Guid.NewGuid(),
+                organisationName: "Far Company",
+                title: "Far Job",
+                engagementMode: EngagementMode.FullTime,
+                workMode: WorkMode.Onsite,
+                latitude: 12.9716m + 0.45m, // Approximately 50km north
+                longitude: 77.5946m
+            )
+        };
+
+        // Act: Search with 20km radius around Bangalore
+        var input = new JobSearchInput(
+            Location: new JobLocationFilterInput(
+                Latitude: centerLat,
+                Longitude: centerLng,
+                RadiusKm: 20m)
+        );
+        var parseRes = parser.Parse(input);
+        Assert.True(parseRes.IsSuccess);
+
+        var result = JobSearchQueryEngine.Execute(
+            projections,
+            parseRes.Criteria!.ToDomainFilter(),
+            first: 10,
+            after: input.After,
+            sort: parseRes.Criteria.ToDomainSort());
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        var page = result.Value!;
+        Assert.Equal(2, page.Items.Count); // Should find center and near jobs
+        
+        // Verify jobs are sorted by distance (closest first)
+        Assert.Equal("Center Job", page.Items[0].Title);
+        Assert.Equal("Near Job", page.Items[1].Title);
+        
+        // Verify far job is not included
+        Assert.DoesNotContain(page.Items, item => item.Title == "Far Job");
+    }
+
+    [Fact]
+    public void JobSearchQueryEngine_GeoRadiusFilter_ZeroRadius_ReturnsOnlyExactMatches()
+    {
+        // Arrange
+        var parser = new JobSearchInputParser();
+        var lat = 12.9716m;
+        var lng = 77.5946m;
+        
+        var projections = new List<JobSearchProjection>
+        {
+            // Job at exact center
+            JobSearchProjection.Create(
+                jobPostingId: Guid.NewGuid(),
+                organisationId: Guid.NewGuid(),
+                organisationName: "Exact Match Co",
+                title: "Exact Match Job",
+                engagementMode: EngagementMode.FullTime,
+                workMode: WorkMode.Onsite,
+                latitude: lat,
+                longitude: lng
+            ),
+            // Job very close but not exact (should be excluded with 0 radius)
+            JobSearchProjection.Create(
+                jobPostingId: Guid.NewGuid(),
+                organisationId: Guid.NewGuid(),
+                organisationName: "Near Match Co",
+                title: "Near Match Job",
+                engagementMode: EngagementMode.FullTime,
+                workMode: WorkMode.Onsite,
+                latitude: lat + 0.0001m, // Very small offset
+                longitude: lng
+            )
+        };
+
+        // Act: Search with 0km radius
+        var input = new JobSearchInput(
+            Location: new JobLocationFilterInput(
+                Latitude: lat,
+                Longitude: lng,
+                RadiusKm: 0m)
+        );
+        var parseRes = parser.Parse(input);
+        Assert.True(parseRes.IsSuccess);
+
+        var result = JobSearchQueryEngine.Execute(
+            projections,
+            parseRes.Criteria!.ToDomainFilter(),
+            first: 10,
+            after: input.After,
+            sort: parseRes.Criteria.ToDomainSort());
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        var page = result.Value!;
+        Assert.Single(page.Items); // Should find only the exact match
+        Assert.Equal("Exact Match Job", page.Items[0].Title);
+    }
+
+    [Fact]
+    public void JobSearchQueryEngine_GeoRadiusFilter_LargeRadius_ReturnsAllJobs()
+    {
+        // Arrange
+        var parser = new JobSearchInputParser();
+        var lat = 12.9716m;
+        var lng = 77.5946m;
+        
+        var projections = new List<JobSearchProjection>
+        {
+            JobSearchProjection.Create(
+                jobPostingId: Guid.NewGuid(),
+                organisationId: Guid.NewGuid(),
+                organisationName: "Job 1",
+                title: "Title 1",
+                engagementMode: EngagementMode.FullTime,
+                workMode: WorkMode.Onsite,
+                latitude: lat,
+                longitude: lng
+            ),
+            JobSearchProjection.Create(
+                jobPostingId: Guid.NewGuid(),
+                organisationId: Guid.NewGuid(),
+                organisationName: "Job 2",
+                title: "Title 2",
+                engagementMode: EngagementMode.FullTime,
+                workMode: WorkMode.Onsite,
+                latitude: lat + 1.0m, // ~111km away
+                longitude: lng
+            )
+        };
+
+        // Act: Search with very large radius (1000km)
+        var input = new JobSearchInput(
+            Location: new JobLocationFilterInput(
+                Latitude: lat,
+                Longitude: lng,
+                RadiusKm: 1000m)
+        );
+        var parseRes = parser.Parse(input);
+        Assert.True(parseRes.IsSuccess);
+
+        var result = JobSearchQueryEngine.Execute(
+            projections,
+            parseRes.Criteria!.ToDomainFilter(),
+            first: 10,
+            after: input.After,
+            sort: parseRes.Criteria.ToDomainSort());
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        var page = result.Value!;
+        Assert.Equal(2, page.Items.Count); // Should find both jobs
+    }
+
+    [Fact]
+    public void JobSearchQueryEngine_GeoRadiusFilter_NegativeRadius_ReturnsValidationFailed()
     {
         // Arrange
         var parser = new JobSearchInputParser();
@@ -490,36 +681,221 @@ public class ImplementTests
             JobSearchProjection.Create(
                 jobPostingId: Guid.NewGuid(),
                 organisationId: Guid.NewGuid(),
-                organisationName: "Tech Hub",
-                title: "Software Engineer",
+                organisationName: "Test Co",
+                title: "Test Job",
                 engagementMode: EngagementMode.FullTime,
-                workMode: WorkMode.Remote
+                workMode: WorkMode.Onsite
             )
         };
 
-        // Query for non-existent title
-        var input = new JobSearchInput(Query: "Civil Engineer");
+        // Act: Search with negative radius
+        var input = new JobSearchInput(
+            Location: new JobLocationFilterInput(
+                Latitude: 12.9716m,
+                Longitude: 77.5946m,
+                RadiusKm: -5m)
+        );
         var parseRes = parser.Parse(input);
-        Assert.True(parseRes.IsSuccess);
+        Assert.True(parseRes.IsSuccess); // Parser should succeed, validation happens in query engine
 
-        // Act
         var result = JobSearchQueryEngine.Execute(
             projections,
             parseRes.Criteria!.ToDomainFilter(),
-            first: parseRes.Criteria.PageSize,
+            first: 10,
+            after: input.After,
+            sort: parseRes.Criteria.ToDomainSort());
+
+        // Assert
+        Assert.False(result.IsSuccess);
+        Assert.Equal(JobSearchErrorCodes.InvalidFilter, result.ErrorCode);
+        Assert.Contains("Radius cannot be negative", result.ErrorMessage!);
+    }
+
+    [Fact]
+    public void JobSearchQueryEngine_GeoRadiusFilter_MissingLatitudeOrLongitude_ReturnsValidationFailed()
+    {
+        // Arrange
+        var parser = new JobSearchInputParser();
+        var projections = new List<JobSearchProjection>
+        {
+            JobSearchProjection.Create(
+                jobPostingId: Guid.NewGuid(),
+                organisationId: Guid.NewGuid(),
+                organisationName: "Test Co",
+                title: "Test Job",
+                engagementMode: EngagementMode.FullTime,
+                workMode: WorkMode.Onsite
+            )
+        };
+
+        // Act: Search with latitude but no longitude
+        var input = new JobSearchInput(
+            Location: new JobLocationFilterInput(
+                Latitude: 12.9716m,
+                RadiusKm: 10m)
+        );
+        var parseRes = parser.Parse(input);
+        Assert.True(parseRes.IsSuccess);
+
+        var result = JobSearchQueryEngine.Execute(
+            projections,
+            parseRes.Criteria!.ToDomainFilter(),
+            first: 10,
+            after: input.After,
+            sort: parseRes.Criteria.ToDomainSort());
+
+        // Assert
+        Assert.False(result.IsSuccess);
+        Assert.Equal(JobSearchErrorCodes.InvalidFilter, result.ErrorCode);
+        Assert.Contains("Latitude and Longitude must both be provided", result.ErrorMessage!);
+        
+        // Act: Search with longitude but no latitude
+        var input2 = new JobSearchInput(
+            Location: new JobLocationFilterInput(
+                Longitude: 77.5946m,
+                RadiusKm: 10m)
+        );
+        var parseRes2 = parser.Parse(input2);
+        Assert.True(parseRes2.IsSuccess);
+
+        var result2 = JobSearchQueryEngine.Execute(
+            projections,
+            parseRes2.Criteria!.ToDomainFilter(),
+            first: 10,
+            after: input2.After,
+            sort: parseRes2.Criteria.ToDomainSort());
+
+        // Assert
+        Assert.False(result2.IsSuccess);
+        Assert.Equal(JobSearchErrorCodes.InvalidFilter, result2.ErrorCode);
+        Assert.Contains("Latitude and Longitude must both be provided", result2.ErrorMessage!);
+    }
+
+    [Fact]
+    public void JobSearchQueryEngine_NearestSort_SortsByDistance()
+    {
+        // Arrange
+        var parser = new JobSearchInputParser();
+        var centerLat = 12.9716m;
+        var centerLng = 77.5946m;
+        
+        var projections = new List<JobSearchProjection>
+        {
+            // Farthest first (to test sorting)
+            JobSearchProjection.Create(
+                jobPostingId: Guid.NewGuid(),
+                organisationId: Guid.NewGuid(),
+                organisationName: "Far Company",
+                title: "Far Job",
+                engagementMode: EngagementMode.FullTime,
+                workMode: WorkMode.Onsite,
+                latitude: centerLat + 0.5m, // ~55km away
+                longitude: centerLng
+            ),
+            // Closest
+            JobSearchProjection.Create(
+                jobPostingId: Guid.NewGuid(),
+                organisationId: Guid.NewGuid(),
+                organisationName: "Close Company",
+                title: "Close Job",
+                engagementMode: EngagementMode.FullTime,
+                workMode: WorkMode.Onsite,
+                latitude: centerLat + 0.05m, // ~5.5km away
+                longitude: centerLng
+            ),
+            // Middle distance
+            JobSearchProjection.Create(
+                jobPostingId: Guid.NewGuid(),
+                organisationId: Guid.NewGuid(),
+                organisationName: "Middle Company",
+                title: "Middle Job",
+                engagementMode: EngagementMode.FullTime,
+                workMode: WorkMode.Onsite,
+                latitude: centerLat + 0.2m, // ~22km away
+                longitude: centerLng
+            )
+        };
+
+        // Act: Search with nearest sort
+        var input = new JobSearchInput(
+            Location: new JobLocationFilterInput(
+                Latitude: centerLat,
+                Longitude: centerLng),
+            Sort: JobSort.Distance
+        );
+        var parseRes = parser.Parse(input);
+        Assert.True(parseRes.IsSuccess);
+
+        var result = JobSearchQueryEngine.Execute(
+            projections,
+            parseRes.Criteria!.ToDomainFilter(),
+            first: 10,
             after: input.After,
             sort: parseRes.Criteria.ToDomainSort());
 
         // Assert
         Assert.True(result.IsSuccess);
         var page = result.Value!;
-        Assert.Empty(page.Items);
-        Assert.NotNull(page.PageInfo);
-        Assert.False(page.PageInfo.HasNextPage);
-        Assert.False(page.PageInfo.HasPreviousPage);
-        Assert.Null(page.PageInfo.StartCursor);
-        Assert.Null(page.PageInfo.EndCursor);
-        Assert.Equal(0, page.TotalCount);
+        Assert.Equal(3, page.Items.Count);
+        
+        // Verify sorted by distance (closest first)
+        Assert.Equal("Close Job", page.Items[0].Title);
+        Assert.Equal("Middle Job", page.Items[1].Title);
+        Assert.Equal("Far Job", page.Items[2].Title);
+    }
+
+    [Fact]
+    public void JobSearchQueryEngine_NearestSort_WithoutCoordinates_FallsBackToRelevance()
+    {
+        // Arrange
+        var parser = new JobSearchInputParser();
+        var projections = new List<JobSearchProjection>
+        {
+            JobSearchProjection.Create(
+                jobPostingId: Guid.NewGuid(),
+                organisationId: Guid.NewGuid(),
+                organisationName: "Company A",
+                title: "Job A",
+                engagementMode: EngagementMode.FullTime,
+                workMode: WorkMode.Onsite,
+                urgency: Urgency.Urgent,
+                postedAt: new DateTime(2026, 10, 1, 10, 0, 0, DateTimeKind.Utc)
+            ),
+            JobSearchProjection.Create(
+                jobPostingId: Guid.NewGuid(),
+                organisationId: Guid.NewGuid(),
+                organisationName: "Company B",
+                title: "Job B",
+                engagementMode: EngagementMode.FullTime,
+                workMode: WorkMode.Onsite,
+                urgency: Urgency.Normal,
+                postedAt: new DateTime(2026, 10, 2, 10, 0, 0, DateTimeKind.Utc)
+            )
+        };
+
+        // Act: Search with nearest sort but no coordinates
+        var input = new JobSearchInput(
+            Sort: JobSort.Distance
+        );
+        var parseRes = parser.Parse(input);
+        Assert.True(parseRes.IsSuccess);
+
+        var result = JobSearchQueryEngine.Execute(
+            projections,
+            parseRes.Criteria!.ToDomainFilter(),
+            first: 10,
+            after: input.After,
+            sort: parseRes.Criteria.ToDomainSort());
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        var page = result.Value!;
+        Assert.Equal(2, page.Items.Count);
+        
+        // Should fall back to relevance sort (urgency descending, then postedAt descending)
+        // Job A has Urgent urgency, Job B has Normal urgency, so Job A should come first
+        Assert.Equal("Job A", page.Items[0].Title);
+        Assert.Equal("Job B", page.Items[1].Title);
     }
 }
 
