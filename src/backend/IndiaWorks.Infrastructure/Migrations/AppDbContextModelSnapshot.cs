@@ -3215,17 +3215,29 @@ namespace IndiaWorks.Infrastructure.Migrations
 
                     b.HasIndex("OrganisationId");
 
+                    b.HasIndex("PrimaryCity");
+
                     b.HasIndex("PrimaryGeographyId");
 
                     b.HasIndex("RoleId");
 
                     b.HasIndex("SpecialisationId");
 
+                    b.HasIndex("Latitude", "Longitude");
+
+                    b.HasIndex("Status", "LastRefreshedAt");
+
                     b.HasIndex("Status", "PostedAt");
 
                     b.HasIndex("Status", "PrimaryGeographyId");
 
                     b.HasIndex("Status", "RoleId");
+
+                    b.HasIndex("Status", "Urgency");
+
+                    b.HasIndex("Status", "WorkMode");
+
+                    b.HasIndex("Status", "MinSalary", "MaxSalary");
 
                     b.ToTable("JobSearchProjections", (string)null);
                 });

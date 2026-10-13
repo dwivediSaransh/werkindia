@@ -154,5 +154,11 @@ internal sealed class JobSearchProjectionConfiguration : IEntityTypeConfiguratio
         builder.HasIndex(x => new { x.Status, x.PostedAt });
         builder.HasIndex(x => new { x.Status, x.PrimaryGeographyId });
         builder.HasIndex(x => new { x.Status, x.RoleId });
+        builder.HasIndex(x => new { x.Status, x.MinSalary, x.MaxSalary });
+        builder.HasIndex(x => new { x.Status, x.LastRefreshedAt });
+        builder.HasIndex(x => new { x.Status, x.WorkMode });
+        builder.HasIndex(x => new { x.Status, x.Urgency });
+        builder.HasIndex(x => new { x.Latitude, x.Longitude });
+        builder.HasIndex(x => x.PrimaryCity);
     }
 }
