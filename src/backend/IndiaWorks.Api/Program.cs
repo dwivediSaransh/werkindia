@@ -15,6 +15,8 @@ using IndiaWorks.Api.GraphQL.E05;
 using IndiaWorks.Api.GraphQL.E05.Types;
 using CandidateQueries = IndiaWorks.Api.GraphQL.E06.ExposeQueries;
 using CandidateMutations = IndiaWorks.Api.GraphQL.E06.ExposeMutations;
+using IndiaWorks.Api.GraphQL.E07;
+using IndiaWorks.Api.GraphQL.E07.Types;
 using IndiaWorks.Api.Options;
 using IndiaWorks.Api.Routing;
 using IndiaWorks.Api.Rest.E01;
@@ -74,6 +76,7 @@ builder.Services
     .AddTypeExtension<InvitationQueries>()
     .AddTypeExtension<InvitationMutations>()
     .AddTypeExtension<TaxonomyAndGeographyQueries>()
+        .AddTypeExtension<JobSearchQueries>()
         .AddTypeExtension<CandidateAccessStatusQueries>()
         .AddTypeExtension<UnlockCandidateProfileMutations>()
         .AddTypeExtension<RoleTemplateDefaultQueries>()
@@ -87,6 +90,7 @@ builder.Services
         .AddType<SkillSummaryType>()
         .AddType<TaxonomyVersionSummaryType>()
         .AddType<GeographySummaryType>()
+        .AddType<JobSearchInputType>()
         .AddType<RoleTemplateDefaultRequirementTypeType>()
         .AddType<RoleTemplateDefaultRequirementsPayloadType>()
         .AddType<CreateJobDraftPayloadType>()
