@@ -57,6 +57,10 @@ public static class DependencyInjection
         services.AddSingleton<JobSearchInputParser>();
         services.AddScoped<IndiaWorks.Application.Features.E09.Implement.SavedJobService>();
         services.AddScoped<IndiaWorks.Application.Features.E09.Implement.JobLinkService>();
+        services.AddScoped<IndiaWorks.Application.Features.E08.Implement.IJobContactPolicyService, IndiaWorks.Application.Features.E08.Implement.JobContactPolicyService>();
+        services.AddScoped<IndiaWorks.Application.Features.E08.Implement.JobContactPolicyService>();
+        services.AddScoped<IndiaWorks.Application.Features.E08.Implement.ICandidateContactEventService, IndiaWorks.Application.Features.E08.Implement.CandidateContactEventService>();
+        services.AddScoped<IndiaWorks.Application.Features.E08.Implement.CandidateContactEventService>();
 
         return services;
     }

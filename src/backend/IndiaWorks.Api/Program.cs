@@ -85,6 +85,8 @@ builder.Services
         .AddTypeExtension<CandidateMutations>()
         .AddTypeExtension<IndiaWorks.Api.GraphQL.E09.SavedJobQueries>()
         .AddTypeExtension<IndiaWorks.Api.GraphQL.E09.SavedJobMutations>()
+        .AddTypeExtension<IndiaWorks.Api.GraphQL.E08.CandidateContactQueries>()
+        .AddTypeExtension<IndiaWorks.Api.GraphQL.E08.CandidateContactMutations>()
         .AddType<JobFamilySummaryType>()
         .AddType<RoleSummaryType>()
         .AddType<SpecialisationSummaryType>()
