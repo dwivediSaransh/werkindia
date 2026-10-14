@@ -79,6 +79,7 @@ public static class DependencyInjection
         services.AddScoped<IJobSearchProjectionRepository, EfJobSearchProjectionRepository>();
         services.AddScoped<IndiaWorks.Application.Features.E09.Implement.ISavedJobRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E09.EfSavedJobRepository>();
         services.AddScoped<IndiaWorks.Application.Features.E09.Implement.IJobLinkRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E09.EfJobLinkRepository>();
+        services.AddScoped<IndiaWorks.Application.Features.E08.Implement.IJobContactPolicyRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E08.EfJobContactPolicyRepository>();
 
         return services;
     }
