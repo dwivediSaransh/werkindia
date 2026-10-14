@@ -1667,5 +1667,346 @@ public class ImplementTests
         Assert.NotNull(result);
         Assert.Empty(result); // Should be empty
     }
+
+    #region IW8-146 CandidateJobEligibilityService Tests
+
+    private sealed class InMemoryCandidateProfileRepository : ICandidateProfileRepository
+    {
+        private readonly Dictionary<Guid, CandidateProfile> _store = new();
+        public void Add(CandidateProfile profile) => _store[profile.Id] = profile;
+        public Task<CandidateProfile?> GetByIdAsync(Guid candidateProfileId, CancellationToken cancellationToken = default)
+        {
+            _store.TryGetValue(candidateProfileId, out var profile);
+            return Task.FromResult(profile);
+        }
+        public Task SaveChangesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
+    private sealed class InMemoryCandidateCredentialRepository : ICandidateCredentialRepository
+    {
+        private readonly List<CandidateCredential> _store = new();
+        public void Add(CandidateCredential credential) => _store.Add(credential);
+        public Task<IReadOnlyList<CandidateCredential>> GetByCandidateProfileIdAsync(Guid candidateProfileId, CancellationToken cancellationToken = default)
+        {
+            IReadOnlyList<CandidateCredential> list = _store.Where(c => c.CandidateProfileId == candidateProfileId).ToList();
+            return Task.FromResult(list);
+        }
+        public Task SaveChangesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
+    private sealed class InMemoryCandidateEducationRepository : ICandidateEducationRepository
+    {
+        private readonly List<CandidateEducation> _store = new();
+        public void Add(CandidateEducation education) => _store.Add(education);
+        public Task<IReadOnlyList<CandidateEducation>> GetByCandidateProfileIdAsync(Guid candidateProfileId, CancellationToken cancellationToken = default)
+        {
+            IReadOnlyList<CandidateEducation> list = _store.Where(e => e.CandidateProfileId == candidateProfileId).ToList();
+            return Task.FromResult(list);
+        }
+        public Task SaveChangesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
+    private sealed class InMemoryCandidateSkillRepository : ICandidateSkillRepository
+    {
+        private readonly List<CandidateSkill> _store = new();
+        public void Add(CandidateSkill skill) => _store.Add(skill);
+        public Task<IReadOnlyList<CandidateSkill>> GetByCandidateProfileIdAsync(Guid candidateProfileId, CancellationToken cancellationToken = default)
+        {
+            IReadOnlyList<CandidateSkill> list = _store.Where(s => s.CandidateProfileId == candidateProfileId).ToList();
+            return Task.FromResult(list);
+        }
+        public Task SaveChangesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
+    private sealed class InMemoryCandidateLanguageRepository : ICandidateLanguageRepository
+    {
+        private readonly List<CandidateLanguage> _store = new();
+        public void Add(CandidateLanguage language) => _store.Add(language);
+        public Task<IReadOnlyList<CandidateLanguage>> GetByCandidateProfileIdAsync(Guid candidateProfileId, CancellationToken cancellationToken = default)
+        {
+            IReadOnlyList<CandidateLanguage> list = _store.Where(l => l.CandidateProfileId == candidateProfileId).ToList();
+            return Task.FromResult(list);
+        }
+        public Task SaveChangesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
+    [Fact]
+    public async Task EvaluateAsync_CandidateNotFound_ReturnsFailResultWithCandidateNotFoundCode()
+    {
+        var profileRepo = new InMemoryCandidateProfileRepository();
+        var credRepo = new InMemoryCandidateCredentialRepository();
+        var eduRepo = new InMemoryCandidateEducationRepository();
+        var skillRepo = new InMemoryCandidateSkillRepository();
+        var langRepo = new InMemoryCandidateLanguageRepository();
+        var jobRepo = new InMemoryJobPostingRepository();
+
+        var service = new CandidateJobEligibilityService(profileRepo, credRepo, eduRepo, skillRepo, langRepo, jobRepo);
+
+        var result = await service.EvaluateAsync(new CandidateJobEligibilityRequest(Guid.NewGuid(), Guid.NewGuid()));
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("CANDIDATE_NOT_FOUND", result.ErrorCode);
+    }
+
+    [Fact]
+    public async Task EvaluateAsync_JobPostingNotFound_ReturnsFailResultWithJobPostingNotFoundCode()
+    {
+        var profileRepo = new InMemoryCandidateProfileRepository();
+        var credRepo = new InMemoryCandidateCredentialRepository();
+        var eduRepo = new InMemoryCandidateEducationRepository();
+        var skillRepo = new InMemoryCandidateSkillRepository();
+        var langRepo = new InMemoryCandidateLanguageRepository();
+        var jobRepo = new InMemoryJobPostingRepository();
+
+        var profile = CandidateProfile.Create(Guid.NewGuid(), "Aarav Sharma");
+        profileRepo.Add(profile);
+
+        var service = new CandidateJobEligibilityService(profileRepo, credRepo, eduRepo, skillRepo, langRepo, jobRepo);
+
+        var result = await service.EvaluateAsync(new CandidateJobEligibilityRequest(profile.Id, Guid.NewGuid()));
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("JOB_POSTING_NOT_FOUND", result.ErrorCode);
+    }
+
+    [Fact]
+    public async Task EvaluateAsync_CandidateMissingRequiredCredential_ReturnsHardGateFailureAndIneligible()
+    {
+        var profileRepo = new InMemoryCandidateProfileRepository();
+        var credRepo = new InMemoryCandidateCredentialRepository();
+        var eduRepo = new InMemoryCandidateEducationRepository();
+        var skillRepo = new InMemoryCandidateSkillRepository();
+        var langRepo = new InMemoryCandidateLanguageRepository();
+        var jobRepo = new InMemoryJobPostingRepository();
+
+        var profile = CandidateProfile.Create(Guid.NewGuid(), "Priya Patel");
+        profileRepo.Add(profile);
+
+        var job = JobPosting.Create(Guid.NewGuid(), "Forklift Operator", "Warehouse forklift driving", EngagementMode.FullTime, 1);
+        job.JobCredentialRequirements.Add(JobCredentialRequirement.Create(job.Id, credentialTypeId: 101, RequirementLevel.Required));
+        await jobRepo.AddAsync(job);
+
+        var service = new CandidateJobEligibilityService(profileRepo, credRepo, eduRepo, skillRepo, langRepo, jobRepo);
+
+        var result = await service.EvaluateAsync(new CandidateJobEligibilityRequest(profile.Id, job.Id));
+
+        Assert.True(result.IsSuccess);
+        Assert.False(result.IsEligible);
+        Assert.Contains(result.HardGateFailures, f => f.Contains("101"));
+    }
+
+    [Fact]
+    public async Task EvaluateAsync_CandidateWithExpiredRequiredCredential_ReturnsHardGateFailureAndIneligible()
+    {
+        var profileRepo = new InMemoryCandidateProfileRepository();
+        var credRepo = new InMemoryCandidateCredentialRepository();
+        var eduRepo = new InMemoryCandidateEducationRepository();
+        var skillRepo = new InMemoryCandidateSkillRepository();
+        var langRepo = new InMemoryCandidateLanguageRepository();
+        var jobRepo = new InMemoryJobPostingRepository();
+
+        var profile = CandidateProfile.Create(Guid.NewGuid(), "Rohan Gupta");
+        profileRepo.Add(profile);
+
+        var expiredCred = CandidateCredential.Create(
+            profile.Id,
+            credentialTypeId: 202,
+            issuer: "RTO",
+            issueDate: new DateOnly(2020, 1, 1),
+            expiryDate: new DateOnly(2022, 1, 1));
+        credRepo.Add(expiredCred);
+
+        var job = JobPosting.Create(Guid.NewGuid(), "Heavy Vehicle Driver", "Commercial driving", EngagementMode.FullTime, 2);
+        job.JobCredentialRequirements.Add(JobCredentialRequirement.Create(job.Id, credentialTypeId: 202, RequirementLevel.Required));
+        await jobRepo.AddAsync(job);
+
+        var service = new CandidateJobEligibilityService(profileRepo, credRepo, eduRepo, skillRepo, langRepo, jobRepo);
+
+        var result = await service.EvaluateAsync(new CandidateJobEligibilityRequest(profile.Id, job.Id));
+
+        Assert.True(result.IsSuccess);
+        Assert.False(result.IsEligible);
+        Assert.Contains(result.HardGateFailures, f => f.Contains("expired") && f.Contains("202"));
+    }
+
+    [Fact]
+    public async Task EvaluateAsync_CandidateMissingPreferredCredential_ReturnsWarningAndRemainsEligible()
+    {
+        var profileRepo = new InMemoryCandidateProfileRepository();
+        var credRepo = new InMemoryCandidateCredentialRepository();
+        var eduRepo = new InMemoryCandidateEducationRepository();
+        var skillRepo = new InMemoryCandidateSkillRepository();
+        var langRepo = new InMemoryCandidateLanguageRepository();
+        var jobRepo = new InMemoryJobPostingRepository();
+
+        var profile = CandidateProfile.Create(Guid.NewGuid(), "Ananya Singh");
+        profileRepo.Add(profile);
+
+        var job = JobPosting.Create(Guid.NewGuid(), "Office Assistant", "General office support", EngagementMode.FullTime, 1);
+        job.JobCredentialRequirements.Add(JobCredentialRequirement.Create(job.Id, credentialTypeId: 303, RequirementLevel.Preferred));
+        await jobRepo.AddAsync(job);
+
+        var service = new CandidateJobEligibilityService(profileRepo, credRepo, eduRepo, skillRepo, langRepo, jobRepo);
+
+        var result = await service.EvaluateAsync(new CandidateJobEligibilityRequest(profile.Id, job.Id));
+
+        Assert.True(result.IsSuccess);
+        Assert.True(result.IsEligible);
+        Assert.Empty(result.HardGateFailures);
+        Assert.Contains(result.Warnings, w => w.Contains("303"));
+    }
+
+    [Fact]
+    public async Task EvaluateAsync_CandidateMissingRequiredEducation_ReturnsHardGateFailureAndIneligible()
+    {
+        var profileRepo = new InMemoryCandidateProfileRepository();
+        var credRepo = new InMemoryCandidateCredentialRepository();
+        var eduRepo = new InMemoryCandidateEducationRepository();
+        var skillRepo = new InMemoryCandidateSkillRepository();
+        var langRepo = new InMemoryCandidateLanguageRepository();
+        var jobRepo = new InMemoryJobPostingRepository();
+
+        var profile = CandidateProfile.Create(Guid.NewGuid(), "Vikram Mehta");
+        profileRepo.Add(profile);
+
+        var job = JobPosting.Create(Guid.NewGuid(), "Accountant", "Manage books", EngagementMode.FullTime, 1);
+        job.JobEducationRequirements.Add(JobEducationRequirement.Create(job.Id, educationLevelCode: "GRADUATE", courseCode: "BCOM", level: RequirementLevel.Required));
+        await jobRepo.AddAsync(job);
+
+        var service = new CandidateJobEligibilityService(profileRepo, credRepo, eduRepo, skillRepo, langRepo, jobRepo);
+
+        var result = await service.EvaluateAsync(new CandidateJobEligibilityRequest(profile.Id, job.Id));
+
+        Assert.True(result.IsSuccess);
+        Assert.False(result.IsEligible);
+        Assert.Contains(result.HardGateFailures, f => f.Contains("GRADUATE"));
+    }
+
+    [Fact]
+    public async Task EvaluateAsync_CandidateMissingRequiredSkill_ReturnsHardGateFailureAndIneligible()
+    {
+        var profileRepo = new InMemoryCandidateProfileRepository();
+        var credRepo = new InMemoryCandidateCredentialRepository();
+        var eduRepo = new InMemoryCandidateEducationRepository();
+        var skillRepo = new InMemoryCandidateSkillRepository();
+        var langRepo = new InMemoryCandidateLanguageRepository();
+        var jobRepo = new InMemoryJobPostingRepository();
+
+        var profile = CandidateProfile.Create(Guid.NewGuid(), "Suresh Joshi");
+        profileRepo.Add(profile);
+
+        var job = JobPosting.Create(Guid.NewGuid(), "Electrician", "Wiring and electrical repairs", EngagementMode.FullTime, 1);
+        job.JobSkillRequirements.Add(JobSkillRequirement.Create(job.Id, skillId: 501, RequirementLevel.Required));
+        await jobRepo.AddAsync(job);
+
+        var service = new CandidateJobEligibilityService(profileRepo, credRepo, eduRepo, skillRepo, langRepo, jobRepo);
+
+        var result = await service.EvaluateAsync(new CandidateJobEligibilityRequest(profile.Id, job.Id));
+
+        Assert.True(result.IsSuccess);
+        Assert.False(result.IsEligible);
+        Assert.Contains(result.HardGateFailures, f => f.Contains("501"));
+    }
+
+    [Fact]
+    public async Task EvaluateAsync_CandidateMissingRequiredLanguage_ReturnsHardGateFailureAndIneligible()
+    {
+        var profileRepo = new InMemoryCandidateProfileRepository();
+        var credRepo = new InMemoryCandidateCredentialRepository();
+        var eduRepo = new InMemoryCandidateEducationRepository();
+        var skillRepo = new InMemoryCandidateSkillRepository();
+        var langRepo = new InMemoryCandidateLanguageRepository();
+        var jobRepo = new InMemoryJobPostingRepository();
+
+        var profile = CandidateProfile.Create(Guid.NewGuid(), "Kavita Reddy");
+        profileRepo.Add(profile);
+
+        var job = JobPosting.Create(Guid.NewGuid(), "Telecaller", "Customer outbound support", EngagementMode.FullTime, 3);
+        job.JobLanguageRequirements.Add(JobLanguageRequirement.Create(job.Id, languageCode: "ENG", RequirementLevel.Required));
+        await jobRepo.AddAsync(job);
+
+        var service = new CandidateJobEligibilityService(profileRepo, credRepo, eduRepo, skillRepo, langRepo, jobRepo);
+
+        var result = await service.EvaluateAsync(new CandidateJobEligibilityRequest(profile.Id, job.Id));
+
+        Assert.True(result.IsSuccess);
+        Assert.False(result.IsEligible);
+        Assert.Contains(result.HardGateFailures, f => f.Contains("ENG"));
+    }
+
+    [Fact]
+    public async Task EvaluateAsync_CandidateMissingDisplayName_ReturnsMissingFieldsWarning()
+    {
+        var profileRepo = new InMemoryCandidateProfileRepository();
+        var credRepo = new InMemoryCandidateCredentialRepository();
+        var eduRepo = new InMemoryCandidateEducationRepository();
+        var skillRepo = new InMemoryCandidateSkillRepository();
+        var langRepo = new InMemoryCandidateLanguageRepository();
+        var jobRepo = new InMemoryJobPostingRepository();
+
+        var profile = CandidateProfile.Create(Guid.NewGuid(), null); // Missing DisplayName
+        profileRepo.Add(profile);
+
+        var job = JobPosting.Create(Guid.NewGuid(), "General Worker", "General labor", EngagementMode.FullTime, 1);
+        await jobRepo.AddAsync(job);
+
+        var service = new CandidateJobEligibilityService(profileRepo, credRepo, eduRepo, skillRepo, langRepo, jobRepo);
+
+        var result = await service.EvaluateAsync(new CandidateJobEligibilityRequest(profile.Id, job.Id));
+
+        Assert.True(result.IsSuccess);
+        Assert.Contains("DisplayName", result.MissingFields);
+    }
+
+    [Fact]
+    public async Task EvaluateAsync_CandidateSatisfiesAllRequirements_ReturnsEligibleWithNoFailuresOrWarnings()
+    {
+        var profileRepo = new InMemoryCandidateProfileRepository();
+        var credRepo = new InMemoryCandidateCredentialRepository();
+        var eduRepo = new InMemoryCandidateEducationRepository();
+        var skillRepo = new InMemoryCandidateSkillRepository();
+        var langRepo = new InMemoryCandidateLanguageRepository();
+        var jobRepo = new InMemoryJobPostingRepository();
+
+        var profile = CandidateProfile.Create(Guid.NewGuid(), "Deepak Verma");
+        profileRepo.Add(profile);
+
+        var validCred = CandidateCredential.Create(
+            profile.Id,
+            credentialTypeId: 101,
+            issuer: "CertAuthority",
+            issueDate: new DateOnly(2024, 1, 1),
+            expiryDate: new DateOnly(2028, 1, 1));
+        credRepo.Add(validCred);
+
+        var edu = CandidateEducation.Create(profile.Id, "GRADUATE", courseCode: "BTECH");
+        eduRepo.Add(edu);
+
+        var skill = CandidateSkill.Create(profile.Id, skillId: 501);
+        skillRepo.Add(skill);
+
+        var lang = CandidateLanguage.Create(profile.Id, "ENG");
+        langRepo.Add(lang);
+
+        var job = JobPosting.Create(Guid.NewGuid(), "Site Engineer", "Supervise site engineering", EngagementMode.FullTime, 1);
+        job.JobCredentialRequirements.Add(JobCredentialRequirement.Create(job.Id, credentialTypeId: 101, RequirementLevel.Required));
+        job.JobEducationRequirements.Add(JobEducationRequirement.Create(job.Id, educationLevelCode: "GRADUATE", courseCode: "BTECH", level: RequirementLevel.Required));
+        job.JobSkillRequirements.Add(JobSkillRequirement.Create(job.Id, skillId: 501, RequirementLevel.Required));
+        job.JobLanguageRequirements.Add(JobLanguageRequirement.Create(job.Id, languageCode: "ENG", RequirementLevel.Required));
+        await jobRepo.AddAsync(job);
+
+        var service = new CandidateJobEligibilityService(profileRepo, credRepo, eduRepo, skillRepo, langRepo, jobRepo);
+
+        var result = await service.EvaluateAsync(new CandidateJobEligibilityRequest(profile.Id, job.Id));
+
+        Assert.True(result.IsSuccess);
+        Assert.True(result.IsEligible);
+        Assert.Empty(result.HardGateFailures);
+        Assert.Empty(result.Warnings);
+        Assert.Empty(result.MissingFields);
+    }
+
+    #endregion
 }
+
 
