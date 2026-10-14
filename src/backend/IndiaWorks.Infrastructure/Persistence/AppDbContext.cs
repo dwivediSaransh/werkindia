@@ -8,6 +8,7 @@ using IndiaWorks.Domain.E05;
 using IndiaWorks.Domain.E06;
 using IndiaWorks.Domain.E07;
 using IndiaWorks.Domain.E13;
+using IndiaWorks.Domain.E14;
 
 namespace IndiaWorks.Infrastructure.Persistence;
 
@@ -85,6 +86,8 @@ public class AppDbContext : DbContext
     public DbSet<JobSearchAssetBridge> JobSearchAssetBridges => Set<JobSearchAssetBridge>();
     public DbSet<JobSearchBenefitBridge> JobSearchBenefitBridges => Set<JobSearchBenefitBridge>();
     public DbSet<JobSearchGeographyBridge> JobSearchGeographyBridges => Set<JobSearchGeographyBridge>();
+    public DbSet<JobImpression> JobImpressions => Set<JobImpression>();
+    public DbSet<JobSearchEvent> JobSearchEvents => Set<JobSearchEvent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
