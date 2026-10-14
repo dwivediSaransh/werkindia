@@ -94,6 +94,10 @@ public class AppDbContext : DbContext
     public DbSet<JobPublicLink> JobPublicLinks => Set<JobPublicLink>();
     public DbSet<JobShareLink> JobShareLinks => Set<JobShareLink>();
     public DbSet<CandidateApplication> CandidateApplications => Set<CandidateApplication>();
+    public DbSet<ApplicationSnapshot> ApplicationSnapshots => Set<ApplicationSnapshot>();
+    public DbSet<ApplicationRequirementAnswer> ApplicationRequirementAnswers => Set<ApplicationRequirementAnswer>();
+    public DbSet<ApplicationEvent> ApplicationEvents => Set<ApplicationEvent>();
+    public DbSet<CandidateContactEvent> CandidateContactEvents => Set<CandidateContactEvent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

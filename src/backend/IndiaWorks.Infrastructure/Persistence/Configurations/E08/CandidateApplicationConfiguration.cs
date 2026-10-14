@@ -48,6 +48,21 @@ public sealed class CandidateApplicationConfiguration : IEntityTypeConfiguration
             .HasForeignKey(x => x.JobPostingId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder.HasOne(x => x.Snapshot)
+            .WithOne(x => x.Application)
+            .HasForeignKey<ApplicationSnapshot>(x => x.CandidateApplicationId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasMany(x => x.RequirementAnswers)
+            .WithOne(x => x.Application)
+            .HasForeignKey(x => x.CandidateApplicationId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.HasMany(x => x.Events)
+            .WithOne(x => x.Application)
+            .HasForeignKey(x => x.CandidateApplicationId)
+            .OnDelete(DeleteBehavior.Cascade);
+
         // Invariant: One application per candidate per job posting
         builder.HasIndex(x => new { x.CandidateProfileId, x.JobPostingId })
             .IsUnique()
