@@ -1,0 +1,41 @@
+<div class="job-list-page">
+  <div *ngIf="vm().loading && !(vm().feed?.edges?.length ?? 0)" class="loading-skeleton">
+    <!-- Loading skeleton for job cards -->
+    <div *ngFor="let item of [1, 2, 3, 4, 5]" class="skeleton-job-card">
+      <div class="skeleton-title"></div>
+      <div class="skeleton-company"></div>
+      <div class="skeleton-location"></div>
+    </div>
+  </div>
+
+  <div *ngIf="vm().error" class="error-state">
+    <p class="error-message">Failed to load jobs: {{ vm().error }}</p>
+    <button (click)="store.fetchJobs()" class="retry-button">Retry</button>
+  </div>
+
+  <div *ngIf="!vm().loading && (vm().feed?.edges?.length ?? 0) === 0" class="empty-state">
+    <p class="empty-message">No jobs found matching your criteria.</p>
+    <button (click)="store.fetchJobs()" class="retry-button">Try Again</button>
+  </div>
+
+  <div *ngIf="!vm().loading && (vm().feed?.edges?.length ?? 0) > 0" class="job-list-content">
+    <div class="job-card-container">
+      <app-mobile-job-card
+        *ngFor="let edge of vm().feed?.edges ?? []; trackBy: trackByJobId"
+        [job]="edge.node"
+      ></app-mobile-job-card>
+    </div>
+
+    <div
+      *ngIf="hasNextPage && !isLoadingMore"
+      class="load-more-trigger"
+      (intersectionObserver)="loadMore()"
+    >
+      <!-- This div will trigger when it comes into view -->
+    </div>
+
+    <div *ngIf="isLoadingMore" class="loading-more">
+      <div class="loading-skeleton"></div>
+    </div>
+  </div>
+</div>
