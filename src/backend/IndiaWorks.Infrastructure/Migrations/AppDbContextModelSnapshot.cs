@@ -3282,6 +3282,162 @@ namespace IndiaWorks.Infrastructure.Migrations
                     b.ToTable("JobSearchSkillBridges", (string)null);
                 });
 
+            modelBuilder.Entity("IndiaWorks.Domain.E08.CandidateApplication", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("AppliedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid>("CandidateProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<long?>("CandidateProfileVersion")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("JobPostingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("JobPostingVersion")
+                        .HasMaxLength(8)
+                        .HasColumnType("varbinary(8)");
+
+                    b.Property<DateTime>("LastStatusAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<DateTime?>("WithdrawnAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CandidateProfileId", "AppliedAt")
+                        .HasDatabaseName("IX_CandidateApplication_Candidate_Time");
+
+                    b.HasIndex("CandidateProfileId", "JobPostingId")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_CandidateApplication");
+
+                    b.HasIndex("JobPostingId", "Status", "AppliedAt")
+                        .HasDatabaseName("IX_CandidateApplication_Job_Status_Time");
+
+                    b.ToTable("CandidateApplication", "dbo");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E09.JobPublicLink", b =>
+                {
+                    b.Property<Guid>("JobPostingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("PublicCode")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("Slug")
+                        .HasMaxLength(220)
+                        .IsUnicode(true)
+                        .HasColumnType("nvarchar(220)");
+
+                    b.HasKey("JobPostingId");
+
+                    b.HasIndex("PublicCode")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_JobPublicLink_Code");
+
+                    b.ToTable("JobPublicLink", "dbo");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E09.JobShareLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("AttributionTokenHash")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varbinary(32)");
+
+                    b.Property<Guid?>("CandidateProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Channel")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<bool>("IsRevoked")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<Guid>("JobPostingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CandidateProfileId");
+
+                    b.HasIndex("JobPostingId", "CreatedAt")
+                        .HasDatabaseName("IX_JobShareLink_Job");
+
+                    b.ToTable("JobShareLink", "dbo");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E09.SavedJob", b =>
+                {
+                    b.Property<Guid>("CandidateProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("JobPostingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("SavedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.HasKey("CandidateProfileId", "JobPostingId");
+
+                    b.HasIndex("JobPostingId");
+
+                    b.HasIndex("CandidateProfileId", "SavedAt")
+                        .HasDatabaseName("IX_SavedJob_Candidate_Time");
+
+                    b.ToTable("SavedJob", "dbo");
+                });
+
             modelBuilder.Entity("IndiaWorks.Domain.E13.JobModerationReview", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4138,6 +4294,73 @@ namespace IndiaWorks.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("JobSearchProjection");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E08.CandidateApplication", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E06.CandidateProfile", "CandidateProfile")
+                        .WithMany()
+                        .HasForeignKey("CandidateProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("IndiaWorks.Domain.E05.JobPosting", "JobPosting")
+                        .WithMany()
+                        .HasForeignKey("JobPostingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CandidateProfile");
+
+                    b.Navigation("JobPosting");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E09.JobPublicLink", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E05.JobPosting", "JobPosting")
+                        .WithOne()
+                        .HasForeignKey("IndiaWorks.Domain.E09.JobPublicLink", "JobPostingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("JobPosting");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E09.JobShareLink", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E06.CandidateProfile", "CandidateProfile")
+                        .WithMany()
+                        .HasForeignKey("CandidateProfileId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("IndiaWorks.Domain.E05.JobPosting", "JobPosting")
+                        .WithMany()
+                        .HasForeignKey("JobPostingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CandidateProfile");
+
+                    b.Navigation("JobPosting");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E09.SavedJob", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E06.CandidateProfile", "CandidateProfile")
+                        .WithMany()
+                        .HasForeignKey("CandidateProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("IndiaWorks.Domain.E05.JobPosting", "JobPosting")
+                        .WithMany()
+                        .HasForeignKey("JobPostingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CandidateProfile");
+
+                    b.Navigation("JobPosting");
                 });
 
             modelBuilder.Entity("IndiaWorks.Domain.E13.JobModerationReview", b =>

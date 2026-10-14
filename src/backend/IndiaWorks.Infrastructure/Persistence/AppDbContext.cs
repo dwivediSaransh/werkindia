@@ -7,6 +7,8 @@ using IndiaWorks.Domain.E04;
 using IndiaWorks.Domain.E05;
 using IndiaWorks.Domain.E06;
 using IndiaWorks.Domain.E07;
+using IndiaWorks.Domain.E08;
+using IndiaWorks.Domain.E09;
 using IndiaWorks.Domain.E13;
 using IndiaWorks.Domain.E14;
 
@@ -88,6 +90,10 @@ public class AppDbContext : DbContext
     public DbSet<JobSearchGeographyBridge> JobSearchGeographyBridges => Set<JobSearchGeographyBridge>();
     public DbSet<JobImpression> JobImpressions => Set<JobImpression>();
     public DbSet<JobSearchEvent> JobSearchEvents => Set<JobSearchEvent>();
+    public DbSet<SavedJob> SavedJobs => Set<SavedJob>();
+    public DbSet<JobPublicLink> JobPublicLinks => Set<JobPublicLink>();
+    public DbSet<JobShareLink> JobShareLinks => Set<JobShareLink>();
+    public DbSet<CandidateApplication> CandidateApplications => Set<CandidateApplication>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
