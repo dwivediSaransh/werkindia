@@ -2007,6 +2007,292 @@ public class ImplementTests
     }
 
     #endregion
+
+    #region IW8-147 JobRelevanceScoringService Tests
+
+    private sealed class InMemoryCandidateOccupationRepository : ICandidateOccupationRepository
+    {
+        private readonly List<CandidateOccupation> _store = new();
+        public void Add(CandidateOccupation occupation) => _store.Add(occupation);
+        public Task<IReadOnlyList<CandidateOccupation>> GetByCandidateProfileIdAsync(Guid candidateProfileId, CancellationToken cancellationToken = default)
+        {
+            IReadOnlyList<CandidateOccupation> list = _store.Where(o => o.CandidateProfileId == candidateProfileId).ToList();
+            return Task.FromResult(list);
+        }
+        public Task SaveChangesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
+    private sealed class InMemoryCandidateWorkPreferenceRepository : ICandidateWorkPreferenceRepository
+    {
+        private readonly Dictionary<Guid, CandidateWorkPreference> _store = new();
+        public void Set(CandidateWorkPreference preference) => _store[preference.CandidateProfileId] = preference;
+        public Task<CandidateWorkPreference?> GetByCandidateProfileIdAsync(Guid candidateProfileId, CancellationToken cancellationToken = default)
+        {
+            _store.TryGetValue(candidateProfileId, out var pref);
+            return Task.FromResult(pref);
+        }
+        public Task SaveChangesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
+    private sealed class InMemoryCandidateLocationPreferenceRepository : ICandidateLocationPreferenceRepository
+    {
+        private readonly List<CandidateLocationPreference> _store = new();
+        public void Add(CandidateLocationPreference preference) => _store.Add(preference);
+        public Task<IReadOnlyList<CandidateLocationPreference>> GetByCandidateProfileIdAsync(Guid candidateProfileId, CancellationToken cancellationToken = default)
+        {
+            IReadOnlyList<CandidateLocationPreference> list = _store.Where(l => l.CandidateProfileId == candidateProfileId).ToList();
+            return Task.FromResult(list);
+        }
+        public Task SaveChangesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
+    [Fact]
+    public async Task ScoreAsync_CandidateNotFound_ReturnsFailResult()
+    {
+        var profileRepo = new InMemoryCandidateProfileRepository();
+        var occRepo = new InMemoryCandidateOccupationRepository();
+        var workPrefRepo = new InMemoryCandidateWorkPreferenceRepository();
+        var locPrefRepo = new InMemoryCandidateLocationPreferenceRepository();
+
+        var service = new JobRelevanceScoringService(profileRepo, occRepo, workPrefRepo, locPrefRepo);
+
+        var projection = JobSearchProjection.Create(
+            jobPostingId: Guid.NewGuid(),
+            organisationId: Guid.NewGuid(),
+            organisationName: "TechCorp",
+            title: "Developer",
+            engagementMode: EngagementMode.FullTime,
+            workMode: IndiaWorks.Domain.E06.WorkMode.Onsite);
+
+        var result = await service.ScoreAsync(new JobRelevanceScoringRequest(Guid.NewGuid(), projection));
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("CANDIDATE_NOT_FOUND", result.ErrorCode);
+    }
+
+    [Fact]
+    public async Task ScoreAsync_MissingCandidateData_DoesNotHardHideJob_ReturnsValidResultWithMissingCodes()
+    {
+        var profileRepo = new InMemoryCandidateProfileRepository();
+        var occRepo = new InMemoryCandidateOccupationRepository();
+        var workPrefRepo = new InMemoryCandidateWorkPreferenceRepository();
+        var locPrefRepo = new InMemoryCandidateLocationPreferenceRepository();
+
+        var profile = CandidateProfile.Create(Guid.NewGuid(), "Fresh Candidate");
+        profileRepo.Add(profile);
+
+        var service = new JobRelevanceScoringService(profileRepo, occRepo, workPrefRepo, locPrefRepo);
+
+        var projection = JobSearchProjection.Create(
+            jobPostingId: Guid.NewGuid(),
+            organisationId: Guid.NewGuid(),
+            organisationName: "TechCorp",
+            title: "Entry Level Developer",
+            engagementMode: EngagementMode.FullTime,
+            workMode: IndiaWorks.Domain.E06.WorkMode.Onsite,
+            postedAt: DateTime.UtcNow.AddDays(-2));
+
+        var result = await service.ScoreAsync(new JobRelevanceScoringRequest(profile.Id, projection));
+
+        Assert.True(result.IsSuccess);
+        Assert.NotNull(result.ExplanationCodes);
+        Assert.Contains("ROLE_DATA_MISSING", result.ExplanationCodes);
+        Assert.Contains("LOCATION_DATA_MISSING", result.ExplanationCodes);
+        Assert.Contains("WORK_PREFERENCE_DATA_MISSING", result.ExplanationCodes);
+        Assert.Contains("EXPERIENCE_DATA_MISSING", result.ExplanationCodes);
+        Assert.Contains("PAY_DATA_MISSING", result.ExplanationCodes);
+        Assert.Contains("FRESHNESS_HIGH", result.ExplanationCodes);
+        Assert.Equal(10m, result.Score); // Only freshness score awarded, job is NOT hard-hidden
+    }
+
+    [Fact]
+    public async Task ScoreAsync_PerfectMatchAcrossAllDimensions_ReturnsHighScoreAndPositiveExplanations()
+    {
+        var profileRepo = new InMemoryCandidateProfileRepository();
+        var occRepo = new InMemoryCandidateOccupationRepository();
+        var workPrefRepo = new InMemoryCandidateWorkPreferenceRepository();
+        var locPrefRepo = new InMemoryCandidateLocationPreferenceRepository();
+
+        var profile = CandidateProfile.Create(Guid.NewGuid(), "Arjun Patel");
+        profileRepo.Add(profile);
+
+        var roleIdLong = 105L;
+        var specIdLong = 205L;
+        var roleGuid = JobRelevanceScoringService.CreateGuidFromId(roleIdLong);
+        var specGuid = JobRelevanceScoringService.CreateGuidFromId(specIdLong);
+        var geoId = Guid.NewGuid();
+
+        var occupation = CandidateOccupation.Create(profile.Id, roleIdLong, specIdLong, experienceMonths: 36, isPrimary: true);
+        occRepo.Add(occupation);
+
+        var locationPref = CandidateLocationPreference.Create(profile.Id, geoId);
+        locPrefRepo.Add(locationPref);
+
+        var workPref = CandidateWorkPreference.Create(
+            profile.Id,
+            preferredEngagementModes: new[] { EngagementMode.FullTime },
+            preferredWorkModes: new[] { IndiaWorks.Domain.E06.WorkMode.Onsite },
+            expectedMonthlyMin: 40000m,
+            expectedMonthlyMax: 60000m);
+        workPrefRepo.Set(workPref);
+
+        var service = new JobRelevanceScoringService(profileRepo, occRepo, workPrefRepo, locPrefRepo);
+
+        var projection = JobSearchProjection.Create(
+            jobPostingId: Guid.NewGuid(),
+            organisationId: Guid.NewGuid(),
+            organisationName: "Global Logistics",
+            title: "Senior Fleet Supervisor",
+            engagementMode: EngagementMode.FullTime,
+            workMode: IndiaWorks.Domain.E06.WorkMode.Onsite,
+            roleId: roleGuid,
+            specialisationId: specGuid,
+            minExperienceMonths: 24,
+            maxExperienceMonths: 48,
+            minSalary: 45000m,
+            maxSalary: 70000m,
+            primaryGeographyId: geoId,
+            postedAt: DateTime.UtcNow.AddDays(-1));
+
+        var result = await service.ScoreAsync(new JobRelevanceScoringRequest(profile.Id, projection));
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(100m, result.Score); // 30 (role+spec) + 20 (loc) + 15 (work pref) + 15 (exp) + 10 (pay) + 10 (freshness)
+        Assert.Contains("ROLE_SPECIALISATION_MATCH", result.ExplanationCodes);
+        Assert.Contains("LOCATION_MATCH", result.ExplanationCodes);
+        Assert.Contains("WORK_PREFERENCE_MATCH", result.ExplanationCodes);
+        Assert.Contains("EXPERIENCE_MATCH", result.ExplanationCodes);
+        Assert.Contains("PAY_MATCH", result.ExplanationCodes);
+        Assert.Contains("FRESHNESS_HIGH", result.ExplanationCodes);
+    }
+
+    [Fact]
+    public async Task ScoreAsync_RemoteJob_AwardsLocationScoreEvenWithoutMatchingLocationPreference()
+    {
+        var profileRepo = new InMemoryCandidateProfileRepository();
+        var occRepo = new InMemoryCandidateOccupationRepository();
+        var workPrefRepo = new InMemoryCandidateWorkPreferenceRepository();
+        var locPrefRepo = new InMemoryCandidateLocationPreferenceRepository();
+
+        var profile = CandidateProfile.Create(Guid.NewGuid(), "Siddharth Rao");
+        profileRepo.Add(profile);
+
+        var service = new JobRelevanceScoringService(profileRepo, occRepo, workPrefRepo, locPrefRepo);
+
+        var projection = JobSearchProjection.Create(
+            jobPostingId: Guid.NewGuid(),
+            organisationId: Guid.NewGuid(),
+            organisationName: "RemoteFirst Inc",
+            title: "Backend Engineer",
+            engagementMode: EngagementMode.FullTime,
+            workMode: IndiaWorks.Domain.E06.WorkMode.Remote);
+
+        var result = await service.ScoreAsync(new JobRelevanceScoringRequest(profile.Id, projection));
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(20m, result.LocationScore);
+        Assert.Contains("REMOTE_ELIGIBLE", result.ExplanationCodes);
+    }
+
+    [Fact]
+    public async Task ScoreAsync_MatchingRelocationPreference_AwardsRelocationPossibleScore()
+    {
+        var profileRepo = new InMemoryCandidateProfileRepository();
+        var occRepo = new InMemoryCandidateOccupationRepository();
+        var workPrefRepo = new InMemoryCandidateWorkPreferenceRepository();
+        var locPrefRepo = new InMemoryCandidateLocationPreferenceRepository();
+
+        var profile = CandidateProfile.Create(Guid.NewGuid(), "Neha Joshi");
+        profileRepo.Add(profile);
+
+        var workPref = CandidateWorkPreference.Create(profile.Id, willingToRelocate: true);
+        workPrefRepo.Set(workPref);
+
+        var service = new JobRelevanceScoringService(profileRepo, occRepo, workPrefRepo, locPrefRepo);
+
+        var projection = JobSearchProjection.Create(
+            jobPostingId: Guid.NewGuid(),
+            organisationId: Guid.NewGuid(),
+            organisationName: "Metropolis Works",
+            title: "Technician",
+            engagementMode: EngagementMode.Contract,
+            workMode: IndiaWorks.Domain.E06.WorkMode.Onsite,
+            primaryGeographyId: Guid.NewGuid());
+
+        var result = await service.ScoreAsync(new JobRelevanceScoringRequest(profile.Id, projection));
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(12m, result.LocationScore);
+        Assert.Contains("LOCATION_RELOCATION_POSSIBLE", result.ExplanationCodes);
+    }
+
+    [Fact]
+    public async Task ScoreAsync_FresherFriendlyJobWithZeroExperienceCandidate_AwardsFresherMatchScore()
+    {
+        var profileRepo = new InMemoryCandidateProfileRepository();
+        var occRepo = new InMemoryCandidateOccupationRepository();
+        var workPrefRepo = new InMemoryCandidateWorkPreferenceRepository();
+        var locPrefRepo = new InMemoryCandidateLocationPreferenceRepository();
+
+        var profile = CandidateProfile.Create(Guid.NewGuid(), "Aditya Sen");
+        profileRepo.Add(profile);
+
+        var occupation = CandidateOccupation.Create(profile.Id, roleId: 99L, experienceMonths: 0);
+        occRepo.Add(occupation);
+
+        var service = new JobRelevanceScoringService(profileRepo, occRepo, workPrefRepo, locPrefRepo);
+
+        var projection = JobSearchProjection.Create(
+            jobPostingId: Guid.NewGuid(),
+            organisationId: Guid.NewGuid(),
+            organisationName: "Retail Store",
+            title: "Associate",
+            engagementMode: EngagementMode.FullTime,
+            workMode: IndiaWorks.Domain.E06.WorkMode.Onsite,
+            fresherFriendly: true);
+
+        var result = await service.ScoreAsync(new JobRelevanceScoringRequest(profile.Id, projection));
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(15m, result.ExperienceScore);
+        Assert.Contains("FRESHER_FRIENDLY_MATCH", result.ExplanationCodes);
+    }
+
+    [Fact]
+    public async Task ScoreAsync_PayBelowExpectation_ReturnsZeroPayScoreWithExplanation()
+    {
+        var profileRepo = new InMemoryCandidateProfileRepository();
+        var occRepo = new InMemoryCandidateOccupationRepository();
+        var workPrefRepo = new InMemoryCandidateWorkPreferenceRepository();
+        var locPrefRepo = new InMemoryCandidateLocationPreferenceRepository();
+
+        var profile = CandidateProfile.Create(Guid.NewGuid(), "Sunil Roy");
+        profileRepo.Add(profile);
+
+        var workPref = CandidateWorkPreference.Create(profile.Id, expectedMonthlyMin: 80000m);
+        workPrefRepo.Set(workPref);
+
+        var service = new JobRelevanceScoringService(profileRepo, occRepo, workPrefRepo, locPrefRepo);
+
+        var projection = JobSearchProjection.Create(
+            jobPostingId: Guid.NewGuid(),
+            organisationId: Guid.NewGuid(),
+            organisationName: "Budget Co",
+            title: "Helper",
+            engagementMode: EngagementMode.FullTime,
+            workMode: IndiaWorks.Domain.E06.WorkMode.Onsite,
+            minSalary: 20000m,
+            maxSalary: 30000m);
+
+        var result = await service.ScoreAsync(new JobRelevanceScoringRequest(profile.Id, projection));
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(0m, result.PayScore);
+        Assert.Contains("PAY_BELOW_EXPECTATION", result.ExplanationCodes);
+    }
+
+    #endregion
 }
+
 
 
