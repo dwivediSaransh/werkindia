@@ -1,0 +1,32 @@
+<mat-card class="job-card">
+  <mat-card-header>
+    <div mat-card-avatar class="job-header-image"></div>
+    <mat-card-title>{{ job?.title }}</mat-card-title>
+    <mat-card-subtitle>{{ job?.organisationName }}</mat-card-subtitle>
+  </mat-card-header>
+  <mat-card-content>
+    <div class="job-details">
+      <div class="job-location">
+        <mat-icon>location_on</mat-icon>
+        <span>{{ job?.location }}</span>
+        <span *ngIf="job?.distance">{{ job?.distance }} km away</span>
+      </div>
+      <div class="job-pay">
+        <mat-icon>attach_money</mat-icon>
+        <span>{{ job?.pay }}</span>
+      </div>
+      <div class="job-work-type">
+        <mat-icon>work</mat-icon>
+        <span>{{ job?.workType }}</span>
+      </div>
+      <div class="job-posted-freshness">
+        <mat-icon>access_time</mat-icon>
+        <span>{{ job?.postedFreshness }}</span>
+      </div>
+    </div>
+    <div class="job-badges">
+      <mat-badge *ngIf="job?.verified" color="primary" text="V"> </mat-badge>
+      <mat-badge *ngIf="job?.keyMatch" color="accent" text="Match"> </mat-badge>
+    </div>
+  </mat-card-content>
+</mat-card>
