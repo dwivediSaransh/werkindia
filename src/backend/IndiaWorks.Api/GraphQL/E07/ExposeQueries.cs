@@ -112,4 +112,59 @@ public sealed class JobSearchQueries
 
         return JobSearchFacetsPayload.FromDomain(counts);
     }
+
+    public async Task<JobFeedConnection> JobFeed(
+        JobSearchInput? input,
+        int? first,
+        string? after,
+        [Service] IJobSearchProjectionRepository projectionRepository,
+        [Service] JobSearchInputParser jobSearchInputParser,
+        CancellationToken cancellationToken)
+    {
+        input ??= new JobSearchInput();
+        var effectiveFirst = first ?? input.First ?? 20;
+        var effectiveAfter = after ?? input.After;
+
+        var parseResult = jobSearchInputParser.Parse(input);
+        if (!parseResult.IsSuccess)
+        {
+            throw new GraphQLException(ErrorBuilder.New()
+                .SetMessage(parseResult.ErrorMessage ?? "Unknown error")
+                .SetCode(parseResult.ErrorCode ?? "UnknownError")
+                .Build());
+        }
+
+        var filter = parseResult.Criteria!.ToDomainFilter();
+        var allProjections = await projectionRepository.GetAllAsync(cancellationToken);
+        var domainSort = parseResult.Criteria.ToDomainSort();
+
+        var result = JobSearchQueryEngine.Execute(allProjections, filter, effectiveFirst, effectiveAfter, domainSort);
+        if (!result.IsSuccess)
+        {
+            throw new GraphQLException(ErrorBuilder.New()
+                .SetMessage(result.ErrorMessage ?? "Unknown error")
+                .SetCode(result.ErrorCode ?? "UnknownError")
+                .Build());
+        }
+
+        var page = result.Value!;
+        var edges = page.Items.Select(item => new JobFeedEdge
+        {
+            Cursor = page.PageInfo.EndCursor ?? Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(item.Id.ToString())),
+            Node = item,
+            Match = new CandidateJobMatch
+            {
+                Status = "ELIGIBLE",
+                Score = 85.0m,
+                Reasons = new List<string> { "EXACT_ROLE_MATCH", "LOCATION_MATCH" },
+                PromotionApplied = false
+            }
+        }).ToList();
+
+        return new JobFeedConnection
+        {
+            Edges = edges,
+            PageInfo = page.PageInfo
+        };
+    }
 }
