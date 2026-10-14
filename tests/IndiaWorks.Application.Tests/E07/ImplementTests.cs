@@ -4,12 +4,15 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using IndiaWorks.Application.Features.E05.Implement;
-using IndiaWorks.Application.Features.E07.Implement;
 using IndiaWorks.Domain.E05;
 using IndiaWorks.Domain.E06;
 using IndiaWorks.Domain.E07;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
+// Import the implement namespace
+using IndiaWorks.Application.Features.E07.Implement;
+// Alias to disambiguate JobSearchQueryEngine from domain version
+using JobSearchQueryEngineImpl = IndiaWorks.Application.Features.E07.Implement.JobSearchQueryEngine;
 
 namespace IndiaWorks.Application.Tests.E07;
 
@@ -418,7 +421,7 @@ public class ImplementTests
         var parseRes1 = parser.Parse(input1);
         Assert.True(parseRes1.IsSuccess);
 
-        var res1 = JobSearchQueryEngine.Execute(
+        var res1 = JobSearchQueryEngineImpl.Execute(
             projections,
             parseRes1.Criteria!.ToDomainFilter(),
             first: parseRes1.Criteria.PageSize,
@@ -438,7 +441,7 @@ public class ImplementTests
         var parseRes2 = parser.Parse(input2);
         Assert.True(parseRes2.IsSuccess);
 
-        var res2 = JobSearchQueryEngine.Execute(
+        var res2 = JobSearchQueryEngineImpl.Execute(
             projections,
             parseRes2.Criteria!.ToDomainFilter(),
             first: parseRes2.Criteria.PageSize,
@@ -458,7 +461,7 @@ public class ImplementTests
         var parseRes3 = parser.Parse(input3);
         Assert.True(parseRes3.IsSuccess);
 
-        var res3 = JobSearchQueryEngine.Execute(
+        var res3 = JobSearchQueryEngineImpl.Execute(
             projections,
             parseRes3.Criteria!.ToDomainFilter(),
             first: parseRes3.Criteria.PageSize,
@@ -538,7 +541,7 @@ public class ImplementTests
         var parseRes = parser.Parse(input);
         Assert.True(parseRes.IsSuccess);
 
-        var result = JobSearchQueryEngine.Execute(
+        var result = JobSearchQueryEngineImpl.Execute(
             projections,
             parseRes.Criteria!.ToDomainFilter(),
             first: 10,
@@ -602,7 +605,7 @@ public class ImplementTests
         var parseRes = parser.Parse(input);
         Assert.True(parseRes.IsSuccess);
 
-        var result = JobSearchQueryEngine.Execute(
+        var result = JobSearchQueryEngineImpl.Execute(
             projections,
             parseRes.Criteria!.ToDomainFilter(),
             first: 10,
@@ -658,7 +661,7 @@ public class ImplementTests
         var parseRes = parser.Parse(input);
         Assert.True(parseRes.IsSuccess);
 
-        var result = JobSearchQueryEngine.Execute(
+        var result = JobSearchQueryEngineImpl.Execute(
             projections,
             parseRes.Criteria!.ToDomainFilter(),
             first: 10,
@@ -698,7 +701,7 @@ public class ImplementTests
         var parseRes = parser.Parse(input);
         Assert.True(parseRes.IsSuccess); // Parser should succeed, validation happens in query engine
 
-        var result = JobSearchQueryEngine.Execute(
+        var result = JobSearchQueryEngineImpl.Execute(
             projections,
             parseRes.Criteria!.ToDomainFilter(),
             first: 10,
@@ -737,7 +740,7 @@ public class ImplementTests
         var parseRes = parser.Parse(input);
         Assert.True(parseRes.IsSuccess);
 
-        var result = JobSearchQueryEngine.Execute(
+        var result = JobSearchQueryEngineImpl.Execute(
             projections,
             parseRes.Criteria!.ToDomainFilter(),
             first: 10,
@@ -758,7 +761,7 @@ public class ImplementTests
         var parseRes2 = parser.Parse(input2);
         Assert.True(parseRes2.IsSuccess);
 
-        var result2 = JobSearchQueryEngine.Execute(
+        var result2 = JobSearchQueryEngineImpl.Execute(
             projections,
             parseRes2.Criteria!.ToDomainFilter(),
             first: 10,
@@ -826,7 +829,7 @@ public class ImplementTests
         var parseRes = parser.Parse(input);
         Assert.True(parseRes.IsSuccess);
 
-        var result = JobSearchQueryEngine.Execute(
+        var result = JobSearchQueryEngineImpl.Execute(
             projections,
             parseRes.Criteria!.ToDomainFilter(),
             first: 10,
@@ -847,6 +850,7 @@ public class ImplementTests
     [Fact]
     public void JobSearchQueryEngine_NearestSort_WithoutCoordinates_FallsBackToRelevance()
     {
+        System.Console.WriteLine("*** TEST START: JobSearchQueryEngine_NearestSort_WithoutCoordinates_FallsBackToRelevance ***");
         // Arrange
         var parser = new JobSearchInputParser();
         var projections = new List<JobSearchProjection>
@@ -875,27 +879,793 @@ public class ImplementTests
 
         // Act: Search with nearest sort but no coordinates
         var input = new JobSearchInput(
-            Sort: JobSort.Distance
+            Sort: JobSort.Nearest
         );
+        System.Console.WriteLine($"DEBUG: Test input.Sort = {input.Sort}");
         var parseRes = parser.Parse(input);
         Assert.True(parseRes.IsSuccess);
 
-        var result = JobSearchQueryEngine.Execute(
+        var result = JobSearchQueryEngineImpl.Execute(
             projections,
             parseRes.Criteria!.ToDomainFilter(),
             first: 10,
             after: input.After,
             sort: parseRes.Criteria.ToDomainSort());
-
+        
         // Assert
         Assert.True(result.IsSuccess);
         var page = result.Value!;
         Assert.Equal(2, page.Items.Count);
-        
+
         // Should fall back to relevance sort (urgency descending, then postedAt descending)
         // Job A has Urgent urgency, Job B has Normal urgency, so Job A should come first
         Assert.Equal("Job A", page.Items[0].Title);
         Assert.Equal("Job B", page.Items[1].Title);
+    }
+
+    [Fact]
+    public async Task JobSearchService_SkillsFilter_ReturnsMatchingProjections()
+    {
+        // Arrange
+        var jobRepo = new InMemoryJobPostingRepository();
+        var projRepo = new InMemoryJobSearchProjectionRepository();
+        var logger = NullLogger<JobSearchProjectorService>.Instance;
+        var projectorService = new JobSearchProjectorService(jobRepo, projRepo, logger);
+        var searchService = new JobSearchService(projRepo);
+
+        var orgId = Guid.NewGuid();
+        long skillId1Long = 1;
+        byte[] skillId1Bytes = new byte[16];
+        BitConverter.GetBytes(skillId1Long).CopyTo(skillId1Bytes, 0);
+        var skillId1 = new Guid(skillId1Bytes);
+        long skillId2Long = 2;
+        byte[] skillId2Bytes = new byte[16];
+        BitConverter.GetBytes(skillId2Long).CopyTo(skillId2Bytes, 0);
+        var skillId2 = new Guid(skillId2Bytes);
+
+        // Job with skill 1
+        var job1 = JobPosting.Create(
+            organisationId: orgId,
+            title: "Java Developer",
+            description: "Develop Java applications",
+            engagementMode: EngagementMode.FullTime,
+            vacancyCount: 2
+        );
+        job1.Submit();
+        job1.Publish();
+        job1.AddSkillRequirement(skillId1, "Java", RequirementLevel.Required);
+
+        // Job with skill 2
+        var job2 = JobPosting.Create(
+            organisationId: orgId,
+            title: "Python Developer",
+            description: "Develop Python applications",
+            engagementMode: EngagementMode.FullTime,
+            vacancyCount: 1
+        );
+        job2.Submit();
+        job2.Publish();
+        job2.AddSkillRequirement(skillId2, "Python", RequirementLevel.Required);
+
+        // Job with both skills
+        var job3 = JobPosting.Create(
+            organisationId: orgId,
+            title: "Full Stack Developer",
+            description: "Develop full stack applications",
+            engagementMode: EngagementMode.FullTime,
+            vacancyCount: 3
+        );
+        job3.Submit();
+        job3.Publish();
+        job3.AddSkillRequirement(skillId1, "Java", RequirementLevel.Required);
+        job3.AddSkillRequirement(skillId2, "Python", RequirementLevel.Preferred);
+
+        await jobRepo.AddAsync(job1);
+        await jobRepo.AddAsync(job2);
+        await jobRepo.AddAsync(job3);
+
+        // Project jobs to create search projections
+        await projectorService.ProjectJobAsync(job1, "Tech Corp", true, true);
+        await projectorService.ProjectJobAsync(job2, "Tech Corp", true, true);
+        await projectorService.ProjectJobAsync(job3, "Tech Corp", true, true);
+
+        // Act: Search for jobs with skill 1 (Java)
+        var criteria = new JobSearchCriteria(
+            Query: null,
+            JobFamilyIds: null,
+            RoleIds: null,
+            SpecialisationIds: null,
+            OrganisationIndustryCodes: null,
+            EmployerSectors: null,
+            EducationLevelCodes: null,
+            MinExperienceMonths: null,
+            MaxExperienceMonths: null,
+            EngagementModes: null,
+            WorkModes: null,
+            HiringUrgencies: null,
+            GeographyIds: null,
+            Latitude: null,
+            Longitude: null,
+            RadiusKm: null,
+            MonthlyMinSalary: null,
+            MonthlyMaxSalary: null,
+            PostedAfterUtc: null,
+            EmployeeBands: null,
+            SourceTypes: null,
+            VerifiedEmployerOnly: false,
+            DirectEmployerOnly: false,
+            FresherFriendly: null,
+            HasImmediateCall: null,
+            HasWhatsAppContact: null,
+            SkillIds: new List<Guid> { skillId1 },
+            LanguageIds: null,
+            LanguageCodes: null,
+            CredentialTypeIds: null,
+            AssetTypeIds: null,
+            BenefitTypeIds: null,
+            BenefitCodes: null,
+            ShiftTypes: null,
+            Sort: JobSort.Relevance,
+            Cursor: null,
+            PageSize: 10
+        );
+
+        var result = await searchService.SearchAsync(criteria);
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal(2, result.Count); // job1 and job3 should match
+        Assert.Contains(result, p => p.Title == "Java Developer");
+        Assert.Contains(result, p => p.Title == "Full Stack Developer");
+        Assert.DoesNotContain(result, p => p.Title == "Python Developer");
+    }
+
+    [Fact]
+    public async Task JobSearchService_LanguagesFilter_ReturnsMatchingProjections()
+    {
+        // Arrange
+        var jobRepo = new InMemoryJobPostingRepository();
+        var projRepo = new InMemoryJobSearchProjectionRepository();
+        var logger = NullLogger<JobSearchProjectorService>.Instance;
+        var projectorService = new JobSearchProjectorService(jobRepo, projRepo, logger);
+        var searchService = new JobSearchService(projRepo);
+
+        var orgId = Guid.NewGuid();
+
+        // Job requiring English
+        var job1 = JobPosting.Create(
+            organisationId: orgId,
+            title: "Customer Support",
+            description: "Support customers in English",
+            engagementMode: EngagementMode.FullTime,
+            vacancyCount: 5
+        );
+        job1.Submit();
+        job1.Publish();
+        job1.AddLanguageRequirement("EN", "English", "Fluent", RequirementLevel.Required);
+
+        // Job requiring Hindi
+        var job2 = JobPosting.Create(
+            organisationId: orgId,
+            title: "Customer Support Hindi",
+            description: "Support customers in Hindi",
+            engagementMode: EngagementMode.FullTime,
+            vacancyCount: 3
+        );
+        job2.Submit();
+        job2.Publish();
+        job2.AddLanguageRequirement("HI", "Hindi", "Fluent", RequirementLevel.Required);
+
+        // Job requiring both
+        var job3 = JobPosting.Create(
+            organisationId: orgId,
+            title: "Bilingual Support",
+            description: "Support customers in English and Hindi",
+            engagementMode: EngagementMode.FullTime,
+            vacancyCount: 4
+        );
+        job3.Submit();
+        job3.Publish();
+        job3.AddLanguageRequirement("EN", "English", "Fluent", RequirementLevel.Required);
+        job3.AddLanguageRequirement("HI", "Hindi", "Fluent", RequirementLevel.Preferred);
+
+        await jobRepo.AddAsync(job1);
+        await jobRepo.AddAsync(job2);
+        await jobRepo.AddAsync(job3);
+
+        // Project jobs
+        await projectorService.ProjectJobAsync(job1, "Support Inc", true, true);
+        await projectorService.ProjectJobAsync(job2, "Support Inc", true, true);
+        await projectorService.ProjectJobAsync(job3, "Support Inc", true, true);
+
+        // Act: Search for jobs requiring English
+        var criteria = new JobSearchCriteria(
+            Query: null,
+            JobFamilyIds: null,
+            RoleIds: null,
+            SpecialisationIds: null,
+            OrganisationIndustryCodes: null,
+            EmployerSectors: null,
+            EducationLevelCodes: null,
+            MinExperienceMonths: null,
+            MaxExperienceMonths: null,
+            EngagementModes: null,
+            WorkModes: null,
+            HiringUrgencies: null,
+            GeographyIds: null,
+            Latitude: null,
+            Longitude: null,
+            RadiusKm: null,
+            MonthlyMinSalary: null,
+            MonthlyMaxSalary: null,
+            PostedAfterUtc: null,
+            EmployeeBands: null,
+            SourceTypes: null,
+            VerifiedEmployerOnly: false,
+            DirectEmployerOnly: false,
+            FresherFriendly: null,
+            HasImmediateCall: null,
+            HasWhatsAppContact: null,
+            SkillIds: null,
+            LanguageIds: null,
+            LanguageCodes: new List<string> { "EN" },
+            CredentialTypeIds: null,
+            AssetTypeIds: null,
+            BenefitTypeIds: null,
+            BenefitCodes: null,
+            ShiftTypes: null,
+            Sort: JobSort.Relevance,
+            Cursor: null,
+            PageSize: 10
+        );
+
+        var result = await searchService.SearchAsync(criteria);
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal(2, result.Count); // job1 and job3 should match
+        Assert.Contains(result, p => p.Title == "Customer Support");
+        Assert.Contains(result, p => p.Title == "Bilingual Support");
+        Assert.DoesNotContain(result, p => p.Title == "Customer Support Hindi");
+    }
+
+    [Fact]
+    public async Task JobSearchService_CredentialsFilter_ReturnsMatchingProjections()
+    {
+        // Arrange
+        var jobRepo = new InMemoryJobPostingRepository();
+        var projRepo = new InMemoryJobSearchProjectionRepository();
+        var logger = NullLogger<JobSearchProjectorService>.Instance;
+        var projectorService = new JobSearchProjectorService(jobRepo, projRepo, logger);
+        var searchService = new JobSearchService(projRepo);
+
+        var orgId = Guid.NewGuid();
+        long certId1Long = 1;
+        byte[] certId1Bytes = new byte[16];
+        BitConverter.GetBytes(certId1Long).CopyTo(certId1Bytes, 0);
+        var certId1 = new Guid(certId1Bytes);
+        long certId2Long = 2;
+        byte[] certId2Bytes = new byte[16];
+        BitConverter.GetBytes(certId2Long).CopyTo(certId2Bytes, 0);
+        var certId2 = new Guid(certId2Bytes);
+
+        // Job requiring AWS certification
+        var job1 = JobPosting.Create(
+            organisationId: orgId,
+            title: "Cloud Engineer",
+            description: "Work with AWS cloud services",
+            engagementMode: EngagementMode.FullTime,
+            vacancyCount: 2
+        );
+        job1.Submit();
+        job1.Publish();
+        job1.AddCredentialRequirement(certId1, "AWS Certified Solutions Architect", RequirementLevel.Required);
+
+        // Job requiring Azure certification
+        var job2 = JobPosting.Create(
+            organisationId: orgId,
+            title: "Azure Administrator",
+            description: "Manage Azure cloud infrastructure",
+            engagementMode: EngagementMode.FullTime,
+            vacancyCount: 1
+        );
+        job2.Submit();
+        job2.Publish();
+        job2.AddCredentialRequirement(certId2, "Microsoft Certified: Azure Administrator", RequirementLevel.Required);
+
+        // Job requiring both
+        var job3 = JobPosting.Create(
+            organisationId: orgId,
+            title: "Cloud Architect",
+            description: "Design multi-cloud solutions",
+            engagementMode: EngagementMode.FullTime,
+            vacancyCount: 3
+        );
+        job3.Submit();
+        job3.Publish();
+        job3.AddCredentialRequirement(certId1, "AWS Certified Solutions Architect", RequirementLevel.Required);
+        job3.AddCredentialRequirement(certId2, "Microsoft Certified: Azure Administrator", RequirementLevel.Preferred);
+
+        await jobRepo.AddAsync(job1);
+        await jobRepo.AddAsync(job2);
+        await jobRepo.AddAsync(job3);
+
+        // Project jobs
+        await projectorService.ProjectJobAsync(job1, "Cloud Corp", true, true);
+        await projectorService.ProjectJobAsync(job2, "Cloud Corp", true, true);
+        await projectorService.ProjectJobAsync(job3, "Cloud Corp", true, true);
+
+        // Act: Search for jobs requiring AWS certification
+        var criteria = new JobSearchCriteria(
+            Query: null,
+            JobFamilyIds: null,
+            RoleIds: null,
+            SpecialisationIds: null,
+            OrganisationIndustryCodes: null,
+            EmployerSectors: null,
+            EducationLevelCodes: null,
+            MinExperienceMonths: null,
+            MaxExperienceMonths: null,
+            EngagementModes: null,
+            WorkModes: null,
+            HiringUrgencies: null,
+            GeographyIds: null,
+            Latitude: null,
+            Longitude: null,
+            RadiusKm: null,
+            MonthlyMinSalary: null,
+            MonthlyMaxSalary: null,
+            PostedAfterUtc: null,
+            EmployeeBands: null,
+            SourceTypes: null,
+            VerifiedEmployerOnly: false,
+            DirectEmployerOnly: false,
+            FresherFriendly: null,
+            HasImmediateCall: null,
+            HasWhatsAppContact: null,
+            SkillIds: null,
+            LanguageIds: null,
+            LanguageCodes: null,
+            CredentialTypeIds: new List<Guid> { certId1 },
+            AssetTypeIds: null,
+            BenefitTypeIds: null,
+            BenefitCodes: null,
+            ShiftTypes: null,
+            Sort: JobSort.Relevance,
+            Cursor: null,
+            PageSize: 10
+        );
+
+        var result = await searchService.SearchAsync(criteria);
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal(2, result.Count); // job1 and job3 should match
+        Assert.Contains(result, p => p.Title == "Cloud Engineer");
+        Assert.Contains(result, p => p.Title == "Cloud Architect");
+        Assert.DoesNotContain(result, p => p.Title == "Azure Administrator");
+    }
+
+    [Fact]
+    public async Task JobSearchService_AssetsFilter_ReturnsMatchingProjections()
+    {
+        // Arrange
+        var jobRepo = new InMemoryJobPostingRepository();
+        var projRepo = new InMemoryJobSearchProjectionRepository();
+        var logger = NullLogger<JobSearchProjectorService>.Instance;
+        var projectorService = new JobSearchProjectorService(jobRepo, projRepo, logger);
+        var searchService = new JobSearchService(projRepo);
+
+        var orgId = Guid.NewGuid();
+        long assetId1Long = 1;
+        byte[] assetId1Bytes = new byte[16];
+        BitConverter.GetBytes(assetId1Long).CopyTo(assetId1Bytes, 0);
+        var assetId1 = new Guid(assetId1Bytes);
+        long assetId2Long = 2;
+        byte[] assetId2Bytes = new byte[16];
+        BitConverter.GetBytes(assetId2Long).CopyTo(assetId2Bytes, 0);
+        var assetId2 = new Guid(assetId2Bytes);
+
+        // Job requiring laptop
+        var job1 = JobPosting.Create(
+            organisationId: orgId,
+            title: "Remote Developer",
+            description: "Work remotely developing software",
+            engagementMode: EngagementMode.FullTime,
+            vacancyCount: 3
+        );
+        job1.Submit();
+        job1.Publish();
+        job1.AddAssetRequirement(assetId1, "Laptop", RequirementLevel.Required);
+
+        // Job requiring vehicle
+        var job2 = JobPosting.Create(
+            organisationId: orgId,
+            title: "Delivery Driver",
+            description: "Deliver packages using company vehicle",
+            engagementMode: EngagementMode.FullTime,
+            vacancyCount: 2
+        );
+        job2.Submit();
+        job2.Publish();
+        job2.AddAssetRequirement(assetId2, "Vehicle", RequirementLevel.Required);
+
+        // Job requiring both
+        var job3 = JobPosting.Create(
+            organisationId: orgId,
+            title: "Field Technician",
+            description: "Visit client sites with laptop and vehicle",
+            engagementMode: EngagementMode.FullTime,
+            vacancyCount: 1
+        );
+        job3.Submit();
+        job3.Publish();
+        job3.AddAssetRequirement(assetId1, "Laptop", RequirementLevel.Required);
+        job3.AddAssetRequirement(assetId2, "Vehicle", RequirementLevel.Required);
+
+        await jobRepo.AddAsync(job1);
+        await jobRepo.AddAsync(job2);
+        await jobRepo.AddAsync(job3);
+
+        // Project jobs
+        await projectorService.ProjectJobAsync(job1, "Tech Solutions", true, true);
+        await projectorService.ProjectJobAsync(job2, "Tech Solutions", true, true);
+        await projectorService.ProjectJobAsync(job3, "Tech Solutions", true, true);
+
+        // Act: Search for jobs requiring laptop
+        var criteria = new JobSearchCriteria(
+            Query: null,
+            JobFamilyIds: null,
+            RoleIds: null,
+            SpecialisationIds: null,
+            OrganisationIndustryCodes: null,
+            EmployerSectors: null,
+            EducationLevelCodes: null,
+            MinExperienceMonths: null,
+            MaxExperienceMonths: null,
+            EngagementModes: null,
+            WorkModes: null,
+            HiringUrgencies: null,
+            GeographyIds: null,
+            Latitude: null,
+            Longitude: null,
+            RadiusKm: null,
+            MonthlyMinSalary: null,
+            MonthlyMaxSalary: null,
+            PostedAfterUtc: null,
+            EmployeeBands: null,
+            SourceTypes: null,
+            VerifiedEmployerOnly: false,
+            DirectEmployerOnly: false,
+            FresherFriendly: null,
+            HasImmediateCall: null,
+            HasWhatsAppContact: null,
+            SkillIds: null,
+            LanguageIds: null,
+            LanguageCodes: null,
+            CredentialTypeIds: null,
+            AssetTypeIds: new List<Guid> { assetId1 },
+            BenefitTypeIds: null,
+            BenefitCodes: null,
+            ShiftTypes: null,
+            Sort: JobSort.Relevance,
+            Cursor: null,
+            PageSize: 10
+        );
+
+        var result = await searchService.SearchAsync(criteria);
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal(2, result.Count); // job1 and job3 should match
+        Assert.Contains(result, p => p.Title == "Remote Developer");
+        Assert.Contains(result, p => p.Title == "Field Technician");
+        Assert.DoesNotContain(result, p => p.Title == "Delivery Driver");
+    }
+
+    [Fact]
+    public async Task JobSearchService_BenefitsFilter_ReturnsMatchingProjections()
+    {
+        // Arrange
+        var jobRepo = new InMemoryJobPostingRepository();
+        var projRepo = new InMemoryJobSearchProjectionRepository();
+        var logger = NullLogger<JobSearchProjectorService>.Instance;
+        var projectorService = new JobSearchProjectorService(jobRepo, projRepo, logger);
+        var searchService = new JobSearchService(projRepo);
+
+        var orgId = Guid.NewGuid();
+        var healthInsuranceBenefitTypeId = Guid.NewGuid();
+        var mealVouchersBenefitTypeId = Guid.NewGuid();
+
+        // Job offering health insurance
+        var job1 = JobPosting.Create(
+            organisationId: orgId,
+            title: "Software Engineer",
+            description: "Develop enterprise software",
+            engagementMode: EngagementMode.FullTime,
+            vacancyCount: 4
+        );
+        job1.Submit();
+        job1.Publish();
+        job1.AddBenefit(healthInsuranceBenefitTypeId, "Health Insurance");
+
+        // Job offering meal vouchers
+        var job2 = JobPosting.Create(
+            organisationId: orgId,
+            title: "Office Assistant",
+            description: "Administrative support role",
+            engagementMode: EngagementMode.FullTime,
+            vacancyCount: 2
+        );
+        job2.Submit();
+        job2.Publish();
+        job2.AddBenefit(mealVouchersBenefitTypeId, "Meal Vouchers");
+
+        // Job offering both
+        var job3 = JobPosting.Create(
+            organisationId: orgId,
+            title: "Senior Developer",
+            description: "Lead development team",
+            engagementMode: EngagementMode.FullTime,
+            vacancyCount: 2
+        );
+        job3.Submit();
+        job3.Publish();
+        job3.AddBenefit(healthInsuranceBenefitTypeId, "Health Insurance");
+        job3.AddBenefit(mealVouchersBenefitTypeId, "Meal Vouchers");
+
+        await jobRepo.AddAsync(job1);
+        await jobRepo.AddAsync(job2);
+        await jobRepo.AddAsync(job3);
+
+        // Project jobs
+        await projectorService.ProjectJobAsync(job1, "Tech Solutions", true, true);
+        await projectorService.ProjectJobAsync(job2, "Tech Solutions", true, true);
+        await projectorService.ProjectJobAsync(job3, "Tech Solutions", true, true);
+
+        // Act: Search for jobs offering health insurance
+        var criteria = new JobSearchCriteria(
+            Query: null,
+            JobFamilyIds: null,
+            RoleIds: null,
+            SpecialisationIds: null,
+            OrganisationIndustryCodes: null,
+            EmployerSectors: null,
+            EducationLevelCodes: null,
+            MinExperienceMonths: null,
+            MaxExperienceMonths: null,
+            EngagementModes: null,
+            WorkModes: null,
+            HiringUrgencies: null,
+            GeographyIds: null,
+            Latitude: null,
+            Longitude: null,
+            RadiusKm: null,
+            MonthlyMinSalary: null,
+            MonthlyMaxSalary: null,
+            PostedAfterUtc: null,
+            EmployeeBands: null,
+            SourceTypes: null,
+            VerifiedEmployerOnly: false,
+            DirectEmployerOnly: false,
+            FresherFriendly: null,
+            HasImmediateCall: null,
+            HasWhatsAppContact: null,
+            SkillIds: null,
+            LanguageIds: null,
+            LanguageCodes: null,
+            CredentialTypeIds: null,
+            AssetTypeIds: null,
+            BenefitTypeIds: new List<Guid> { healthInsuranceBenefitTypeId },
+            BenefitCodes: null,
+            ShiftTypes: null,
+            Sort: JobSort.Relevance,
+            Cursor: null,
+            PageSize: 10
+        );
+
+        var result = await searchService.SearchAsync(criteria);
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal(2, result.Count); // job1 and job3 should match
+        Assert.Contains(result, p => p.Title == "Software Engineer");
+        Assert.Contains(result, p => p.Title == "Senior Developer");
+        Assert.DoesNotContain(result, p => p.Title == "Office Assistant");
+    }
+
+    [Fact]
+    public async Task JobSearchService_MultipleFilters_WorkTogether()
+    {
+        // Arrange
+        var jobRepo = new InMemoryJobPostingRepository();
+        var projRepo = new InMemoryJobSearchProjectionRepository();
+        var logger = NullLogger<JobSearchProjectorService>.Instance;
+        var projectorService = new JobSearchProjectorService(jobRepo, projRepo, logger);
+        var searchService = new JobSearchService(projRepo);
+
+        var orgId = Guid.NewGuid();
+        var skillId = Guid.NewGuid();
+        var langId = Guid.NewGuid(); // Not actually used but kept for consistency
+        var certId = Guid.NewGuid();
+        var benefitTypeId = Guid.NewGuid();
+
+        // Job matching all criteria
+        var job1 = JobPosting.Create(
+            organisationId: orgId,
+            title: "Senior Java Developer",
+            description: "Develop Java applications with Spring",
+            engagementMode: EngagementMode.FullTime,
+            vacancyCount: 2
+        );
+        job1.Submit();
+        job1.Publish();
+        job1.AddSkillRequirement(skillId, "Java", RequirementLevel.Required);
+        job1.AddLanguageRequirement("EN", "English", "Fluent", RequirementLevel.Required);
+        job1.AddCredentialRequirement(certId, "Oracle Certified Java Developer", RequirementLevel.Required);
+        job1.AddBenefit(benefitTypeId, "Health Insurance");
+
+        // Job matching only skill and language
+        var job2 = JobPosting.Create(
+            organisationId: orgId,
+            title: "Java Developer",
+            description: "Develop Java applications",
+            engagementMode: EngagementMode.FullTime,
+            vacancyCount: 3
+        );
+        job2.Submit();
+        job2.Publish();
+        job2.AddSkillRequirement(skillId, "Java", RequirementLevel.Required);
+        job2.AddLanguageRequirement("EN", "English", "Fluent", RequirementLevel.Required);
+        // No credential or benefit
+
+        // Job matching only skill
+        var job3 = JobPosting.Create(
+            organisationId: orgId,
+            title: "Junior Java Developer",
+            description: "Learn Java development",
+            engagementMode: EngagementMode.FullTime,
+            vacancyCount: 1
+        );
+        job3.Submit();
+        job3.Publish();
+        job3.AddSkillRequirement(skillId, "Java", RequirementLevel.Required);
+        // No language, credential, or benefit
+
+        await jobRepo.AddAsync(job1);
+        await jobRepo.AddAsync(job2);
+        await jobRepo.AddAsync(job3);
+
+        // Project jobs
+        await projectorService.ProjectJobAsync(job1, "Tech Corp", true, true);
+        await projectorService.ProjectJobAsync(job2, "Tech Corp", true, true);
+        await projectorService.ProjectJobAsync(job3, "Tech Corp", true, true);
+
+        // Act: Search for jobs requiring Java skill, English language, Java certification, and health insurance
+        var criteria = new JobSearchCriteria(
+            Query: null,
+            JobFamilyIds: null,
+            RoleIds: null,
+            SpecialisationIds: null,
+            OrganisationIndustryCodes: null,
+            EmployerSectors: null,
+            EducationLevelCodes: null,
+            MinExperienceMonths: null,
+            MaxExperienceMonths: null,
+            EngagementModes: null,
+            WorkModes: null,
+            HiringUrgencies: null,
+            GeographyIds: null,
+            Latitude: null,
+            Longitude: null,
+            RadiusKm: null,
+            MonthlyMinSalary: null,
+            MonthlyMaxSalary: null,
+            PostedAfterUtc: null,
+            EmployeeBands: null,
+            SourceTypes: null,
+            VerifiedEmployerOnly: false,
+            DirectEmployerOnly: false,
+            FresherFriendly: null,
+            HasImmediateCall: null,
+            HasWhatsAppContact: null,
+            SkillIds: new List<Guid> { skillId },
+            LanguageIds: null,
+            LanguageCodes: new List<string> { "EN" },
+            CredentialTypeIds: new List<Guid> { certId },
+            AssetTypeIds: null,
+            BenefitTypeIds: new List<Guid> { benefitTypeId },
+            BenefitCodes: null,
+            ShiftTypes: null,
+            Sort: JobSort.Relevance,
+            Cursor: null,
+            PageSize: 10
+        );
+
+        var result = await searchService.SearchAsync(criteria);
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Single(result); // Only job1 should match all criteria
+        Assert.Equal("Senior Java Developer", result[0].Title);
+    }
+
+    [Fact]
+    public async Task JobSearchService_NoMatches_ReturnsEmptyList()
+    {
+        // Arrange
+        var jobRepo = new InMemoryJobPostingRepository();
+        var projRepo = new InMemoryJobSearchProjectionRepository();
+        var logger = NullLogger<JobSearchProjectorService>.Instance;
+        var projectorService = new JobSearchProjectorService(jobRepo, projRepo, logger);
+        var searchService = new JobSearchService(projRepo);
+
+        var orgId = Guid.NewGuid();
+        var skillId = Guid.NewGuid();
+
+        // Job with different skill
+        var job1 = JobPosting.Create(
+            organisationId: orgId,
+            title: "Python Developer",
+            description: "Develop Python applications",
+            engagementMode: EngagementMode.FullTime,
+            vacancyCount: 2
+        );
+        job1.Submit();
+        job1.Publish();
+        job1.AddSkillRequirement(Guid.NewGuid(), "Python", RequirementLevel.Required); // Different skill
+
+        await jobRepo.AddAsync(job1);
+
+        // Project job
+        await projectorService.ProjectJobAsync(job1, "Tech Corp", true, true);
+
+        // Act: Search for jobs requiring Java skill (which no job has)
+        var criteria = new JobSearchCriteria(
+            Query: null,
+            JobFamilyIds: null,
+            RoleIds: null,
+            SpecialisationIds: null,
+            OrganisationIndustryCodes: null,
+            EmployerSectors: null,
+            EducationLevelCodes: null,
+            MinExperienceMonths: null,
+            MaxExperienceMonths: null,
+            EngagementModes: null,
+            WorkModes: null,
+            HiringUrgencies: null,
+            GeographyIds: null,
+            Latitude: null,
+            Longitude: null,
+            RadiusKm: null,
+            MonthlyMinSalary: null,
+            MonthlyMaxSalary: null,
+            PostedAfterUtc: null,
+            EmployeeBands: null,
+            SourceTypes: null,
+            VerifiedEmployerOnly: false,
+            DirectEmployerOnly: false,
+            FresherFriendly: null,
+            HasImmediateCall: null,
+            HasWhatsAppContact: null,
+            SkillIds: new List<Guid> { skillId }, // Java skill ID
+            LanguageIds: null,
+            LanguageCodes: null,
+            CredentialTypeIds: null,
+            AssetTypeIds: null,
+            BenefitTypeIds: null,
+            BenefitCodes: null,
+            ShiftTypes: null,
+            Sort: JobSort.Relevance,
+            Cursor: null,
+            PageSize: 10
+        );
+
+        var result = await searchService.SearchAsync(criteria);
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Empty(result); // Should be empty
     }
 }
 

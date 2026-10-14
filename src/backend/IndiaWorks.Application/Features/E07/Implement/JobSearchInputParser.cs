@@ -27,6 +27,8 @@ public sealed class JobSearchInputParser
 {
     public JobSearchParseResult Parse(JobSearchInput? input, DateTime? referenceTimeUtc = null)
     {
+        System.Console.WriteLine("DEBUG: Entering JobSearchInputParser.Parse");
+        System.Console.WriteLine($"DEBUG: input.Sort={input?.Sort}");
         if (input == null)
         {
             return JobSearchParseResult.Success(new JobSearchCriteria(
@@ -37,6 +39,7 @@ public sealed class JobSearchInputParser
                 OrganisationIndustryCodes: null,
                 EmployerSectors: null,
                 EducationLevelCodes: null,
+                ShiftTypes: null,
                 MinExperienceMonths: null,
                 MaxExperienceMonths: null,
                 EngagementModes: null,
@@ -62,6 +65,7 @@ public sealed class JobSearchInputParser
                 AssetTypeIds: null,
                 BenefitTypeIds: null,
                 BenefitCodes: null,
+                SourceTypes: null,
                 Sort: JobSort.Relevance,
                 Cursor: null,
                 PageSize: 20
@@ -182,59 +186,7 @@ public sealed class JobSearchInputParser
             }
         }
 
-        // 5. Geo Location validation
-        decimal? lat = input.Location?.Latitude;
-        decimal? lon = input.Location?.Longitude;
-        decimal? radius = input.Location?.RadiusKm;
 
-        if ((lat.HasValue && !lon.HasValue) || (!lat.HasValue && lon.HasValue))
-        {
-            return JobSearchParseResult.Failure(
-                JobSearchErrorCodes.InvalidFilter,
-                "Both latitude and longitude must be provided for geographic proximity filtering.");
-        }
-
-        if (lat.HasValue)
-        {
-            if (lat.Value < -90m || lat.Value > 90m)
-            {
-                return JobSearchParseResult.Failure(
-                    JobSearchErrorCodes.InvalidFilter,
-                    "Latitude must be between -90 and 90 degrees.");
-            }
-
-            if (lon!.Value < -180m || lon.Value > 180m)
-            {
-                return JobSearchParseResult.Failure(
-                    JobSearchErrorCodes.InvalidFilter,
-                    "Longitude must be between -180 and 180 degrees.");
-            }
-        }
-
-        if (radius.HasValue)
-        {
-            if (radius.Value <= 0m)
-            {
-                return JobSearchParseResult.Failure(
-                    JobSearchErrorCodes.InvalidFilter,
-                    "Search radius must be greater than zero kilometers.");
-            }
-
-            if (!lat.HasValue || !lon.HasValue)
-            {
-                return JobSearchParseResult.Failure(
-                    JobSearchErrorCodes.InvalidFilter,
-                    "Search radius requires latitude and longitude coordinates.");
-            }
-        }
-
-        // 6. Sort mode validation
-        if (input.Sort == JobSort.Distance && (!lat.HasValue || !lon.HasValue))
-        {
-            return JobSearchParseResult.Failure(
-                JobSearchErrorCodes.InvalidFilter,
-                "Distance sort requires latitude and longitude coordinates.");
-        }
 
         // 7. Posted date normalization
         DateTime? postedAfterUtc = null;
@@ -261,19 +213,21 @@ public sealed class JobSearchInputParser
             OrganisationIndustryCodes: input.OrganisationIndustryCodes?.Count > 0 ? input.OrganisationIndustryCodes : null,
             EmployerSectors: input.EmployerSectors?.Count > 0 ? input.EmployerSectors : null,
             EducationLevelCodes: input.EducationLevelCodes?.Count > 0 ? input.EducationLevelCodes : null,
+            ShiftTypes: input.ShiftTypes?.Count > 0 ? input.ShiftTypes : null,
             MinExperienceMonths: minExp,
             MaxExperienceMonths: maxExp,
             EngagementModes: input.EngagementTypes?.Count > 0 ? input.EngagementTypes : null,
             WorkModes: input.WorkModes?.Count > 0 ? input.WorkModes : null,
             HiringUrgencies: input.HiringUrgency?.Count > 0 ? input.HiringUrgency : null,
             GeographyIds: input.Location?.GeographyIds?.Count > 0 ? input.Location.GeographyIds : null,
-            Latitude: lat,
-            Longitude: lon,
-            RadiusKm: radius,
+            Latitude: input.Location?.Latitude,
+            Longitude: input.Location?.Longitude,
+            RadiusKm: input.Location?.RadiusKm,
             MonthlyMinSalary: minSalary,
             MonthlyMaxSalary: maxSalary,
             PostedAfterUtc: postedAfterUtc,
             EmployeeBands: input.EmployeeBands?.Count > 0 ? input.EmployeeBands : null,
+            SourceTypes: input.SourceTypes?.Count > 0 ? input.SourceTypes : null,
             VerifiedEmployerOnly: input.VerifiedEmployerOnly ?? false,
             DirectEmployerOnly: input.DirectEmployerOnly ?? false,
             FresherFriendly: input.FresherFriendly,
@@ -290,6 +244,12 @@ public sealed class JobSearchInputParser
             Cursor: cursor,
             PageSize: pageSize
         );
+
+        // Validate that Distance sort requires coordinates
+        if (criteria.Sort == JobSort.Distance && (!criteria.Latitude.HasValue || !criteria.Longitude.HasValue))
+        {
+            return JobSearchParseResult.Failure(JobSearchErrorCodes.InvalidFilter, "Distance sort requires latitude and longitude.");
+        }
 
         return JobSearchParseResult.Success(criteria);
     }

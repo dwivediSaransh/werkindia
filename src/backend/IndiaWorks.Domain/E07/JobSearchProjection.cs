@@ -214,9 +214,9 @@ public sealed class JobSearchProjection
         Assets.Add(JobSearchAssetBridge.Create(Id, assetTypeId, assetTypeName, isRequired));
     }
 
-    public void AddBenefit(string benefitCode, string benefitName)
+    public void AddBenefit(Guid benefitTypeId, string benefitCode, string benefitName)
     {
-        Benefits.Add(JobSearchBenefitBridge.Create(Id, benefitCode, benefitName));
+        Benefits.Add(JobSearchBenefitBridge.Create(Id, benefitTypeId, benefitCode, benefitName));
     }
 
     public void AddGeography(Guid geographyId, string city, string state, decimal? latitude = null, decimal? longitude = null, bool isPrimary = false)
@@ -302,6 +302,10 @@ public sealed record JobSearchFilter(
     IReadOnlyCollection<Guid>? CredentialTypeIds = null,
     IReadOnlyCollection<Guid>? AssetTypeIds = null,
     IReadOnlyCollection<string>? BenefitCodes = null,
+    IReadOnlyCollection<string>? OrganisationIndustryCodes = null,
+    IReadOnlyCollection<string>? EmployerSectors = null,
+    IReadOnlyCollection<string>? EmployeeBands = null,
+    IReadOnlyCollection<string>? SourceTypes = null,
     decimal? Latitude = null,
     decimal? Longitude = null,
     decimal? RadiusKm = null
@@ -312,7 +316,8 @@ public enum JobSearchSort
     Relevance,
     Newest,
     Salary,
-    Nearest
+    Nearest,
+    Distance
 }
 
 public sealed record JobSearchPageInfo(
@@ -397,6 +402,8 @@ public static class JobSearchQueryEngine
         string? after = null,
         JobSearchSort sort = JobSearchSort.Newest)
     {
+        System.Console.WriteLine("!!! UNIQUE_DEBUG_STRING_12345 !!!");
+        System.Console.WriteLine($"DEBUG: Execute called with sort={sort}");
         if (first <= 0) first = 20;
 
         // 1. Validate filter
@@ -417,7 +424,13 @@ public static class JobSearchQueryEngine
             if ((filter.Latitude.HasValue && !filter.Longitude.HasValue) || 
                 (!filter.Latitude.HasValue && filter.Longitude.HasValue))
             {
-                return JobSearchEngineResult.Failure(JobSearchErrorCodes.InvalidFilter, "Latitude and Longitude must both be provided or both be omitted.");
+                return JobSearchEngineResult.Failure(JobSearchErrorCodes.InvalidFilter, "Latitude and Longitude must both be provided.");
+            }
+
+            // If radius is provided, latitude and longitude must be provided
+            if (filter.RadiusKm.HasValue && (!filter.Latitude.HasValue || !filter.Longitude.HasValue))
+            {
+                return JobSearchEngineResult.Failure(JobSearchErrorCodes.InvalidFilter, "Latitude and Longitude must both be provided for radius filtering.");
             }
 
             if (filter.RadiusKm.HasValue && filter.RadiusKm.Value < 0)
@@ -425,6 +438,8 @@ public static class JobSearchQueryEngine
                 return JobSearchEngineResult.Failure(JobSearchErrorCodes.InvalidFilter, "Radius cannot be negative.");
             }
         }
+
+
 
         // 2. Parse cursor if provided
         Guid? afterId = null;
@@ -498,12 +513,20 @@ public static class JobSearchQueryEngine
             // Geography radius filtering - use latitude/longitude/radius if provided
             if (filter.Latitude.HasValue && filter.Longitude.HasValue)
             {
+                System.Console.WriteLine($"DEBUG: Filter lat={filter.Latitude.Value}, lon={filter.Longitude.Value}, radius={(filter.RadiusKm.HasValue ? filter.RadiusKm.Value.ToString() : "infinity")}");
                 // For now, we'll do in-memory filtering and sorting since we don't have SQL geography support in this projection engine
                 // In a real implementation with direct database access, we would use SQL geography types for indexed prefilter and distance calculation
                 // But since this is operating on IEnumerable<JobSearchProjection>, we'll do the calculation here
                 query = query.Where(x => 
-                    x.Latitude.HasValue && x.Longitude.HasValue && 
-                    CalculateDistance((double)filter.Latitude.Value, (double)filter.Longitude.Value, (double)x.Latitude!.Value, (double)x.Longitude!.Value) <= (filter.RadiusKm.HasValue ? (double)filter.RadiusKm.Value : double.MaxValue));
+                {
+                    if (!x.Latitude.HasValue || !x.Longitude.HasValue)
+                    {
+                        return false;
+                    }
+                    double dist = CalculateDistance((double)filter.Latitude.Value, (double)filter.Longitude.Value, (double)x.Latitude.Value, (double)x.Longitude.Value);
+                    System.Console.WriteLine($"DEBUG: Job {x.Id} lat={x.Latitude.Value}, lon={x.Longitude.Value}, dist={dist}");
+                    return dist <= (filter.RadiusKm.HasValue ? (double)filter.RadiusKm.Value : double.MaxValue);
+                });
             }
 
             if (filter.Urgencies != null && filter.Urgencies.Count > 0)
@@ -529,6 +552,14 @@ public static class JobSearchQueryEngine
 
             if (filter.BenefitCodes != null && filter.BenefitCodes.Count > 0)
                 query = query.Where(x => x.Benefits.Any(b => filter.BenefitCodes.Contains(b.BenefitCode)));
+            if (filter.OrganisationIndustryCodes != null && filter.OrganisationIndustryCodes.Count > 0)
+                query = query.Where(x => x.OrganisationIndustryCode != null && filter.OrganisationIndustryCodes.Contains(x.OrganisationIndustryCode));
+            if (filter.EmployerSectors != null && filter.EmployerSectors.Count > 0)
+                query = query.Where(x => x.EmployerSector != null && filter.EmployerSectors.Contains(x.EmployerSector));
+            if (filter.EmployeeBands != null && filter.EmployeeBands.Count > 0)
+                query = query.Where(x => x.EmployeeBand != null && filter.EmployeeBands.Contains(x.EmployeeBand));
+            if (filter.SourceTypes != null && filter.SourceTypes.Count > 0)
+                query = query.Where(x => x.SourceType != null && filter.SourceTypes.Contains(x.SourceType));
         }
 
         var filtered = query.ToList();
@@ -569,23 +600,64 @@ public static class JobSearchQueryEngine
                                        .ToDictionary(g => g.Key, g => g.Count())
         };
 
-        // 5. Deterministic sorting with Id tie-breaker
-        IOrderedEnumerable<JobSearchProjection> ordered = sort switch
+        var effectiveSort = sort;
+        if (sort == JobSearchSort.Relevance && filter != null && filter.Latitude.HasValue && filter.Longitude.HasValue)
         {
-            JobSearchSort.Newest =>
-                query.OrderByDescending(x => x.PostedAt ?? x.CreatedAt).ThenBy(x => x.Id),
-            JobSearchSort.Salary =>
-                query.OrderByDescending(x => x.MaxSalary ?? x.MinSalary ?? 0).ThenBy(x => x.Id),
-            JobSearchSort.Relevance =>
-                query.OrderByDescending(x => x.Urgency).ThenByDescending(x => x.PostedAt ?? x.CreatedAt).ThenBy(x => x.Id),
-            JobSearchSort.Nearest =>
-                (filter != null && filter.Latitude.HasValue && filter.Longitude.HasValue)
-                    ? query.OrderBy(x => CalculateDistance((double)filter.Latitude.Value, (double)filter.Longitude.Value, (double)x.Latitude!.Value, (double)x.Longitude!.Value))
-                          .ThenBy(x => x.Id)
-                    : query.OrderByDescending(x => x.Urgency).ThenByDescending(x => x.PostedAt ?? x.CreatedAt).ThenBy(x => x.Id),
-            _ =>
-                query.OrderByDescending(x => x.PostedAt ?? x.CreatedAt).ThenBy(x => x.Id)
-        };
+            effectiveSort = JobSearchSort.Nearest;
+        }
+
+        // 5. Deterministic sorting with Id tie-breaker
+        IOrderedEnumerable<JobSearchProjection> ordered;
+        if (effectiveSort == JobSearchSort.Newest)
+        {
+            ordered = query.OrderByDescending(x => x.PostedAt ?? x.CreatedAt).ThenBy(x => x.Id);
+            System.Console.WriteLine("DEBUG: Newest sort");
+        }
+        else if (effectiveSort == JobSearchSort.Salary)
+        {
+            ordered = query.OrderByDescending(x => x.MaxSalary ?? x.MinSalary ?? 0).ThenBy(x => x.Id);
+            System.Console.WriteLine("DEBUG: Salary sort");
+        }
+        else if (effectiveSort == JobSearchSort.Relevance)
+        {
+            System.Console.WriteLine($"DEBUG: Relevance sort. Urgency values: {string.Join(", ", query.Select(x => x.Urgency))}");
+            ordered = query.OrderByDescending(x => x.Urgency).ThenByDescending(x => x.PostedAt ?? x.CreatedAt).ThenBy(x => x.Id);
+            System.Console.WriteLine("DEBUG: Relevance sort");
+        }
+        else if (effectiveSort == JobSearchSort.Nearest)
+        {
+            if (filter != null && filter.Latitude.HasValue && filter.Longitude.HasValue)
+            {
+                ordered = query.OrderBy(x => CalculateDistance((double)filter.Latitude.Value, (double)filter.Longitude.Value, (double)x.Latitude!.Value, (double)x.Longitude!.Value))
+                          .ThenBy(x => x.Id);
+                System.Console.WriteLine("DEBUG: Nearest sort with distance");
+            }
+            else
+            {
+                System.Console.WriteLine("DEBUG: Nearest sort falling back to relevance - Urgency then PostedAt");
+                ordered = query.OrderByDescending(x => x.Urgency).ThenByDescending(x => x.PostedAt ?? x.CreatedAt).ThenBy(x => x.Id);
+            }
+        }
+        else if (effectiveSort == JobSearchSort.Distance)
+        {
+            // Distance sort without coordinates falls back to relevance sort
+            if (filter != null && filter.Latitude.HasValue && filter.Longitude.HasValue)
+            {
+                ordered = query.OrderBy(x => CalculateDistance((double)filter.Latitude.Value, (double)filter.Longitude.Value, (double)x.Latitude!.Value, (double)x.Longitude!.Value))
+                              .ThenBy(x => x.Id);
+                System.Console.WriteLine("DEBUG: Distance sort with coordinates");
+            }
+            else
+            {
+                ordered = query.OrderByDescending(x => x.Urgency).ThenByDescending(x => x.PostedAt ?? x.CreatedAt).ThenBy(x => x.Id);
+                System.Console.WriteLine("DEBUG: Distance sort falling back to relevance (no coordinates)");
+            }
+        }
+        else
+        {
+            ordered = query.OrderByDescending(x => x.PostedAt ?? x.CreatedAt).ThenBy(x => x.Id);
+            System.Console.WriteLine("DEBUG: Default sort (Newest)");
+        }
 
         var allFiltered = ordered.ToList();
         var totalCount = allFiltered.Count;

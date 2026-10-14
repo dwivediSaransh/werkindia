@@ -43,6 +43,8 @@ public sealed record JobSearchCriteria(
     IReadOnlyList<Guid>? AssetTypeIds,
     IReadOnlyList<Guid>? BenefitTypeIds,
     IReadOnlyList<string>? BenefitCodes,
+    IReadOnlyList<string>? SourceTypes,
+    IReadOnlyList<string>? ShiftTypes,
     JobSort Sort,
     JobSearchCursor? Cursor,
     int PageSize
@@ -62,13 +64,22 @@ public sealed record JobSearchCriteria(
         DirectEmployerOnly: DirectEmployerOnly ? true : null,
         GeographyIds: GeographyIds,
         Urgencies: HiringUrgencies,
+        ShiftTypes: ShiftTypes,
         HasImmediateCall: HasImmediateCall,
         HasWhatsAppContact: HasWhatsAppContact,
+        PostedAfterUtc: PostedAfterUtc,
         SkillIds: SkillIds,
         LanguageCodes: LanguageCodes,
         CredentialTypeIds: CredentialTypeIds,
         AssetTypeIds: AssetTypeIds,
-        BenefitCodes: BenefitCodes
+        BenefitCodes: BenefitCodes,
+        OrganisationIndustryCodes: OrganisationIndustryCodes,
+        EmployerSectors: EmployerSectors,
+        EmployeeBands: EmployeeBands,
+        SourceTypes: SourceTypes,
+        Latitude: Latitude,
+        Longitude: Longitude,
+        RadiusKm: RadiusKm
     );
 
     public JobSearchSort ToDomainSort() => Sort switch
@@ -76,6 +87,7 @@ public sealed record JobSearchCriteria(
         JobSort.SalaryHighToLow => JobSearchSort.Salary,
         JobSort.Distance => JobSearchSort.Nearest,
         JobSort.Newest => JobSearchSort.Newest,
+        JobSort.Nearest => JobSearchSort.Nearest,
         _ => JobSearchSort.Relevance
     };
 }
