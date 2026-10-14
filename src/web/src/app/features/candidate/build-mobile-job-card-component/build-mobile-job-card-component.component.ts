@@ -4,6 +4,18 @@ import { MatCardModule } from '@angular/material/card';
 import { MatBadgeModule } from '@angular/material/badge';
 import { MatIconModule } from '@angular/material/icon';
 
+export interface MobileJobCardData {
+  title: string;
+  organisationName: string;
+  location?: string;
+  distance?: number;
+  pay?: string;
+  workType?: string;
+  postedFreshness?: string;
+  verified?: boolean;
+  keyMatch?: boolean;
+}
+
 @Component({
   selector: 'app-mobile-job-card',
   standalone: true,
@@ -12,5 +24,5 @@ import { MatIconModule } from '@angular/material/icon';
   templateUrl: './build-mobile-job-card-component.component.html',
 })
 export class BuildMobileJobCardComponent {
-  @Input() job: any;
+  @Input() job!: MobileJobCardData;
 }
