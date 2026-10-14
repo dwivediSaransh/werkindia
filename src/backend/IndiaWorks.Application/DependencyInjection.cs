@@ -55,6 +55,8 @@ public static class DependencyInjection
         services.AddScoped<JobSearchProjectorService>();
         services.AddScoped<RebuildJobSearchProjectionsHandler>();
         services.AddSingleton<JobSearchInputParser>();
+        services.AddScoped<IndiaWorks.Application.Features.E09.Implement.SavedJobService>();
+        services.AddScoped<IndiaWorks.Application.Features.E09.Implement.JobLinkService>();
 
         return services;
     }
