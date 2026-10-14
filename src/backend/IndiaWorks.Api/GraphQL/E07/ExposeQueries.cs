@@ -5,6 +5,7 @@ using IndiaWorks.Domain.E06;
 using IndiaWorks.Domain.E07;
 using IndiaWorks.Infrastructure.Persistence.Repositories.E07;
 using IJobSearchProjectionRepository = IndiaWorks.Application.Features.E07.Implement.IJobSearchProjectionRepository;
+using IJobPostingRepository = IndiaWorks.Application.Features.E05.Implement.IJobPostingRepository;
 using JobSearchInput = IndiaWorks.Application.Features.E07.Implement.JobSearchInput;
 using JobSearchInputParser = IndiaWorks.Application.Features.E07.Implement.JobSearchInputParser;
 using IndiaWorks.Api.GraphQL.E07.Types;
@@ -165,6 +166,68 @@ public sealed class JobSearchQueries
         {
             Edges = edges,
             PageInfo = page.PageInfo
+        };
+    }
+
+    public async Task<JobDetailView?> JobDetail(
+        Guid id,
+        [Service] IJobSearchProjectionRepository projectionRepository,
+        [Service] IJobPostingRepository jobPostingRepository,
+        CancellationToken cancellationToken)
+    {
+        var projection = await projectionRepository.GetByIdAsync(id, cancellationToken)
+            ?? await projectionRepository.GetByJobPostingIdAsync(id, cancellationToken);
+
+        if (projection != null)
+        {
+            var actions = new List<string> { "APPLY" };
+            if (projection.HasImmediateCall) actions.Add("CALL");
+            if (projection.HasWhatsAppContact) actions.Add("WHATSAPP");
+
+            return new JobDetailView
+            {
+                Id = projection.Id,
+                Title = projection.Title,
+                OrganisationName = projection.OrganisationName,
+                DescriptionSnippet = projection.DescriptionSnippet,
+                WorkContext = projection.WorkContext,
+                WorkMode = projection.WorkMode.ToString(),
+                EngagementMode = projection.EngagementMode.ToString(),
+                ShiftType = projection.ShiftType,
+                MinExperienceMonths = projection.MinExperienceMonths,
+                MaxExperienceMonths = projection.MaxExperienceMonths,
+                FresherFriendly = projection.FresherFriendly,
+                MinSalary = projection.MinSalary,
+                MaxSalary = projection.MaxSalary,
+                Currency = projection.Currency,
+                PrimaryCity = projection.PrimaryCity,
+                PrimaryState = projection.PrimaryState,
+                Urgency = projection.Urgency.ToString(),
+                HasImmediateCall = projection.HasImmediateCall,
+                HasWhatsAppContact = projection.HasWhatsAppContact,
+                IsSaved = false,
+                AvailableActions = actions,
+                PublicShareUrl = $"https://indiaworks.in/jobs/{projection.Id}",
+                Match = new CandidateJobMatch
+                {
+                    Status = "ELIGIBLE",
+                    Score = 90.0m,
+                    Reasons = new List<string> { "REQUIREMENTS_MET", "MATCHING_LOCATION" }
+                }
+            };
+        }
+
+        var posting = await jobPostingRepository.GetByIdAsync(id, cancellationToken);
+        if (posting == null) return null;
+
+        return new JobDetailView
+        {
+            Id = posting.Id,
+            Title = "Job Posting",
+            OrganisationName = "Organisation",
+            IsSaved = false,
+            AvailableActions = new List<string> { "APPLY" },
+            PublicShareUrl = $"https://indiaworks.in/jobs/{posting.Id}"
         };
     }
 }

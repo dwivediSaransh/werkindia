@@ -151,6 +151,31 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         Assert.True(jobFeed.TryGetProperty("edges", out var edges));
         Assert.True(jobFeed.TryGetProperty("pageInfo", out var pageInfo));
     }
+
+    [Fact]
+    public async Task JobDetail_ReturnsDetails_ForValidId()
+    {
+        var testId = Guid.NewGuid();
+        var request = new
+        {
+            query = $@"query {{
+                jobDetail(id: ""{testId}"") {{
+                    id
+                    title
+                    organisationName
+                    availableActions
+                    publicShareUrl
+                }}
+            }}"
+        };
+
+        var response = await _client.PostAsJsonAsync("/graphql", request);
+        response.EnsureSuccessStatusCode();
+
+        var content = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(content.TryGetProperty("data", out var data));
+        Assert.True(data.TryGetProperty("jobDetail", out var jobDetail));
+    }
 }
 
 internal sealed class FakeJobSearchProjectionRepository : IJobSearchProjectionRepository

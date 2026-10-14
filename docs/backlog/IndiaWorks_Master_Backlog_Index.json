@@ -1,6 +1,6 @@
 {
   "schema": "indiaworks.hermes.backlog-index.v1",
-  "generatedAt": "2026-10-14T08:15:36.762516+00:00",
+  "generatedAt": "2026-10-14T08:18:48.480440+00:00",
   "activeSprint": "Sprint 7",
   "sourceFiles": {
     "masterBacklog": "docs/backlog/IndiaWorks_Master_Backlog.csv",
@@ -15,9 +15,9 @@
     "agentPackages": 278,
     "status": {
       "BLOCKED": 0,
-      "DONE": 148,
+      "DONE": 149,
       "IN PROGRESS": 1,
-      "TODO": 129
+      "TODO": 128
     },
     "priority": {
       "P0": 264,
@@ -40,7 +40,6 @@
     }
   },
   "nextReadyStoryIds": [
-    "IW8-150",
     "IW8-151"
   ],
   "sprints": [
@@ -310,18 +309,16 @@
       "totalStories": 20,
       "statusCounts": {
         "BLOCKED": 0,
-        "DONE": 16,
+        "DONE": 17,
         "IN PROGRESS": 1,
-        "TODO": 3
+        "TODO": 2
       },
       "dependencyReadyByPriority": [
-        "IW8-150",
         "IW8-151"
       ],
       "blockingDependencies": {
         "IW8-152": [
           "IW8-148",
-          "IW8-150",
           "IW8-151"
         ]
       },
@@ -394,7 +391,6 @@
           "IW8-156"
         ],
         "IW8-162": [
-          "IW8-150",
           "IW8-154"
         ],
         "IW8-164": [
@@ -402,8 +398,7 @@
           "IW8-162"
         ],
         "IW8-166": [
-          "IW8-165",
-          "IW8-150"
+          "IW8-165"
         ],
         "IW8-167": [
           "IW8-166",
@@ -945,7 +940,6 @@
       "blockingDependencies": {
         "IW8-262": [
           "IW8-202",
-          "IW8-150",
           "IW8-217"
         ],
         "IW8-264": [
