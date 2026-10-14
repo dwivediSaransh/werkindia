@@ -12,7 +12,7 @@ from pathlib import Path
 from story_runtime import complete
 from execution_packet import core_root
 from backlog_lib import json_dump_atomic
-from process_identity import own_identity
+from process_identity import alive, own_identity
 from execution_progress import snapshot
 from executor_limits import (
     MAX_EXECUTOR_ITERATIONS,
@@ -108,7 +108,7 @@ def main() -> int:
     env['HERMES_SESSION_SOURCE'] = f'indiaworks:{story_id}'
     # Do not inherit another profile's inference overrides or credentials.
     for name in tuple(env):
-        if name.startswith(("HERMES_INFERENCE_", "OPENAI_", "ANTHROPIC_", "OPENROUTER_", "KILOCODE_")):
+        if name.startswith(("HERMES_INFERENCE_", "OPENAI_", "ANTHROPIC_", "OPENROUTER_", "NVIDIA_", "KILOCODE_")):
             env.pop(name, None)
     # Complete project rules are already in CONTEXT.md; skip duplicate automatic
     # context/memory/skill preloading, not the requirement to read those rules.
@@ -164,9 +164,7 @@ def main() -> int:
                             notify(progress_message(story_id, progress, last_progress))
                             last_reported_signal = signal
                         last_progress = progress
-                        no_delivery = not progress['changed_files'] and not progress['checks']
-                        stalled_reads = progress['max_repeated_reads'] >= 8
-                        if time.time() - last_delivery_change >= NO_DELIVERY_STALL_SECONDS and (stalled_reads or no_delivery):
+                        if time.time() - last_delivery_change >= NO_DELIVERY_STALL_SECONDS:
                             report_path = current / 'REPORT.json'
                             report = json.loads(report_path.read_text(encoding='utf-8'))
                             report['outcome'] = 'IN_PROGRESS'
@@ -184,8 +182,11 @@ def main() -> int:
             else:
                 process.kill()
             process.wait(timeout=30)
-            state.update(status='STALLED' if state.get('stalled') else 'TIMED_OUT', tree_terminated=os.name == 'nt' and killed.returncode == 0,
-                         ended_at=time.time())
+            tree_terminated = True
+            if os.name == "nt":
+                tree_terminated = killed.returncode == 0 or not alive(state['executor'])
+            state.update(status='STALLED' if state.get('stalled') else 'TIMED_OUT',
+                         tree_terminated=tree_terminated, ended_at=time.time())
             json_dump_atomic(current / 'EXECUTOR_STATE.json', state)
             print(f"{story_id}: executor deadline exceeded. Lock retained; confirm process termination before recovery.", file=sys.stderr)
             return 124

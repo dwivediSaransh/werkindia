@@ -10,9 +10,11 @@ from pathlib import Path
 from execution_packet import prepare_packet
 
 from backlog_lib import (
+    blocking_summary_for_sprint,
     canonical_package_path,
     eligible_todo_rows,
     find_active_sprint,
+    format_blocking_summary,
     json_dump_atomic,
     parse_dependencies,
     read_master,
@@ -147,16 +149,21 @@ def main() -> int:
         else:
             eligible = eligible_todo_rows(rows, active_sprint)
             if not eligible:
+                blocking_summary = blocking_summary_for_sprint(rows, active_sprint)
                 no_work = {
                     "timestamp": utc_now(),
                     "active_sprint": active_sprint,
                     "reason": "no_eligible_todo_story",
                     "blocked": [r["Story ID"] for r in sprint_rows if r["Status"] == "BLOCKED"],
                     "todo": [r["Story ID"] for r in sprint_rows if r["Status"] == "TODO"],
+                    "blocking_dependencies": blocking_summary,
                 }
                 json_dump_atomic(root / ".hermes" / "last-no-work.json", no_work)
                 release_lock(lock_path)
-                print(f"NO ELIGIBLE WORK in {active_sprint}; later sprints will not be selected.")
+                print(
+                    f"NO ELIGIBLE WORK in {active_sprint}; later sprints will not be selected. "
+                    + format_blocking_summary(blocking_summary)
+                )
                 return EXIT_NO_ELIGIBLE_WORK
 
             selected = eligible[0]
