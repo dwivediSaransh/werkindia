@@ -1,6 +1,6 @@
 {
   "schema": "indiaworks.hermes.backlog-index.v1",
-  "generatedAt": "2026-10-14T08:33:00.343360+00:00",
+  "generatedAt": "2026-10-14T10:04:45.583510+00:00",
   "activeSprint": "Sprint 8",
   "sourceFiles": {
     "masterBacklog": "docs/backlog/IndiaWorks_Master_Backlog.csv",
@@ -15,9 +15,9 @@
     "agentPackages": 278,
     "status": {
       "BLOCKED": 0,
-      "DONE": 152,
-      "IN PROGRESS": 0,
-      "TODO": 126
+      "DONE": 161,
+      "IN PROGRESS": 1,
+      "TODO": 116
     },
     "priority": {
       "P0": 264,
@@ -39,11 +39,7 @@
       "Architecture": 2
     }
   },
-  "nextReadyStoryIds": [
-    "IW8-153",
-    "IW8-163",
-    "IW8-165"
-  ],
+  "nextReadyStoryIds": [],
   "sprints": [
     {
       "sprint": "Sprint 0",
@@ -349,19 +345,12 @@
       "totalStories": 18,
       "statusCounts": {
         "BLOCKED": 0,
-        "DONE": 0,
-        "IN PROGRESS": 0,
-        "TODO": 18
+        "DONE": 4,
+        "IN PROGRESS": 1,
+        "TODO": 13
       },
-      "dependencyReadyByPriority": [
-        "IW8-153",
-        "IW8-163",
-        "IW8-165"
-      ],
+      "dependencyReadyByPriority": [],
       "blockingDependencies": {
-        "IW8-154": [
-          "IW8-153"
-        ],
         "IW8-155": [
           "IW8-154"
         ],
@@ -387,18 +376,12 @@
           "IW8-154"
         ],
         "IW8-164": [
-          "IW8-163",
           "IW8-162"
         ],
-        "IW8-166": [
-          "IW8-165"
-        ],
         "IW8-167": [
-          "IW8-166",
           "IW8-162"
         ],
         "IW8-168": [
-          "IW8-166",
           "IW8-167"
         ],
         "IW8-169": [
@@ -440,26 +423,16 @@
       "totalStories": 20,
       "statusCounts": {
         "BLOCKED": 0,
-        "DONE": 0,
+        "DONE": 5,
         "IN PROGRESS": 0,
-        "TODO": 20
+        "TODO": 15
       },
       "dependencyReadyByPriority": [
-        "IW8-171",
-        "IW8-180",
+        "IW8-174",
+        "IW8-178",
         "IW8-183"
       ],
       "blockingDependencies": {
-        "IW8-172": [
-          "IW8-171"
-        ],
-        "IW8-173": [
-          "IW8-171",
-          "IW8-172"
-        ],
-        "IW8-174": [
-          "IW8-173"
-        ],
         "IW8-175": [
           "IW8-174"
         ],
@@ -470,17 +443,10 @@
           "IW8-176",
           "IW8-162"
         ],
-        "IW8-178": [
-          "IW8-173"
-        ],
         "IW8-179": [
           "IW8-178"
         ],
-        "IW8-181": [
-          "IW8-180"
-        ],
         "IW8-182": [
-          "IW8-181",
           "IW8-162"
         ],
         "IW8-184": [
@@ -500,8 +466,7 @@
           "IW8-187"
         ],
         "IW8-189": [
-          "IW8-186",
-          "IW8-153"
+          "IW8-186"
         ],
         "IW8-190": [
           "IW8-179",
@@ -557,7 +522,6 @@
           "IW8-192"
         ],
         "IW8-194": [
-          "IW8-173",
           "IW8-193"
         ],
         "IW8-195": [
@@ -592,7 +556,6 @@
           "IW8-202"
         ],
         "IW8-204": [
-          "IW8-171",
           "IW8-198"
         ],
         "IW8-205": [
@@ -600,7 +563,6 @@
           "IW8-203"
         ],
         "IW8-206": [
-          "IW8-171",
           "IW8-198"
         ],
         "IW8-207": [
@@ -855,7 +817,6 @@
           "IW8-248"
         ],
         "IW8-254": [
-          "IW8-173",
           "IW8-220"
         ],
         "IW8-255": [
@@ -875,7 +836,6 @@
         ],
         "IW8-260": [
           "IW8-175",
-          "IW8-181",
           "IW8-247"
         ],
         "IW8-261": [
