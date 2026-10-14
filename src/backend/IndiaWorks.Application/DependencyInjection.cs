@@ -61,6 +61,11 @@ public static class DependencyInjection
         services.AddScoped<IndiaWorks.Application.Features.E08.Implement.JobContactPolicyService>();
         services.AddScoped<IndiaWorks.Application.Features.E08.Implement.ICandidateContactEventService, IndiaWorks.Application.Features.E08.Implement.CandidateContactEventService>();
         services.AddScoped<IndiaWorks.Application.Features.E08.Implement.CandidateContactEventService>();
+        services.AddScoped<IndiaWorks.Application.Features.E07.Implement.CandidateJobEligibilityService>();
+        services.AddScoped<IndiaWorks.Application.Features.E08.Implement.IJobApplicationReadinessService, IndiaWorks.Application.Features.E08.Implement.JobApplicationReadinessService>();
+        services.AddScoped<IndiaWorks.Application.Features.E08.Implement.JobApplicationReadinessService>();
+        services.AddScoped<IndiaWorks.Application.Features.E08.Implement.IApplyToJobService, IndiaWorks.Application.Features.E08.Implement.ApplyToJobService>();
+        services.AddScoped<IndiaWorks.Application.Features.E08.Implement.ApplyToJobService>();
 
         return services;
     }
