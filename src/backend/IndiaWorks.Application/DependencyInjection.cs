@@ -57,6 +57,12 @@ public static class DependencyInjection
         services.AddSingleton<JobSearchInputParser>();
         services.AddScoped<IndiaWorks.Application.Features.E09.Implement.SavedJobService>();
         services.AddScoped<IndiaWorks.Application.Features.E09.Implement.JobLinkService>();
+        services.AddScoped<IndiaWorks.Application.Features.E09.Implement.JobAlertService>();
+        services.AddScoped<IndiaWorks.Application.Features.E09.Implement.ICandidateBlockedEmployerProvider, IndiaWorks.Application.Features.E09.Implement.DefaultCandidateBlockedEmployerProvider>();
+        services.AddScoped<IndiaWorks.Application.Features.E09.Implement.JobAlertEvaluationService>();
+        services.AddSingleton<IndiaWorks.Application.Features.E09.Create.DevNotificationProvider>();
+        services.AddSingleton<IndiaWorks.Application.Features.E09.Create.INotificationProvider>(sp => sp.GetRequiredService<IndiaWorks.Application.Features.E09.Create.DevNotificationProvider>());
+        services.AddScoped<IndiaWorks.Application.Features.E09.Create.INotificationDispatcher, IndiaWorks.Application.Features.E09.Create.NotificationDispatcher>();
         services.AddScoped<IndiaWorks.Application.Features.E08.Implement.IJobContactPolicyService, IndiaWorks.Application.Features.E08.Implement.JobContactPolicyService>();
         services.AddScoped<IndiaWorks.Application.Features.E08.Implement.JobContactPolicyService>();
         services.AddScoped<IndiaWorks.Application.Features.E08.Implement.ICandidateContactEventService, IndiaWorks.Application.Features.E08.Implement.CandidateContactEventService>();
@@ -66,6 +72,28 @@ public static class DependencyInjection
         services.AddScoped<IndiaWorks.Application.Features.E08.Implement.JobApplicationReadinessService>();
         services.AddScoped<IndiaWorks.Application.Features.E08.Implement.IApplyToJobService, IndiaWorks.Application.Features.E08.Implement.ApplyToJobService>();
         services.AddScoped<IndiaWorks.Application.Features.E08.Implement.ApplyToJobService>();
+        services.AddSingleton<IndiaWorks.Application.Features.E13.MarketplaceReport.IMarketplaceReportStore, IndiaWorks.Application.Features.E13.MarketplaceReport.InMemoryMarketplaceReportStore>();
+        services.AddScoped<IndiaWorks.Application.Features.E13.MarketplaceReport.IMarketplaceReportWorkflowService, IndiaWorks.Application.Features.E13.MarketplaceReport.MarketplaceReportWorkflowService>();
+        services.AddScoped<IndiaWorks.Application.Features.E13.MarketplaceReport.MarketplaceReportWorkflowService>();
+        services.AddScoped<IndiaWorks.Application.Features.E10.Implement.IJobApplicantsQueryService, IndiaWorks.Application.Features.E10.Implement.JobApplicantsQueryService>();
+        services.AddScoped<IndiaWorks.Application.Features.E10.Implement.JobApplicantsQueryService>();
+        services.AddScoped<IndiaWorks.Application.Features.E10.Implement.IRecruitingRelationshipStageService, IndiaWorks.Application.Features.E10.Implement.RecruitingRelationshipStageService>();
+        services.AddScoped<IndiaWorks.Application.Features.E10.Implement.RecruitingRelationshipStageService>();
+        services.AddScoped<IndiaWorks.Application.Features.E10.Implement.IRecruiterOwnerAssignmentService, IndiaWorks.Application.Features.E10.Implement.RecruiterOwnerAssignmentService>();
+        services.AddScoped<IndiaWorks.Application.Features.E10.Implement.RecruiterOwnerAssignmentService>();
+        services.AddScoped<IndiaWorks.Application.Features.E10.Implement.IEmployerCandidateNotesService, IndiaWorks.Application.Features.E10.Implement.EmployerCandidateNotesService>();
+        services.AddScoped<IndiaWorks.Application.Features.E10.Implement.EmployerCandidateNotesService>();
+        services.AddScoped<IndiaWorks.Application.Features.E10.Implement.IEmployerCandidateTagsService, IndiaWorks.Application.Features.E10.Implement.EmployerCandidateTagsService>();
+        services.AddScoped<IndiaWorks.Application.Features.E10.Implement.EmployerCandidateTagsService>();
+        services.AddScoped<IndiaWorks.Application.Features.E10.Implement.IInterviewSchedulingService, IndiaWorks.Application.Features.E10.Implement.InterviewSchedulingService>();
+        services.AddScoped<IndiaWorks.Application.Features.E10.Implement.InterviewSchedulingService>();
+        services.AddScoped<IndiaWorks.Application.Features.E10.Implement.IJobOfferLifecycleService, IndiaWorks.Application.Features.E10.Implement.JobOfferLifecycleService>();
+        services.AddScoped<IndiaWorks.Application.Features.E10.Implement.JobOfferLifecycleService>();
+        services.AddScoped<IndiaWorks.Application.Features.E10.Synchronize.IApplicationCrmSynchronizationService, IndiaWorks.Application.Features.E10.Synchronize.ApplicationCrmSynchronizationService>();
+        services.AddScoped<IndiaWorks.Application.Features.E10.Synchronize.ApplicationCrmSynchronizationService>();
+        services.AddScoped<IndiaWorks.Application.Features.E11.Implement.CandidateSearchService>();
+        services.AddScoped<IndiaWorks.Application.Features.E11.Implement.CandidateSearchProjectorService>();
+        services.AddScoped<IndiaWorks.Application.Features.E11.Implement.RebuildCandidateSearchProjectionsHandler>();
 
         return services;
     }

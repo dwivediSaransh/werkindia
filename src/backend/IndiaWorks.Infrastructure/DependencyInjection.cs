@@ -100,6 +100,7 @@ public static class DependencyInjection
         services.AddScoped<IndiaWorks.Application.Features.E10.Synchronize.IApplicationCrmSynchronizationRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E10.EfApplicationCrmSynchronizationRepository>();
         services.AddScoped<IndiaWorks.Application.Features.E07.Implement.ICandidateOccupationRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E07.EfCandidateOccupationRepository>();
         services.AddScoped<ICandidateSearchProjectionQueryRepository, EfCandidateSearchProjectionQueryRepository>();
+        services.AddScoped<IndiaWorks.Application.Features.E11.Implement.ICandidateSearchProjectionWriteRepository, EfCandidateSearchProjectionWriteRepository>();
 
         return services;
     }
