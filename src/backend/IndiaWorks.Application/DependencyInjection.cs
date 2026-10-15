@@ -94,6 +94,8 @@ public static class DependencyInjection
         services.AddScoped<IndiaWorks.Application.Features.E11.Implement.CandidateSearchService>();
         services.AddScoped<IndiaWorks.Application.Features.E11.Implement.CandidateSearchProjectorService>();
         services.AddScoped<IndiaWorks.Application.Features.E11.Implement.RebuildCandidateSearchProjectionsHandler>();
+        services.AddSingleton<IndiaWorks.Application.Features.E11.Add.ICandidateSearchAuditRepository, IndiaWorks.Application.Features.E11.Add.InMemoryCandidateSearchAuditRepository>();
+        services.AddScoped<IndiaWorks.Application.Features.E11.Add.CandidateSearchEntitlementService>();
 
         return services;
     }
