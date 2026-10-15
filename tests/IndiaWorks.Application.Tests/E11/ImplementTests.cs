@@ -5,7 +5,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using IndiaWorks.Application.Features.E11.Implement;
 using IndiaWorks.Application.Features.E02.Implement;
+using IndiaWorks.Application.Features.E05.Implement;
 using IndiaWorks.Domain.E02;
+using IndiaWorks.Domain.E05;
 using IndiaWorks.Domain.E06;
 using IndiaWorks.Domain.E11;
 using IndiaWorks.Infrastructure.Persistence;
@@ -361,6 +363,91 @@ public sealed class ImplementTests
         Assert.Contains("SearchAsync", log);
     }
 
+    // ---------- IW8-218: JobCandidateMatches query tests ----------
+
+    [Fact]
+    public async Task JobCandidateMatches_HappyPath_GeneratesPrefilledSearchAndExplanations()
+    {
+        // Arrange
+        var jobId = Guid.NewGuid();
+        var job = JobPosting.Create(OrganisationId, "Maintenance Electrician", "Job Desc", EngagementMode.FullTime);
+        typeof(JobPosting).GetProperty(nameof(JobPosting.Id))?.SetValue(job, jobId);
+        job.JobExperienceRequirements.Add(JobExperienceRequirement.Create(jobId, "MinExperience", minMonths: 24));
+
+        var jobRepo = new InMemoryJobPostingRepository();
+        jobRepo.Add(job);
+
+        var cand = CreateProjection(
+            CandidateProfileId1,
+            UserAccountId1,
+            OrganisationId,
+            CandidateDiscoverability.SearchableVerifiedEmployers,
+            displayName: "Santosh M",
+            experienceMonths: 36,
+            city: "Pune");
+        _projectionRepository.Add(cand);
+        _organisationRepository.SetIsMember(OrganisationId, Caller, true);
+
+        var matchesService = new JobCandidateMatchesService(
+            jobRepo,
+            CreateService(),
+            _organisationRepository);
+
+        var request = new JobCandidateMatchesRequest(OrganisationId, Caller, jobId);
+
+        // Act
+        var result = await matchesService.GetMatchesAsync(request);
+
+        // Assert
+        Assert.True(result.IsSuccess, result.ErrorMessage);
+        Assert.NotNull(result.Page);
+        Assert.Equal("Maintenance Electrician", result.Page.JobTitle);
+        Assert.Single(result.Page.Items);
+
+        var item = result.Page.Items[0];
+        Assert.Equal(CandidateProfileId1, item.Candidate.CandidateProfileId);
+        Assert.True(item.MatchExplanation.ExperienceMet);
+        Assert.True(item.MatchExplanation.LocationMet);
+        Assert.Equal(100, item.MatchExplanation.MatchScore);
+        Assert.Contains("Role: Matched", item.MatchExplanation.Summary);
+    }
+
+    [Fact]
+    public async Task JobCandidateMatches_UnauthorizedUser_ReturnsForbidden()
+    {
+        var jobId = Guid.NewGuid();
+        var jobRepo = new InMemoryJobPostingRepository();
+        _organisationRepository.SetIsMember(OrganisationId, Caller, false);
+
+        var matchesService = new JobCandidateMatchesService(
+            jobRepo,
+            CreateService(),
+            _organisationRepository);
+
+        var result = await matchesService.GetMatchesAsync(new JobCandidateMatchesRequest(OrganisationId, Caller, jobId));
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(CandidateSearchErrorCodes.Forbidden, result.ErrorCode);
+    }
+
+    [Fact]
+    public async Task JobCandidateMatches_NonexistentJob_ReturnsValidationFailed()
+    {
+        var jobId = Guid.NewGuid();
+        var jobRepo = new InMemoryJobPostingRepository();
+        _organisationRepository.SetIsMember(OrganisationId, Caller, true);
+
+        var matchesService = new JobCandidateMatchesService(
+            jobRepo,
+            CreateService(),
+            _organisationRepository);
+
+        var result = await matchesService.GetMatchesAsync(new JobCandidateMatchesRequest(OrganisationId, Caller, jobId));
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(CandidateSearchErrorCodes.ValidationFailed, result.ErrorCode);
+    }
+
     // ---------- Test data helpers ----------
 
     private static CandidateSearchProjection CreateProjection(
@@ -435,5 +522,26 @@ public sealed class ImplementTests
         {
             Messages.Add(formatter(state, exception));
         }
+    }
+
+    private sealed class InMemoryJobPostingRepository : IJobPostingRepository
+    {
+        private readonly Dictionary<Guid, JobPosting> _jobs = new();
+
+        public void Add(JobPosting job) => _jobs[job.Id] = job;
+
+        public Task AddAsync(JobPosting jobPosting, CancellationToken cancellationToken = default)
+        {
+            _jobs[jobPosting.Id] = jobPosting;
+            return Task.CompletedTask;
+        }
+
+        public Task<JobPosting?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+        {
+            _jobs.TryGetValue(id, out var job);
+            return Task.FromResult(job);
+        }
+
+        public Task SaveChangesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 }
