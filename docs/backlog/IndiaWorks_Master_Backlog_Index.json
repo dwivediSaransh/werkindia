@@ -1,6 +1,6 @@
 {
   "schema": "indiaworks.hermes.backlog-index.v1",
-  "generatedAt": "2026-10-15T12:48:42.661034+00:00",
+  "generatedAt": "2026-10-15T13:01:16.759368+00:00",
   "activeSprint": "Sprint 11",
   "sourceFiles": {
     "masterBacklog": "docs/backlog/IndiaWorks_Master_Backlog.csv",
@@ -15,9 +15,9 @@
     "agentPackages": 278,
     "status": {
       "BLOCKED": 0,
-      "DONE": 216,
+      "DONE": 217,
       "IN PROGRESS": 0,
-      "TODO": 62
+      "TODO": 61
     },
     "priority": {
       "P0": 264,
@@ -40,9 +40,9 @@
     }
   },
   "nextReadyStoryIds": [
-    "IW8-217",
     "IW8-218",
-    "IW8-220"
+    "IW8-220",
+    "IW8-222"
   ],
   "sprints": [
     {
@@ -460,14 +460,14 @@
       "totalStories": 17,
       "statusCounts": {
         "BLOCKED": 0,
-        "DONE": 7,
+        "DONE": 8,
         "IN PROGRESS": 0,
-        "TODO": 10
+        "TODO": 9
       },
       "dependencyReadyByPriority": [
-        "IW8-217",
         "IW8-218",
-        "IW8-220"
+        "IW8-220",
+        "IW8-222"
       ],
       "blockingDependencies": {
         "IW8-219": [
@@ -475,9 +475,6 @@
         ],
         "IW8-221": [
           "IW8-220"
-        ],
-        "IW8-222": [
-          "IW8-217"
         ],
         "IW8-223": [
           "IW8-222"
@@ -700,14 +697,12 @@
         "TODO": 17
       },
       "dependencyReadyByPriority": [
+        "IW8-262",
         "IW8-263",
         "IW8-266",
         "IW8-271"
       ],
       "blockingDependencies": {
-        "IW8-262": [
-          "IW8-217"
-        ],
         "IW8-264": [
           "IW8-226"
         ],
