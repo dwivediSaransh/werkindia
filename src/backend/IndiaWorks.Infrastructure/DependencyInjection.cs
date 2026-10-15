@@ -22,7 +22,9 @@ using IndiaWorks.Application.Features.E07.Implement;
 using IndiaWorks.Application.Features.E13.Add;
 using IndiaWorks.Infrastructure.Payments.E04;
 using IndiaWorks.Infrastructure.Persistence.Repositories.E07;
+using IndiaWorks.Infrastructure.Persistence.Repositories.E11;
 using IndiaWorks.Infrastructure.Persistence.Repositories.E13;
+using IndiaWorks.Application.Features.E11.Implement;
 
 namespace IndiaWorks.Infrastructure;
 
@@ -79,8 +81,25 @@ public static class DependencyInjection
         services.AddScoped<IJobSearchProjectionRepository, EfJobSearchProjectionRepository>();
         services.AddScoped<IndiaWorks.Application.Features.E09.Implement.ISavedJobRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E09.EfSavedJobRepository>();
         services.AddScoped<IndiaWorks.Application.Features.E09.Implement.IJobLinkRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E09.EfJobLinkRepository>();
+        services.AddScoped<IndiaWorks.Application.Features.E09.Implement.IJobAlertRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E09.EfJobAlertRepository>();
         services.AddScoped<IndiaWorks.Application.Features.E08.Implement.IJobContactPolicyRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E08.EfJobContactPolicyRepository>();
         services.AddScoped<IndiaWorks.Application.Features.E08.Implement.ICandidateApplicationRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E08.EfCandidateApplicationRepository>();
+        services.AddScoped<IndiaWorks.Application.Features.E07.Implement.ICandidateProfileRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E07.EfCandidateProfileRepository>();
+        services.AddScoped<IndiaWorks.Application.Features.E07.Implement.ICandidateCredentialRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E07.EfCandidateCredentialRepository>();
+        services.AddScoped<IndiaWorks.Application.Features.E07.Implement.ICandidateEducationRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E07.EfCandidateEducationRepository>();
+        services.AddScoped<IndiaWorks.Application.Features.E07.Implement.ICandidateSkillRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E07.EfCandidateSkillRepository>();
+        services.AddScoped<IndiaWorks.Application.Features.E07.Implement.ICandidateLanguageRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E07.EfCandidateLanguageRepository>();
+        services.AddScoped<IndiaWorks.Application.Features.E07.Implement.ICandidateLocationPreferenceRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E07.EfCandidateLocationPreferenceRepository>();
+        services.AddScoped<IndiaWorks.Application.Features.E10.Implement.IJobApplicantsQueryRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E10.EfJobApplicantsQueryRepository>();
+        services.AddScoped<IndiaWorks.Application.Features.E10.Implement.IRecruitingRelationshipStageRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E10.EfRecruitingRelationshipStageRepository>();
+        services.AddScoped<IndiaWorks.Application.Features.E10.Implement.IRecruiterOwnerAssignmentRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E10.EfRecruiterOwnerAssignmentRepository>();
+        services.AddScoped<IndiaWorks.Application.Features.E10.Implement.IEmployerCandidateNotesRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E10.EfEmployerCandidateNotesRepository>();
+        services.AddScoped<IndiaWorks.Application.Features.E10.Implement.IEmployerCandidateTagsRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E10.EfEmployerCandidateTagsRepository>();
+        services.AddScoped<IndiaWorks.Application.Features.E10.Implement.IInterviewSchedulingRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E10.EfInterviewSchedulingRepository>();
+        services.AddScoped<IndiaWorks.Application.Features.E10.Implement.IJobOfferLifecycleRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E10.EfJobOfferLifecycleRepository>();
+        services.AddScoped<IndiaWorks.Application.Features.E10.Synchronize.IApplicationCrmSynchronizationRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E10.EfApplicationCrmSynchronizationRepository>();
+        services.AddScoped<IndiaWorks.Application.Features.E07.Implement.ICandidateOccupationRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E07.EfCandidateOccupationRepository>();
+        services.AddScoped<ICandidateSearchProjectionQueryRepository, EfCandidateSearchProjectionQueryRepository>();
 
         return services;
     }
