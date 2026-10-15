@@ -8,6 +8,7 @@ using IndiaWorks.Domain.E06;
 using IndiaWorks.Domain.E11;
 using IndiaWorks.Application.Features.E02.Implement;
 using IndiaWorks.Application.Features.E11.Implement;
+using Microsoft.Extensions.Logging;
 
 namespace IndiaWorks.Application.Features.E11.Implement;
 
@@ -16,7 +17,8 @@ namespace IndiaWorks.Application.Features.E11.Implement;
 /// </summary>
 public sealed class CandidateSearchService(
     ICandidateSearchProjectionQueryRepository projectionRepository,
-    IOrganisationRepository organisationRepository)
+    IOrganisationRepository organisationRepository,
+    Microsoft.Extensions.Logging.ILogger<CandidateSearchService>? logger = null)
 {
     /// <summary>
     /// Searches for candidates based on the provided request.
@@ -28,6 +30,7 @@ public sealed class CandidateSearchService(
         CandidateSearchRequest request,
         CancellationToken cancellationToken = default)
     {
+        logger?.LogInformation("SearchAsync started for organisation {OrganisationId}", request.OrganisationId);
         // 1. Validate request shape
         if (request.OrganisationId == Guid.Empty)
         {
@@ -46,7 +49,7 @@ public sealed class CandidateSearchService(
         if (request.First <= 0)
         {
             return CandidateSearchResult.Failure(
-                CandidateSearchErrorCodes.ValidationFailed,
+                CandidateSearchErrorCodes.InvalidFilter,
                 "First must be greater than zero.");
         }
 
@@ -92,10 +95,12 @@ public sealed class CandidateSearchService(
         // 5. Map the engine result to application result
         if (searchResult.IsSuccess && searchResult.Value is { } value)
         {
+            logger?.LogInformation("SearchAsync completed successfully with {Count} candidates.", value.Items.Count);
             return CandidateSearchResult.Success(value);
         }
         else
         {
+            logger?.LogWarning("SearchAsync failed with error {ErrorCode}", searchResult.ErrorCode);
             return CandidateSearchResult.Failure(
                 searchResult.ErrorCode ?? CandidateSearchErrorCodes.ValidationFailed,
                 searchResult.ErrorMessage ?? "Search failed.");

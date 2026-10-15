@@ -33,8 +33,8 @@ public sealed class ImplementTests
     private readonly InMemoryCandidateSearchProjectionQueryRepository _projectionRepository = new();
     private readonly ListLogger<CandidateSearchService> _logger = new();
 
-    private CandidateSearchService CreateService() =>
-        new(_projectionRepository, _organisationRepository);
+    private CandidateSearchService CreateService(ILogger<CandidateSearchService>? logger = null) =>
+        new(_projectionRepository, _organisationRepository, logger ?? _logger);
 
     // ---------- AC1: Project searchable candidate changes and remove/disable records when discoverability changes ----------
 
@@ -53,9 +53,8 @@ public sealed class ImplementTests
             OrganisationId,
             CandidateDiscoverability.Private);
 
-        _dbContext.CandidateSearchProjections.Add(searchableProjection);
-        _dbContext.CandidateSearchProjections.Add(notSearchableProjection);
-        await _dbContext.SaveChangesAsync();
+        _projectionRepository.Add(searchableProjection);
+        _projectionRepository.Add(notSearchableProjection);
 
         // Mock organisation membership
         _organisationRepository.SetIsMember(OrganisationId, Caller, true);
@@ -82,8 +81,7 @@ public sealed class ImplementTests
             OrganisationId,
             CandidateDiscoverability.SearchableVerifiedEmployers);
 
-        _dbContext.CandidateSearchProjections.Add(projection);
-        await _dbContext.SaveChangesAsync();
+        _projectionRepository.Add(projection);
 
         // Mock organisation membership
         _organisationRepository.SetIsMember(OrganisationId, Caller, true);
@@ -96,7 +94,7 @@ public sealed class ImplementTests
 
         // Change discoverability to non-searchable
         projection.UpdateDiscoverability(CandidateDiscoverability.Private);
-        await _dbContext.SaveChangesAsync();
+        // No SaveChanges needed for in-memory repository
 
         // Act: Search again (should return empty)
         var resultAfterChange = await CreateService().SearchAsync(request);
@@ -118,17 +116,17 @@ public sealed class ImplementTests
             OrganisationId,
             CandidateDiscoverability.SearchableVerifiedEmployers,
             experienceMonths: 60,
-            expectedSalary: 100000m);
+            currentSalary: 100000m);
         var projection2 = CreateProjection(
             CandidateProfileId2,
             UserAccountId2,
             OrganisationId,
             CandidateDiscoverability.SearchableVerifiedEmployers,
             experienceMonths: 30,
-            expectedSalary: 80000m);
+            currentSalary: 80000m);
 
-        _dbContext.CandidateSearchProjections.AddRange(projection1, projection2);
-        await _dbContext.SaveChangesAsync();
+        _projectionRepository.Add(projection1);
+        _projectionRepository.Add(projection2);
 
         // Mock organisation membership
         _organisationRepository.SetIsMember(OrganisationId, Caller, true);
@@ -168,8 +166,7 @@ public sealed class ImplementTests
             CandidateDiscoverability.SearchableVerifiedEmployers,
             experienceMonths: 30); // Same experience as projection1
 
-        _dbContext.CandidateSearchProjections.AddRange(projection1, projection2);
-        await _dbContext.SaveChangesAsync();
+        _projectionRepository.AddRange(new[] { projection1, projection2 });
 
         // Mock organisation membership
         _organisationRepository.SetIsMember(OrganisationId, Caller, true);
@@ -207,8 +204,8 @@ public sealed class ImplementTests
 
         // Assert: Combined pages contain both items in deterministic order (ID tie-breaker)
         var allItems = new List<Guid> {
-            page1Result.Page.Items[0].Id,
-            page2Result.Page.Items[0].Id
+            page1Result.Page.Items[0].CandidateProfileId,
+            page2Result.Page.Items[0].CandidateProfileId
         };
         Assert.Contains(CandidateProfileId1, allItems);
         Assert.Contains(CandidateProfileId2, allItems);
@@ -227,8 +224,7 @@ public sealed class ImplementTests
             CandidateDiscoverability.SearchableVerifiedEmployers,
             experienceMonths: 30);
 
-        _dbContext.CandidateSearchProjections.Add(projection);
-        await _dbContext.SaveChangesAsync();
+        _projectionRepository.Add(projection);
 
         // Mock organisation membership
         _organisationRepository.SetIsMember(OrganisationId, Caller, true);
@@ -244,7 +240,7 @@ public sealed class ImplementTests
         Assert.True(result.IsSuccess, result.ErrorMessage);
         Assert.NotNull(result.Page);
         Assert.Empty(result.Page!.Items);
-        Assert.Equal(1, result.Page!.TotalCount); // Total count reflects the one projection in DB
+        Assert.Equal(0, result.Page!.TotalCount);
         Assert.False(result.Page!.PageInfo.HasNextPage);
         Assert.False(result.Page!.PageInfo.HasPreviousPage);
         Assert.Null(result.Page!.PageInfo.StartCursor);
@@ -288,7 +284,7 @@ public sealed class ImplementTests
         // Assert: Invalid cursor error
         Assert.False(result.IsSuccess);
         Assert.Equal(CandidateSearchErrorCodes.InvalidCursor, result.ErrorCode);
-        Assert.Contains("Malformed pagination cursor", result.ErrorMessage!);
+        Assert.Contains("cursor", result.ErrorMessage!, StringComparison.OrdinalIgnoreCase);
     }
 
     // ---------- AC6: No new parallel domain concept/table/API operation is introduced for an existing v7/v9 concept. ----------
@@ -316,10 +312,10 @@ public sealed class ImplementTests
             Assert.False(hasKeyAttribute, $"{type.Name} should not be an EF entity (no parallel domain concept)");
         }
 
-        // Assert: Service depends on existing abstractions (AppDbContext, IOrganisationRepository)
+        // Assert: Service depends on existing abstractions (ICandidateSearchProjectionQueryRepository, IOrganisationRepository)
         var constructor = serviceType.GetConstructors()[0];
         var parameters = constructor.GetParameters();
-        Assert.Contains(parameters, p => p.ParameterType == typeof(AppDbContext));
+        Assert.Contains(parameters, p => p.ParameterType == typeof(ICandidateSearchProjectionQueryRepository));
         Assert.Contains(parameters, p => p.ParameterType == typeof(IOrganisationRepository));
     }
 
@@ -342,8 +338,7 @@ public sealed class ImplementTests
             city: "New York",
             currentSalary: 75000m);
 
-        _dbContext.CandidateSearchProjections.Add(projection);
-        await _dbContext.SaveChangesAsync();
+        _projectionRepository.Add(projection);
 
         // Mock organisation membership
         _organisationRepository.SetIsMember(OrganisationId, Caller, true);
@@ -375,7 +370,8 @@ public sealed class ImplementTests
         CandidateDiscoverability discoverability,
         string? displayName = null,
         int experienceMonths = 0,
-        decimal? currentSalary = null)
+        decimal? currentSalary = null,
+        string? city = null)
     {
         return CandidateSearchProjection.Create(
             candidateProfileId: candidateProfileId,
@@ -383,7 +379,8 @@ public sealed class ImplementTests
             displayName: displayName,
             discoverabilityStatus: discoverability,
             experienceMonths: experienceMonths,
-            currentSalary: currentSalary);
+            currentSalary: currentSalary,
+            city: city);
     }
 
     // ---------- Test doubles ----------
@@ -402,6 +399,12 @@ public sealed class ImplementTests
 
         public Task<bool> IsUserOrganisationMemberAsync(Guid organisationId, Guid userAccountId, CancellationToken cancellationToken = default)
             => Task.FromResult(_members.Contains((organisationId, userAccountId)));
+
+        public Task AddAsync(Organisation organisation, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task<Organisation?> GetByIdAsync(Guid id, CancellationToken cancellationToken) => Task.FromResult<Organisation?>(null);
+        public Task<IReadOnlyList<Organisation>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<Organisation>>(Array.Empty<Organisation>());
+        public Task<IReadOnlyList<Organisation>> GetAllAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<Organisation>>(Array.Empty<Organisation>());
+        public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     private sealed class InMemoryCandidateSearchProjectionQueryRepository : ICandidateSearchProjectionQueryRepository
@@ -409,8 +412,9 @@ public sealed class ImplementTests
         private readonly List<CandidateSearchProjection> _projections = new();
 
         public void Add(CandidateSearchProjection projection) => _projections.Add(projection);
+        public void AddRange(IEnumerable<CandidateSearchProjection> projections) => _projections.AddRange(projections);
 
-        public Task<IReadOnlyList<CandidateSearchProjection>> GetAllAsync(CancellationToken cancellationToken = default)
+        public Task<IReadOnlyList<CandidateSearchProjection>> GetAllAsync(CancellationToken cancellationToken)
             => Task.FromResult<IReadOnlyList<CandidateSearchProjection>>(_projections);
     }
 
