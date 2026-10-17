@@ -1,6 +1,6 @@
 {
   "schema": "indiaworks.hermes.backlog-index.v1",
-  "generatedAt": "2026-10-15T13:01:16.759368+00:00",
+  "generatedAt": "2026-10-17T15:06:36.742494+00:00",
   "activeSprint": "Sprint 11",
   "sourceFiles": {
     "masterBacklog": "docs/backlog/IndiaWorks_Master_Backlog.csv",
@@ -15,9 +15,9 @@
     "agentPackages": 278,
     "status": {
       "BLOCKED": 0,
-      "DONE": 217,
+      "DONE": 221,
       "IN PROGRESS": 0,
-      "TODO": 61
+      "TODO": 57
     },
     "priority": {
       "P0": 264,
@@ -40,8 +40,6 @@
     }
   },
   "nextReadyStoryIds": [
-    "IW8-218",
-    "IW8-220",
     "IW8-222"
   ],
   "sprints": [
@@ -460,22 +458,14 @@
       "totalStories": 17,
       "statusCounts": {
         "BLOCKED": 0,
-        "DONE": 8,
+        "DONE": 12,
         "IN PROGRESS": 0,
-        "TODO": 9
+        "TODO": 5
       },
       "dependencyReadyByPriority": [
-        "IW8-218",
-        "IW8-220",
         "IW8-222"
       ],
       "blockingDependencies": {
-        "IW8-219": [
-          "IW8-218"
-        ],
-        "IW8-221": [
-          "IW8-220"
-        ],
         "IW8-223": [
           "IW8-222"
         ],
@@ -483,11 +473,9 @@
           "IW8-222"
         ],
         "IW8-225": [
-          "IW8-221",
           "IW8-224"
         ],
         "IW8-226": [
-          "IW8-219",
           "IW8-225"
         ]
       },
@@ -608,6 +596,7 @@
         "IW8-244",
         "IW8-246",
         "IW8-248",
+        "IW8-254",
         "IW8-257"
       ],
       "blockingDependencies": {
@@ -633,9 +622,6 @@
         "IW8-253": [
           "IW8-247",
           "IW8-248"
-        ],
-        "IW8-254": [
-          "IW8-220"
         ],
         "IW8-255": [
           "IW8-254"
@@ -700,6 +686,7 @@
         "IW8-262",
         "IW8-263",
         "IW8-266",
+        "IW8-267",
         "IW8-271"
       ],
       "blockingDependencies": {
@@ -708,9 +695,6 @@
         ],
         "IW8-265": [
           "IW8-264"
-        ],
-        "IW8-267": [
-          "IW8-220"
         ],
         "IW8-268": [
           "IW8-267"

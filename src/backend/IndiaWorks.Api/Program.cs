@@ -93,6 +93,7 @@ builder.Services
         .AddTypeExtension<IndiaWorks.Api.GraphQL.E10.RecruitingCrmQueries>()
         .AddTypeExtension<IndiaWorks.Api.GraphQL.E10.RecruitingCrmMutations>()
         .AddTypeExtension<IndiaWorks.Api.GraphQL.E11.CandidateSearchQueries>()
+        .AddTypeExtension<IndiaWorks.Api.GraphQL.E11.ImplementMutations>()
         .AddTypeExtension<IndiaWorks.Api.GraphQL.E13.ImplementMutations>()
         .AddType<JobFamilySummaryType>()
         .AddType<RoleSummaryType>()
