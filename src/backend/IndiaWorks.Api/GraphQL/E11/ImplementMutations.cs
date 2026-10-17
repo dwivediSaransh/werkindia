@@ -316,9 +316,9 @@ public sealed class ImplementMutations
         return Guid.Empty;
     }
 
-    [GraphQLDescription(\"A test field to verify the mutation is being picked up.\")]
+    [GraphQLDescription("A test field to verify the mutation is being picked up.")]
     public string TestField()
     {
-        return \"test\";
+        return "test";
     }
 }
