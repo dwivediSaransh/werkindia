@@ -110,6 +110,7 @@ public static class DependencyInjection
 
         services.AddScoped<IndiaWorks.Application.Features.E13.Queue.JobModerationQueueService>();
         services.AddScoped<IndiaWorks.Application.Features.E13.Verification.OrganisationVerificationAdminService>();
+        services.AddScoped<IndiaWorks.Application.Features.E14.Implement.PaywallConversionAnalyticsService>();
 
         services.AddScoped<IndiaWorks.Domain.E11.CandidateContactRevealAccessService>();
         services.AddScoped<IndiaWorks.Application.Features.E12.Implement.IPromotionPurchaseActivationService, IndiaWorks.Application.Features.E12.Implement.PromotionPurchaseActivationService>();
