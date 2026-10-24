@@ -257,7 +257,7 @@ IW8-255,Sprint 13,EP-14,P0,Backend/Application,Backend Agent,docs/sprints/Sprint
 IW8-256,Sprint 13,EP-14,P0,Frontend/Angular,Frontend Agent,docs/sprints/Sprint_13/agent-packages/IW8-256.md,DONE,PASS,7,4,8,
 IW8-257,Sprint 13,EP-14,P0,Backend/Application,Backend Agent,docs/sprints/Sprint_13/agent-packages/IW8-257.md,DONE,PASS,10,6,9,
 IW8-258,Sprint 13,EP-13,P0,Frontend/Angular,Frontend Agent,docs/sprints/Sprint_13/agent-packages/IW8-258.md,DONE,PASS,7,6,9,
-IW8-259,Sprint 13,EP-13,P0,Frontend/Angular,Frontend Agent,docs/sprints/Sprint_13/agent-packages/IW8-259.md,TODO,PASS,7,7,9,
+IW8-259,Sprint 13,EP-13,P0,Frontend/Angular,Frontend Agent,docs/sprints/Sprint_13/agent-packages/IW8-259.md,DONE,PASS,7,7,9,
 IW8-260,Sprint 13,EP-13,P0,Backend/Application,Backend Agent,docs/sprints/Sprint_13/agent-packages/IW8-260.md,DONE,PASS,7,13,9,
 IW8-261,Sprint 13,EP-13,P1,Testing,QA/Automation Agent,docs/sprints/Sprint_13/agent-packages/IW8-261.md,TODO,PASS,8,4,5,
 IW8-262,Sprint 14,EP-15,P0,Backend/GraphQL,Backend Agent,docs/sprints/Sprint_14/agent-packages/IW8-262.md,TODO,PASS,8,4,5,
