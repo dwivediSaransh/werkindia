@@ -1,3 +1,4 @@
+using IndiaWorks.Api.Security;
 using System.Text.Json;
 using HotChocolate.AspNetCore;
 using IndiaWorks.Api.GraphQL.E00;
@@ -53,6 +54,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.AddIndiaWorksApplication();
 builder.Services.AddIndiaWorksInfrastructure(builder.Configuration);
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddProductionSecurity(builder.Configuration, builder.Environment);
 
 builder.Services
     .AddGraphQLServer()
@@ -134,6 +136,8 @@ builder.Services
 
 var app = builder.Build();
 
+app.UseProductionSecurity(app.Environment);
+
 
 app.MapGet("/", () => Results.Redirect("/health"))
     .WithName("IndiaWorks.Root");
@@ -167,3 +171,5 @@ if (builder.Environment.IsDevelopment())
 }
 
 app.Run();
+
+public partial class Program { }
