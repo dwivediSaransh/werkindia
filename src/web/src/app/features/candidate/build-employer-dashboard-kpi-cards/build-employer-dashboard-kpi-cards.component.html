@@ -1,0 +1,141 @@
+<div class="kpi-dashboard-container" role="region" aria-label="Employer KPI Dashboard">
+  <div class="kpi-header">
+    <div class="title-group">
+      <span class="eyebrow">Recruitment Analytics</span>
+      <h1>Employer KPI & Funnel Metrics</h1>
+      <p class="subtitle">
+        Real-time overview of active jobs, applicant volume, unlocks, and conversion rates.
+      </p>
+    </div>
+    <div class="action-group">
+      <button
+        type="button"
+        class="refresh-button"
+        (click)="onRefreshKpis()"
+        [disabled]="vm().refreshing || vm().loading"
+        aria-label="Refresh KPI statistics"
+      >
+        <span *ngIf="vm().refreshing" class="spinner" aria-hidden="true"></span>
+        {{ vm().refreshing ? 'Refreshing...' : 'Refresh Metrics' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Error Alert -->
+  <div *ngIf="vm().error" class="alert-banner alert-error" role="alert">
+    <strong>Error [{{ vm().errorCode || 'ERROR' }}]:</strong> {{ vm().error }}
+  </div>
+
+  <!-- Success Notice -->
+  <div *ngIf="vm().successMessage && !vm().error" class="alert-banner alert-success" role="status">
+    {{ vm().successMessage }}
+  </div>
+
+  <!-- Loading / Skeleton State -->
+  <div
+    *ngIf="vm().loading"
+    class="skeleton-grid"
+    aria-busy="true"
+    aria-label="Loading KPI statistics"
+  >
+    <div class="skeleton-card" *ngFor="let i of [1, 2, 3, 4, 5, 6, 7, 8]">
+      <div class="skeleton-line line-sm"></div>
+      <div class="skeleton-line line-lg"></div>
+    </div>
+  </div>
+
+  <!-- Metrics Grid -->
+  <div *ngIf="!vm().loading && vm().metrics" class="kpi-grid">
+    <article class="kpi-card" data-testid="kpi-active-jobs">
+      <div class="card-header">
+        <span class="kpi-label">Active Jobs</span>
+      </div>
+      <div class="card-body">
+        <strong class="kpi-value">{{ vm().metrics?.activeJobs }}</strong>
+        <span class="kpi-meta">Currently open & published</span>
+      </div>
+    </article>
+
+    <article class="kpi-card" data-testid="kpi-applicants">
+      <div class="card-header">
+        <span class="kpi-label">Applicants</span>
+      </div>
+      <div class="card-body">
+        <strong class="kpi-value">{{ vm().metrics?.applicants }}</strong>
+        <span class="kpi-meta">Total applications received</span>
+      </div>
+    </article>
+
+    <article class="kpi-card" data-testid="kpi-unlocked-candidates">
+      <div class="card-header">
+        <span class="kpi-label">Unlocked Candidates</span>
+      </div>
+      <div class="card-body">
+        <strong class="kpi-value">{{ vm().metrics?.unlockedCandidates }}</strong>
+        <span class="kpi-meta">Profiles unlocked for contact</span>
+      </div>
+    </article>
+
+    <article class="kpi-card" data-testid="kpi-free-remaining">
+      <div class="card-header">
+        <span class="kpi-label">Free Unlocks Remaining</span>
+      </div>
+      <div class="card-body">
+        <strong class="kpi-value highlight">{{ vm().metrics?.freeRemaining }}</strong>
+        <span class="kpi-meta">Monthly promotional allowance</span>
+      </div>
+    </article>
+
+    <article class="kpi-card" data-testid="kpi-contacts">
+      <div class="card-header">
+        <span class="kpi-label">Contacts Initiated</span>
+      </div>
+      <div class="card-body">
+        <strong class="kpi-value">{{ vm().metrics?.contacts }}</strong>
+        <span class="kpi-meta">Candidate phone / message reaches</span>
+      </div>
+    </article>
+
+    <article class="kpi-card" data-testid="kpi-interviews">
+      <div class="card-header">
+        <span class="kpi-label">Interviews Scheduled</span>
+      </div>
+      <div class="card-body">
+        <strong class="kpi-value">{{ vm().metrics?.interviews }}</strong>
+        <span class="kpi-meta">Confirmed candidate interview slots</span>
+      </div>
+    </article>
+
+    <article class="kpi-card" data-testid="kpi-hires">
+      <div class="card-header">
+        <span class="kpi-label">Hires Completed</span>
+      </div>
+      <div class="card-body">
+        <strong class="kpi-value success-val">{{ vm().metrics?.hires }}</strong>
+        <span class="kpi-meta">Successful candidate hires</span>
+      </div>
+    </article>
+
+    <article class="kpi-card promo-card" data-testid="kpi-promotion-performance">
+      <div class="card-header">
+        <span class="kpi-label">Promotion Performance</span>
+      </div>
+      <div class="card-body promo-body">
+        <div class="promo-stat">
+          <small>Views Boosted</small>
+          <strong>{{ vm().metrics?.promotionPerformance?.viewsBoosted }}</strong>
+        </div>
+        <div class="promo-stat">
+          <small>Clicks Boosted</small>
+          <strong>{{ vm().metrics?.promotionPerformance?.clicksBoosted }}</strong>
+        </div>
+        <div class="promo-stat">
+          <small>Conversion Rate</small>
+          <strong class="highlight"
+            >{{ vm().metrics?.promotionPerformance?.conversionRatePct }}%</strong
+          >
+        </div>
+      </div>
+    </article>
+  </div>
+</div>
