@@ -129,6 +129,7 @@ public class AppDbContext : DbContext
     public DbSet<PromotionAttributionEvent> PromotionAttributionEvents => Set<PromotionAttributionEvent>();
         public DbSet<NotificationPreference> NotificationPreferences => Set<NotificationPreference>();
         public DbSet<NotificationDelivery> NotificationDeliveries => Set<NotificationDelivery>();
+    public DbSet<IndiaWorks.Domain.E15.QueryPlanReviewLog> QueryPlanReviewLogs => Set<IndiaWorks.Domain.E15.QueryPlanReviewLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
