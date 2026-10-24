@@ -105,6 +105,7 @@ builder.Services
         .AddTypeExtension<IndiaWorks.Api.GraphQL.E13.ImplementMutations>()
         .AddTypeExtension<IndiaWorks.Api.GraphQL.E13.JobModerationQueueQueries>()
         .AddTypeExtension<IndiaWorks.Api.GraphQL.E15.ExposeQueries>()
+        .AddTypeExtension<IndiaWorks.Api.GraphQL.E15.EnableQueries>()
         .AddDataLoader<IndiaWorks.Api.GraphQL.E15.DataLoaders.OrganisationBatchDataLoader>()
         .AddDataLoader<IndiaWorks.Api.GraphQL.E15.DataLoaders.JobPostingBatchDataLoader>()
         .AddDataLoader<IndiaWorks.Api.GraphQL.E15.DataLoaders.CandidateProfileBatchDataLoader>()
