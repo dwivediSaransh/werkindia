@@ -7,6 +7,12 @@ import { BuildCandidateOccupationAndExperienceEditorComponent } from './build-ca
 import { BuildCandidateEducationSkillsAndLanguagesEditorComponent } from './build-candidate-education-skills-and-languages-editor/build-candidate-education-skills-and-languages-editor.component';
 import { BuildCandidateCredentialsAssetsAndWorkPreferenceEditorComponent } from './build-candidate-credentials-assets-and-work-preference-editor/build-candidate-credentials-assets-and-work-preference-editor.component';
 import { BuildCandidatePrivacyDiscoverabilityControlsComponent } from './build-candidate-privacy-discoverability-controls/build-candidate-privacy-discoverability-controls.component';
+import { AddSaveUnsaveBehaviorToAngularJobListDetailComponent } from './add-save-unsave-behavior-to-angular-job-list-detail/add-save-unsave-behavior-to-angular-job-list-detail.component';
+import { BuildCandidateApplicationConfirmationFlowComponent } from './build-candidate-application-confirmation-flow/build-candidate-application-confirmation-flow.component';
+import { BuildCandidateApplicationsListAndTimelineUiComponent } from './build-candidate-applications-list-and-timeline-ui/build-candidate-applications-list-and-timeline-ui.component';
+import { BuildCandidateSavedSearchAndAlertPreferenceUiComponent } from './build-candidate-saved-search-and-alert-preference-ui/build-candidate-saved-search-and-alert-preference-ui.component';
+import { BuildNotificationCenterAndPreferenceUiComponent } from './build-notification-center-and-preference-ui/build-notification-center-and-preference-ui.component';
+import { MarketplaceReportsAndBlockReviewComponent } from './build-marketplace-reports-and-block-review-ui/marketplace-reports-and-block-review.component';
 import { authGuard, personaGuard } from '../../core/auth/auth.guards';
 
 export const candidateRoutes: Routes = [
@@ -53,10 +59,53 @@ export const candidateRoutes: Routes = [
     canActivate: [authGuard, personaGuard('Candidate')],
   },
   {
+    path: 'saved-jobs',
+    component: AddSaveUnsaveBehaviorToAngularJobListDetailComponent,
+    title: 'IndiaWorks — Saved Jobs',
+    canActivate: [authGuard, personaGuard('Candidate')],
+  },
+  {
+    path: 'apply/:jobId',
+    component: BuildCandidateApplicationConfirmationFlowComponent,
+    title: 'IndiaWorks — Apply for Job',
+    data: { renderMode: 'client' as const, prerender: false },
+    canActivate: [authGuard, personaGuard('Candidate')],
+  },
+  {
+    path: 'applications',
+    component: BuildCandidateApplicationsListAndTimelineUiComponent,
+    title: 'IndiaWorks — My Applications',
+    canActivate: [authGuard, personaGuard('Candidate')],
+  },
+  {
     path: 'job/:id',
     component: JobDetailComponent,
     title: 'IndiaWorks — Job detail',
     data: { renderMode: 'client' as const },
+    canActivate: [authGuard, personaGuard('Candidate')],
+  },
+  {
+    path: 'alerts',
+    component: BuildCandidateSavedSearchAndAlertPreferenceUiComponent,
+    title: 'IndiaWorks — Saved Searches & Job Alerts',
+    canActivate: [authGuard, personaGuard('Candidate')],
+  },
+  {
+    path: 'saved-searches',
+    component: BuildCandidateSavedSearchAndAlertPreferenceUiComponent,
+    title: 'IndiaWorks — Saved Searches & Job Alerts',
+    canActivate: [authGuard, personaGuard('Candidate')],
+  },
+  {
+    path: 'notifications',
+    component: BuildNotificationCenterAndPreferenceUiComponent,
+    title: 'IndiaWorks — Notification Center & Preferences',
+    canActivate: [authGuard, personaGuard('Candidate')],
+  },
+  {
+    path: 'reports-and-blocks',
+    component: MarketplaceReportsAndBlockReviewComponent,
+    title: 'IndiaWorks — Marketplace Reports & Block Review',
     canActivate: [authGuard, personaGuard('Candidate')],
   },
   {
