@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using IndiaWorks.Application.Features.E14.Implement;
 using IndiaWorks.Domain.E04;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -14,12 +15,17 @@ public sealed class ImplementTests
 {
     private readonly InMemoryPaywallConversionAnalyticsRepository _repository = new();
     private readonly PaywallConversionAnalyticsService _service;
+    private readonly InMemoryEmployerFunnelAggregateRepository _funnelRepository = new();
+    private readonly EmployerFunnelAggregateService _funnelService;
 
     public ImplementTests()
     {
         _service = new PaywallConversionAnalyticsService(
             _repository,
             NullLogger<PaywallConversionAnalyticsService>.Instance);
+        _funnelService = new EmployerFunnelAggregateService(
+            _funnelRepository,
+            NullLogger<EmployerFunnelAggregateService>.Instance);
     }
 
     [Fact]
@@ -153,7 +159,118 @@ public sealed class ImplementTests
         Assert.DoesNotContain("phone", json, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("email", json, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("aadhaar", json, StringComparison.OrdinalIgnoreCase);
-    }
+        }
+
+        [Fact]
+        public async Task ExecuteQuery_HappyPath_ReturnsFunnelCounts()
+        {
+            var org = Guid.NewGuid();
+
+            _funnelRepository.Jobs.AddRange(Enumerable.Range(1, 3));
+            _funnelRepository.Applications.AddRange(Enumerable.Range(1, 7));
+            _funnelRepository.Unlocks.AddRange(Enumerable.Range(1, 2));
+            _funnelRepository.Contacts.AddRange(Enumerable.Range(1, 1));
+            _funnelRepository.Interviews.AddRange(Enumerable.Range(1, 1));
+            _funnelRepository.Offers.AddRange(Enumerable.Range(1, 0));
+            _funnelRepository.Hires.AddRange(Enumerable.Range(1, 1));
+
+            var request = new EmployerFunnelAggregateQueryRequest(org, SinceUtc: null);
+            var result = await _funnelService.ExecuteQueryAsync(request, CancellationToken.None);
+
+            Assert.Equal(org, result.OrganisationId);
+            Assert.Equal(3, result.Jobs);
+            Assert.Equal(7, result.Applications);
+            Assert.Equal(2, result.Unlocks);
+            Assert.Equal(1, result.Contacts);
+            Assert.Equal(1, result.Interviews);
+            Assert.Equal(0, result.Offers);
+            Assert.Equal(1, result.Hires);
+        }
+
+        [Fact]
+        public async Task ExecuteQuery_ZeroData_ReturnsAllZeroCounts()
+        {
+            var org = Guid.NewGuid();
+            var request = new EmployerFunnelAggregateQueryRequest(org, SinceUtc: null);
+            var result = await _funnelService.ExecuteQueryAsync(request, CancellationToken.None);
+
+            Assert.Equal(org, result.OrganisationId);
+            Assert.Equal(0, result.Jobs);
+            Assert.Equal(0, result.Applications);
+            Assert.Equal(0, result.Unlocks);
+            Assert.Equal(0, result.Contacts);
+            Assert.Equal(0, result.Interviews);
+            Assert.Equal(0, result.Offers);
+            Assert.Equal(0, result.Hires);
+        }
+
+        [Fact]
+        public async Task ExecuteQuery_EmptyOrganisationId_ThrowsArgumentException()
+        {
+            var request = new EmployerFunnelAggregateQueryRequest(Guid.Empty, SinceUtc: null);
+            var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
+                _funnelService.ExecuteQueryAsync(request, CancellationToken.None));
+            Assert.Equal("request", exception.ParamName);
+        }
+
+        [Fact]
+        public async Task ExecuteQuery_DoesNotLogContactOrIdentityData()
+        {
+            var messages = new List<string>();
+            var logger = new SpyLogger<EmployerFunnelAggregateService>(messages);
+            var service = new EmployerFunnelAggregateService(_funnelRepository, logger);
+
+            var org = Guid.NewGuid();
+            _funnelRepository.Jobs.AddRange(Enumerable.Range(1, 1));
+
+            var request = new EmployerFunnelAggregateQueryRequest(org, SinceUtc: null);
+            await service.ExecuteQueryAsync(request, CancellationToken.None);
+
+            var log = string.Join(Environment.NewLine, messages);
+            Assert.DoesNotContain(org.ToString(), log);
+            Assert.DoesNotContain("9876543210", log);
+            Assert.DoesNotContain("@", log);
+            Assert.Contains("funnel aggregate", log, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private sealed class SpyLogger<T> : ILogger<T>
+        {
+            private readonly List<string> _messages;
+            public SpyLogger(List<string> messages)
+            {
+                _messages = messages;
+            }
+
+            public List<string> Messages => _messages;
+            public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+            public bool IsEnabled(LogLevel logLevel) => true;
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) => _messages.Add(formatter(state, exception));
+        }
+
+        private sealed class InMemoryEmployerFunnelAggregateRepository : IEmployerFunnelAggregateRepository
+        {
+            public List<int> Jobs { get; } = new();
+            public List<int> Applications { get; } = new();
+            public List<int> Unlocks { get; } = new();
+            public List<int> Contacts { get; } = new();
+            public List<int> Interviews { get; } = new();
+            public List<int> Offers { get; } = new();
+            public List<int> Hires { get; } = new();
+
+            public Task<EmployerFunnelAggregateQueryResult> GetFunnelAggregatesAsync(
+                Guid organisationId, DateTime? sinceUtc, CancellationToken ct = default)
+            {
+                return Task.FromResult(new EmployerFunnelAggregateQueryResult(
+                    organisationId,
+                    Jobs.Count,
+                    Applications.Count,
+                    Unlocks.Count,
+                    Contacts.Count,
+                    Interviews.Count,
+                    Offers.Count,
+                    Hires.Count));
+            }
+        }
 
     private sealed class InMemoryPaywallConversionAnalyticsRepository : IPaywallConversionAnalyticsRepository
     {
