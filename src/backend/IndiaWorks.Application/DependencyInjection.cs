@@ -110,6 +110,9 @@ public static class DependencyInjection
 
         services.AddScoped<IndiaWorks.Application.Features.E13.Queue.JobModerationQueueService>();
         services.AddScoped<IndiaWorks.Application.Features.E13.Verification.OrganisationVerificationAdminService>();
+        services.AddSingleton<IndiaWorks.Application.Features.E13.Add.IAbuseRateLimitStore, IndiaWorks.Application.Features.E13.Add.InMemoryAbuseRateLimitStore>();
+        services.AddScoped<IndiaWorks.Application.Features.E13.Add.IAbuseRateLimitPolicy, IndiaWorks.Application.Features.E13.Add.AbuseRateLimitPolicy>();
+        services.AddScoped<IndiaWorks.Application.Features.E13.Add.AbuseRateLimitPolicy>();
         services.AddScoped<IndiaWorks.Application.Features.E14.Implement.PaywallConversionAnalyticsService>();
 
         services.AddScoped<IndiaWorks.Domain.E11.CandidateContactRevealAccessService>();
