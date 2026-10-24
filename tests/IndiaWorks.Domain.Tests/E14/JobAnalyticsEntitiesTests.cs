@@ -145,4 +145,70 @@ public sealed class JobAnalyticsEntitiesTests
         Assert.Throws<ArgumentException>(() =>
             JobSearchEvent.CreateFromFilter("   "));
     }
+
+    [Fact]
+    public void CandidateAccessEvent_Create_Success()
+    {
+        var orgId = Guid.NewGuid();
+        var employerUserId = Guid.NewGuid();
+        var candidateId = Guid.NewGuid();
+        var jobId = Guid.NewGuid();
+
+        var evt = CandidateAccessEvent.Create(
+            orgId, employerUserId, candidateId, CandidateAccessAction.ProfileView, jobId, "corr-123");
+
+        Assert.NotEqual(Guid.Empty, evt.Id);
+        Assert.Equal(orgId, evt.OrganisationId);
+        Assert.Equal(employerUserId, evt.EmployerUserAccountId);
+        Assert.Equal(candidateId, evt.CandidateProfileId);
+        Assert.Equal(jobId, evt.JobPostingId);
+        Assert.Equal(CandidateAccessAction.ProfileView, evt.Action);
+        Assert.Equal("corr-123", evt.CorrelationId);
+        Assert.True(evt.OccurredAt <= DateTime.UtcNow);
+    }
+
+    [Fact]
+    public void CandidateAccessEvent_EmptyIds_ThrowsArgumentException()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            CandidateAccessEvent.Create(Guid.Empty, Guid.NewGuid(), Guid.NewGuid(), CandidateAccessAction.Unlock));
+        Assert.Throws<ArgumentException>(() =>
+            CandidateAccessEvent.Create(Guid.NewGuid(), Guid.Empty, Guid.NewGuid(), CandidateAccessAction.Unlock));
+        Assert.Throws<ArgumentException>(() =>
+            CandidateAccessEvent.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.Empty, CandidateAccessAction.Unlock));
+    }
+
+    [Fact]
+    public void ApplicationFunnelEvent_Create_Success()
+    {
+        var jobId = Guid.NewGuid();
+        var orgId = Guid.NewGuid();
+        var candidateId = Guid.NewGuid();
+        var appId = Guid.NewGuid();
+        var actorUserId = Guid.NewGuid();
+
+        var evt = ApplicationFunnelEvent.Create(
+            jobId, orgId, candidateId, ApplicationFunnelStage.Applied, appId, actorUserId, "JobSearch");
+
+        Assert.NotEqual(Guid.Empty, evt.Id);
+        Assert.Equal(jobId, evt.JobPostingId);
+        Assert.Equal(orgId, evt.OrganisationId);
+        Assert.Equal(candidateId, evt.CandidateProfileId);
+        Assert.Equal(appId, evt.CandidateApplicationId);
+        Assert.Equal(ApplicationFunnelStage.Applied, evt.Stage);
+        Assert.Equal(actorUserId, evt.ActorUserAccountId);
+        Assert.Equal("JobSearch", evt.Source);
+        Assert.True(evt.OccurredAt <= DateTime.UtcNow);
+    }
+
+    [Fact]
+    public void ApplicationFunnelEvent_EmptyIds_ThrowsArgumentException()
+    {
+        Assert.Throws<ArgumentException>(() =>
+            ApplicationFunnelEvent.Create(Guid.Empty, Guid.NewGuid(), Guid.NewGuid(), ApplicationFunnelStage.Viewed));
+        Assert.Throws<ArgumentException>(() =>
+            ApplicationFunnelEvent.Create(Guid.NewGuid(), Guid.Empty, Guid.NewGuid(), ApplicationFunnelStage.Viewed));
+        Assert.Throws<ArgumentException>(() =>
+            ApplicationFunnelEvent.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.Empty, ApplicationFunnelStage.Viewed));
+    }
 }

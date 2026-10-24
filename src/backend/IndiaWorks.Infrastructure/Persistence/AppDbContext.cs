@@ -9,6 +9,9 @@ using IndiaWorks.Domain.E06;
 using IndiaWorks.Domain.E07;
 using IndiaWorks.Domain.E08;
 using IndiaWorks.Domain.E09;
+using IndiaWorks.Domain.E10;
+using IndiaWorks.Domain.E11;
+using IndiaWorks.Domain.E12;
 using IndiaWorks.Domain.E13;
 using IndiaWorks.Domain.E14;
 
@@ -70,6 +73,7 @@ public class AppDbContext : DbContext
     public DbSet<JobInterviewWindow> JobInterviewWindows => Set<JobInterviewWindow>();
     public DbSet<JobScreeningQuestion> JobScreeningQuestions => Set<JobScreeningQuestion>();
     public DbSet<JobModerationReview> JobModerationReviews => Set<JobModerationReview>();
+    public DbSet<MarketplaceReport> MarketplaceReports => Set<MarketplaceReport>();
     public DbSet<JobPublicationEvent> JobPublicationEvents => Set<JobPublicationEvent>();
     public DbSet<CandidateProfile> CandidateProfiles => Set<CandidateProfile>();
     public DbSet<CandidateOccupation> CandidateOccupations => Set<CandidateOccupation>();
@@ -90,6 +94,8 @@ public class AppDbContext : DbContext
     public DbSet<JobSearchGeographyBridge> JobSearchGeographyBridges => Set<JobSearchGeographyBridge>();
     public DbSet<JobImpression> JobImpressions => Set<JobImpression>();
     public DbSet<JobSearchEvent> JobSearchEvents => Set<JobSearchEvent>();
+    public DbSet<CandidateAccessEvent> CandidateAccessEvents => Set<CandidateAccessEvent>();
+    public DbSet<ApplicationFunnelEvent> ApplicationFunnelEvents => Set<ApplicationFunnelEvent>();
     public DbSet<SavedJob> SavedJobs => Set<SavedJob>();
     public DbSet<JobPublicLink> JobPublicLinks => Set<JobPublicLink>();
     public DbSet<JobShareLink> JobShareLinks => Set<JobShareLink>();
@@ -98,6 +104,31 @@ public class AppDbContext : DbContext
     public DbSet<ApplicationRequirementAnswer> ApplicationRequirementAnswers => Set<ApplicationRequirementAnswer>();
     public DbSet<ApplicationEvent> ApplicationEvents => Set<ApplicationEvent>();
     public DbSet<CandidateContactEvent> CandidateContactEvents => Set<CandidateContactEvent>();
+    public DbSet<SavedJobSearch> SavedJobSearches => Set<SavedJobSearch>();
+    public DbSet<JobAlertSubscription> JobAlertSubscriptions => Set<JobAlertSubscription>();
+    public DbSet<JobAlertRun> JobAlertRuns => Set<JobAlertRun>();
+    public DbSet<JobAlertDelivery> JobAlertDeliveries => Set<JobAlertDelivery>();
+    public DbSet<EmployerCandidateRelationship> EmployerCandidateRelationships => Set<EmployerCandidateRelationship>();
+    public DbSet<EmployerCandidateRelationshipJob> EmployerCandidateRelationshipJobs => Set<EmployerCandidateRelationshipJob>();
+    public DbSet<EmployerCandidateNote> EmployerCandidateNotes => Set<EmployerCandidateNote>();
+    public DbSet<EmployerCandidateTag> EmployerCandidateTags => Set<EmployerCandidateTag>();
+    public DbSet<EmployerCandidateTagAssignment> EmployerCandidateTagAssignments => Set<EmployerCandidateTagAssignment>();
+    public DbSet<Interview> Interviews => Set<Interview>();
+    public DbSet<JobOffer> JobOffers => Set<JobOffer>();
+    public DbSet<CandidateSearchProjection> CandidateSearchProjections => Set<CandidateSearchProjection>();
+    public DbSet<CandidateSearchSkillBridge> CandidateSearchSkillBridges => Set<CandidateSearchSkillBridge>();
+    public DbSet<CandidateSearchLanguageBridge> CandidateSearchLanguageBridges => Set<CandidateSearchLanguageBridge>();
+    public DbSet<CandidateSearchCredentialBridge> CandidateSearchCredentialBridges => Set<CandidateSearchCredentialBridge>();
+    public DbSet<CandidateSearchGeographyBridge> CandidateSearchGeographyBridges => Set<CandidateSearchGeographyBridge>();
+    public DbSet<CandidateSearchRoleBridge> CandidateSearchRoleBridges => Set<CandidateSearchRoleBridge>();
+    public DbSet<CandidateSearchWorkPreferenceBridge> CandidateSearchWorkPreferenceBridges => Set<CandidateSearchWorkPreferenceBridge>();
+    public DbSet<CandidateContactReveal> CandidateContactReveals => Set<CandidateContactReveal>();
+    public DbSet<CandidateOrganisationBlock> CandidateOrganisationBlocks => Set<CandidateOrganisationBlock>();
+    public DbSet<PromotionProduct> PromotionProducts => Set<PromotionProduct>();
+    public DbSet<JobPromotion> JobPromotions => Set<JobPromotion>();
+    public DbSet<PromotionAttributionEvent> PromotionAttributionEvents => Set<PromotionAttributionEvent>();
+        public DbSet<NotificationPreference> NotificationPreferences => Set<NotificationPreference>();
+        public DbSet<NotificationDelivery> NotificationDeliveries => Set<NotificationDelivery>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
