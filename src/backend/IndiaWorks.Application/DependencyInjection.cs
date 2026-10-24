@@ -10,6 +10,7 @@ using IndiaWorks.Application.Features.E05.Implement;
 using IndiaWorks.Application.Features.E06.Implement;
 using IndiaWorks.Application.Features.E07.Implement;
 using IndiaWorks.Application.Features.E13.Add;
+using IndiaWorks.Application.Features.E14.Implement;
 
 
 namespace IndiaWorks.Application;
@@ -35,6 +36,7 @@ public static class DependencyInjection
         services.AddScoped<OrganisationMemberInviteService>();
         services.AddScoped<OrganisationCommercialIdentityService>();
         services.AddScoped<EntitlementEvaluator>();
+        services.AddScoped<CandidateUnlockDecisionService>();
         services.AddScoped<ProvisionCandidateUnlockHandler>();
         services.AddScoped<ReceivePaymentWebhookHandler>();
         services.AddScoped<CreateCheckoutSessionHandler>();
@@ -63,11 +65,13 @@ public static class DependencyInjection
         services.AddSingleton<IndiaWorks.Application.Features.E09.Create.DevNotificationProvider>();
         services.AddSingleton<IndiaWorks.Application.Features.E09.Create.INotificationProvider>(sp => sp.GetRequiredService<IndiaWorks.Application.Features.E09.Create.DevNotificationProvider>());
         services.AddScoped<IndiaWorks.Application.Features.E09.Create.INotificationDispatcher, IndiaWorks.Application.Features.E09.Create.NotificationDispatcher>();
+        services.AddScoped<IndiaWorks.Application.Features.E09.Implement.UnifiedNotificationDeliveryService>();
         services.AddScoped<IndiaWorks.Application.Features.E08.Implement.IJobContactPolicyService, IndiaWorks.Application.Features.E08.Implement.JobContactPolicyService>();
         services.AddScoped<IndiaWorks.Application.Features.E08.Implement.JobContactPolicyService>();
         services.AddScoped<IndiaWorks.Application.Features.E08.Implement.ICandidateContactEventService, IndiaWorks.Application.Features.E08.Implement.CandidateContactEventService>();
         services.AddScoped<IndiaWorks.Application.Features.E08.Implement.CandidateContactEventService>();
         services.AddScoped<IndiaWorks.Application.Features.E07.Implement.CandidateJobEligibilityService>();
+        services.AddScoped<IndiaWorks.Application.Features.E07.Implement.JobRelevanceScoringService>();
         services.AddScoped<IndiaWorks.Application.Features.E08.Implement.IJobApplicationReadinessService, IndiaWorks.Application.Features.E08.Implement.JobApplicationReadinessService>();
         services.AddScoped<IndiaWorks.Application.Features.E08.Implement.JobApplicationReadinessService>();
         services.AddScoped<IndiaWorks.Application.Features.E08.Implement.IApplyToJobService, IndiaWorks.Application.Features.E08.Implement.ApplyToJobService>();
@@ -98,6 +102,21 @@ public static class DependencyInjection
         services.AddScoped<IndiaWorks.Application.Features.E11.Add.CandidateSearchEntitlementService>();
         services.AddScoped<IndiaWorks.Application.Features.E11.Implement.JobCandidateMatchesService>();
 
+        services.AddScoped<IndiaWorks.Application.Features.E13.Implement.OrganisationCandidateBlockEnforcementService>();
+
+        services.AddScoped<IndiaWorks.Application.Features.E13.Create.AdminAuthorizationPolicyAndAuditWrapper>();
+        services.AddScoped<IndiaWorks.Application.Features.E13.Create.IAdminAuthorizationPolicy, IndiaWorks.Application.Features.E13.Create.AdminAuthorizationPolicy>();
+        services.AddSingleton<IndiaWorks.Application.Features.E13.Create.IAdminAuditStore, IndiaWorks.Application.Features.E13.Create.InMemoryAdminAuditStore>();
+
+        services.AddScoped<IndiaWorks.Application.Features.E13.Queue.JobModerationQueueService>();
+        services.AddScoped<IndiaWorks.Application.Features.E13.Verification.OrganisationVerificationAdminService>();
+
+        services.AddScoped<IndiaWorks.Domain.E11.CandidateContactRevealAccessService>();
+        services.AddScoped<IndiaWorks.Application.Features.E12.Implement.IPromotionPurchaseActivationService, IndiaWorks.Application.Features.E12.Implement.PromotionPurchaseActivationService>();
+        services.AddScoped<IndiaWorks.Application.Features.E12.Implement.PromotionPurchaseActivationService>();
+        services.AddScoped<IndiaWorks.Application.Features.E12.Apply.IApplyJobWithPromotionBoostService, IndiaWorks.Application.Features.E12.Apply.ApplyJobWithPromotionBoostService>();
+        services.AddScoped<IndiaWorks.Application.Features.E12.Apply.ApplyJobWithPromotionBoostService>();
+        services.AddSingleton<IOperationalMetrics, OperationalMetricsService>();
         return services;
     }
 
