@@ -1,32 +1,32 @@
-<mat-card class="job-card">
+<mat-card class="job-card" tabindex="0" role="article" [attr.aria-label]="job.title + ' at ' + job.organisationName">
   <mat-card-header>
-    <div mat-card-avatar class="job-header-image"></div>
+    <div mat-card-avatar class="job-header-image" aria-hidden="true"></div>
     <mat-card-title>{{ job.title }}</mat-card-title>
     <mat-card-subtitle>{{ job.organisationName }}</mat-card-subtitle>
   </mat-card-header>
   <mat-card-content>
     <div class="job-details">
-      <div class="job-location">
-        <mat-icon>location_on</mat-icon>
+      <div class="job-location" [attr.aria-label]="'Location: ' + job.location">
+        <mat-icon aria-hidden="true">location_on</mat-icon>
         <span>{{ job.location }}</span>
         <span *ngIf="job.distance">{{ job.distance }} km away</span>
       </div>
-      <div class="job-pay">
-        <mat-icon>attach_money</mat-icon>
+      <div class="job-pay" [attr.aria-label]="'Compensation: ' + job.pay">
+        <mat-icon aria-hidden="true">attach_money</mat-icon>
         <span>{{ job.pay }}</span>
       </div>
-      <div class="job-work-type">
-        <mat-icon>work</mat-icon>
+      <div class="job-work-type" [attr.aria-label]="'Work mode: ' + job.workType">
+        <mat-icon aria-hidden="true">work</mat-icon>
         <span>{{ job.workType }}</span>
       </div>
-      <div class="job-posted-freshness">
-        <mat-icon>access_time</mat-icon>
+      <div class="job-posted-freshness" [attr.aria-label]="'Posted: ' + job.postedFreshness">
+        <mat-icon aria-hidden="true">access_time</mat-icon>
         <span>{{ job.postedFreshness }}</span>
       </div>
     </div>
-    <div class="job-badges">
-      <mat-badge *ngIf="job.verified" color="primary" text="V"> </mat-badge>
-      <mat-badge *ngIf="job.keyMatch" color="accent" text="Match"> </mat-badge>
+    <div class="job-badges" aria-label="Job highlights">
+      <mat-badge *ngIf="job.verified" color="primary" text="V" aria-label="Verified employer"> </mat-badge>
+      <mat-badge *ngIf="job.keyMatch" color="accent" text="Match" aria-label="Skill match"> </mat-badge>
     </div>
   </mat-card-content>
 </mat-card>
