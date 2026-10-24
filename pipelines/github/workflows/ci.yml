@@ -48,6 +48,20 @@ jobs:
             --project src/backend/IndiaWorks.Infrastructure `
             --startup-project src/backend/IndiaWorks.Api
 
+      - name: Generate idempotent migration bundle script
+        run: |
+          dotnet ef migrations script --idempotent `
+            --project src/backend/IndiaWorks.Infrastructure `
+            --startup-project src/backend/IndiaWorks.Api `
+            --output migrations-bundle.sql
+
+      - name: Generate rollback script for latest release baseline
+        run: |
+          dotnet ef migrations script 20261024205729_AddQueryPlanReviewAndProductionIndexes 20261024115843_AddCandidateAccessAndFunnelAnalytics `
+            --project src/backend/IndiaWorks.Infrastructure `
+            --startup-project src/backend/IndiaWorks.Api `
+            --output rollback-latest.sql
+
       - name: Validate migrations apply (empty DB)
         env:
           ConnectionStrings__IndiaWorksDb: "Server=localhost,1433;Database=IndiaWorks_CiValidation;User Id=sa;Password=ChangeMe!LocalDev99;TrustServerCertificate=True;"
@@ -55,6 +69,12 @@ jobs:
           dotnet ef database update `
             --project src/backend/IndiaWorks.Infrastructure `
             --startup-project src/backend/IndiaWorks.Api
+
+      - name: Verify migration schema smoke check
+        run: |
+          dotnet test tests/IndiaWorks.IntegrationTests/IndiaWorks.IntegrationTests.csproj `
+            --filter "FullyQualifiedName~MigrationSmokeAndRollbackTests" `
+            --no-build
 
       - name: Archive GraphQL schema
         run: |
