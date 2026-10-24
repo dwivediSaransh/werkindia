@@ -118,9 +118,12 @@ public static class DependencyInjection
         services.AddScoped<IndiaWorks.Domain.E11.CandidateContactRevealAccessService>();
         services.AddScoped<IndiaWorks.Application.Features.E12.Implement.IPromotionPurchaseActivationService, IndiaWorks.Application.Features.E12.Implement.PromotionPurchaseActivationService>();
         services.AddScoped<IndiaWorks.Application.Features.E12.Implement.PromotionPurchaseActivationService>();
+        services.AddScoped<IndiaWorks.Application.Features.E14.Implement.EmployerFunnelAggregateService>();
         services.AddScoped<IndiaWorks.Application.Features.E12.Apply.IApplyJobWithPromotionBoostService, IndiaWorks.Application.Features.E12.Apply.ApplyJobWithPromotionBoostService>();
         services.AddScoped<IndiaWorks.Application.Features.E12.Apply.ApplyJobWithPromotionBoostService>();
         services.AddSingleton<IOperationalMetrics, OperationalMetricsService>();
+        services.AddSingleton<IndiaWorks.Application.Features.E15.Implement.ISecretProvider, IndiaWorks.Application.Features.E15.Implement.EnvironmentSecretProvider>();
+        services.AddSingleton<IndiaWorks.Application.Features.E15.Implement.IPiiProtector, IndiaWorks.Application.Features.E15.Implement.PiiProtector>();
         return services;
     }
 
