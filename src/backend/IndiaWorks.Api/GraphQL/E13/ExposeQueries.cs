@@ -26,8 +26,10 @@ public sealed class JobModerationQueueQueries
     public async Task<IndiaWorks.Api.GraphQL.E13.Types.JobModerationQueueConnection> JobModerationQueue(
         int first = 20,
         string? after = null,
-        [Service] JobModerationQueueService service = default!)
+        [Service] JobModerationQueueService service = default!,
+        [Service] IHttpContextAccessor accessor = default!)
     {
+        IndiaWorks.Api.Security.AuthenticatedCaller.RequireAdmin(accessor);
         var applicationConnection = await service.GetPendingReviewsAsync(first, after);
 
         var graphQLEdges = applicationConnection.Edges
@@ -61,7 +63,7 @@ public sealed class JobModerationQueueQueries
         [Service] IHttpContextAccessor httpContextAccessor,
         CancellationToken cancellationToken)
     {
-        var callerId = callerUserAccountId ?? ResolveCallerUserId(httpContextAccessor);
+        var callerId = IndiaWorks.Api.Security.AuthenticatedCaller.RequireAdmin(httpContextAccessor, callerUserAccountId);
 
         var result = await service.GetVerificationEvidenceAsync(organisationId, callerId, cancellationToken);
         if (!result.Success)

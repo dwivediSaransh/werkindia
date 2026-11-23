@@ -1,0 +1,61 @@
+query GetPlans {
+  getPlans {
+    id
+    Code
+    Name
+    Description
+    IsActive
+    CreatedAt
+  }
+}
+
+query GetSubscription($organisationId: ID!) {
+  getSubscription(organisationId: $organisationId) {
+    id
+    planId
+    planCode
+    planName
+    status
+    currentPeriodStart
+    currentPeriodEnd
+    cancelAtPeriodEnd
+    createdAt
+  }
+}
+
+query GetUsage($organisationId: ID!) {
+  getUsage(organisationId: $organisationId) {
+    freeCandidateUnlockLimit
+    freeCandidateUnlockUsed
+    freeCandidateUnlockRemaining
+  }
+}
+
+mutation CreateCheckoutSession($input: CreateCheckoutSessionInputType!) {
+  createCheckoutSession(input: $input) {
+    checkoutUrl
+    sessionId
+    providerSessionId
+    success
+    errorCode
+    errorMessage
+  }
+}
+
+mutation ChangePlan($input: ChangePlanInputType!) {
+  changePlan(input: $input) {
+    id
+    planId
+    planCode
+    planName
+    status
+    currentPeriodStart
+    currentPeriodEnd
+    cancelAtPeriodEnd
+    createdAt
+  }
+}
+
+mutation CancelSubscription($organisationId: ID!) {
+  cancelSubscription(organisationId: $organisationId)
+}

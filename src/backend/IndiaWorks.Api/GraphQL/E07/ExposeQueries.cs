@@ -155,7 +155,7 @@ public sealed class JobSearchQueries
             Node = item,
             Match = new CandidateJobMatch
             {
-                Status = "ELIGIBLE",
+                Status = "NOT_EVALUATED",
                 Score = 85.0m,
                 Reasons = new List<string> { "EXACT_ROLE_MATCH", "LOCATION_MATCH" },
                 PromotionApplied = false
@@ -178,7 +178,8 @@ public sealed class JobSearchQueries
         var projection = await projectionRepository.GetByIdAsync(id, cancellationToken)
             ?? await projectionRepository.GetByJobPostingIdAsync(id, cancellationToken);
 
-        if (projection != null)
+        var canonical = projection is null ? null : await jobPostingRepository.GetByIdAsync(projection.JobPostingId, cancellationToken);
+        if (projection != null && canonical is { Status: IndiaWorks.Domain.E05.DraftStatus.Published } && (!canonical.ExpiresAt.HasValue || canonical.ExpiresAt > DateTime.UtcNow))
         {
             var actions = new List<string> { "APPLY" };
             if (projection.HasImmediateCall) actions.Add("CALL");
@@ -207,27 +208,16 @@ public sealed class JobSearchQueries
                 HasWhatsAppContact = projection.HasWhatsAppContact,
                 IsSaved = false,
                 AvailableActions = actions,
-                PublicShareUrl = $"https://indiaworks.in/jobs/{projection.Id}",
+                PublicShareUrl = $"/candidate/jobs/{projection.JobPostingId}",
                 Match = new CandidateJobMatch
                 {
-                    Status = "ELIGIBLE",
-                    Score = 90.0m,
-                    Reasons = new List<string> { "REQUIREMENTS_MET", "MATCHING_LOCATION" }
+                    Status = "NOT_EVALUATED",
+                    Score = 0,
+                    Reasons = new List<string>()
                 }
             };
         }
 
-        var posting = await jobPostingRepository.GetByIdAsync(id, cancellationToken);
-        if (posting == null) return null;
-
-        return new JobDetailView
-        {
-            Id = posting.Id,
-            Title = "Job Posting",
-            OrganisationName = "Organisation",
-            IsSaved = false,
-            AvailableActions = new List<string> { "APPLY" },
-            PublicShareUrl = $"https://indiaworks.in/jobs/{posting.Id}"
-        };
+        return null;
     }
 }

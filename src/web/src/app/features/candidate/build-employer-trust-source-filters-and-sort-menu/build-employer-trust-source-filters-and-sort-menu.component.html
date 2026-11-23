@@ -1,0 +1,71 @@
+<div class="trust-sort-filter">
+  <div class="filter-header">
+    <h3>Employer Trust & Sort</h3>
+    <button type="button" class="btn-reset" (click)="resetFilters()">Reset</button>
+  </div>
+
+  <form (ngSubmit)="emitFilters()">
+    <!-- Employer Trust / Source Filters -->
+    <div class="filter-group">
+      <label>Employer Trust & Verification</label>
+      <div class="trust-options">
+        <label class="trust-card" [class.selected]="verifiedEmployerOnly()">
+          <input
+            type="checkbox"
+            [checked]="verifiedEmployerOnly()"
+            (change)="toggleVerifiedEmployer()"
+          />
+          <div class="trust-content">
+            <span class="trust-title">Verified Employers Only</span>
+            <span class="trust-desc"
+              >GST / MCA / Business verified companies with higher trust ratings</span
+            >
+          </div>
+        </label>
+
+        <label class="trust-card" [class.selected]="directEmployerOnly()">
+          <input
+            type="checkbox"
+            [checked]="directEmployerOnly()"
+            (change)="toggleDirectEmployer()"
+          />
+          <div class="trust-content">
+            <span class="trust-title">Direct Company Hiring</span>
+            <span class="trust-desc"
+              >Jobs posted directly by the employer, excluding third-party consultants</span
+            >
+          </div>
+        </label>
+      </div>
+    </div>
+
+    <!-- Sort Options Menu -->
+    <div class="filter-group">
+      <label>Sort Results By</label>
+      <div class="sort-list">
+        <label
+          *ngFor="let option of sortOptions"
+          class="sort-item"
+          [class.active]="selectedSort() === option.id"
+        >
+          <input
+            type="radio"
+            name="sortChoice"
+            [value]="option.id"
+            [checked]="selectedSort() === option.id"
+            (change)="setSort(option.id)"
+          />
+          <div class="sort-text">
+            <span class="sort-label">{{ option.label }}</span>
+            <span class="sort-desc">{{ option.description }}</span>
+          </div>
+        </label>
+      </div>
+    </div>
+
+    <div class="filter-actions">
+      <button type="submit" class="btn-primary">Apply</button>
+      <button type="button" class="btn-secondary" (click)="resetFilters()">Reset</button>
+    </div>
+  </form>
+</div>

@@ -6,7 +6,7 @@ using IndiaWorks.Domain.E02;
 namespace IndiaWorks.Api.GraphQL.E02;
 
 [ExtendObjectType(OperationTypeNames.Mutation)]
-public sealed class OrganisationMutations
+public sealed class OrganisationMutations(IHttpContextAccessor accessor)
 {
     /// <summary>
     /// Create an organisation with the caller as OWNER member.
@@ -18,6 +18,7 @@ public sealed class OrganisationMutations
         [Service] OrganisationCreationService creationService,
         CancellationToken cancellationToken)
     {
+        IndiaWorks.Api.Security.AuthenticatedCaller.Require(accessor, input.CreatorUserAccountId);
         EmployerSector? sector = null;
         if (input.Sector.HasValue)
         {

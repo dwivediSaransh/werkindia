@@ -5,6 +5,18 @@ type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 export type Incremental<T> =
   T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
 import { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/core';
+export type ChangePlanInputType = {
+  newPlanId: string | number;
+  organisationId: string | number;
+};
+
+export type CreateCheckoutSessionInputType = {
+  cancelUrl?: string | null | undefined;
+  organisationId: string | number;
+  planCode: string;
+  successUrl?: string | null | undefined;
+};
+
 export type CreateOrganisationInput = {
   creatorUserAccountId: unknown;
   employeeBand?: string | null | undefined;
@@ -32,6 +44,16 @@ export type InviteMemberInput = {
 export type RevokeInvitationInput = {
   invitationId: unknown;
   revokedByUserAccountId: unknown;
+};
+
+export type SubscriptionStatusType =
+  'Active' | 'Canceled' | 'Incomplete' | 'IncompleteExpired' | 'PastDue' | 'Suspended' | 'Trialing';
+
+export type UnlockCandidateProfileInput = {
+  callerUserId: string | number;
+  candidateProfileId: string | number;
+  idempotencyKey?: string | null | undefined;
+  organisationId: string | number;
 };
 
 export type GetVersionQueryVariables = Exact<{ [key: string]: never }>;
@@ -180,6 +202,125 @@ export type GeographyHierarchyQuery = {
     createdAt: unknown;
   }>;
 };
+
+export type CandidateAccessStatusQueryVariables = Exact<{
+  organisationId: string | number;
+}>;
+
+export type CandidateAccessStatusQuery = {
+  candidateAccessStatus: {
+    freeLimit: number;
+    freeUsed: number;
+    freeRemaining: number;
+    freeAllowanceExhausted: boolean;
+    paidAccessActive: boolean;
+    paywallActive: boolean;
+  } | null;
+};
+
+export type UnlockCandidateProfileMutationVariables = Exact<{
+  input: UnlockCandidateProfileInput;
+}>;
+
+export type UnlockCandidateProfileMutation = {
+  unlockCandidateProfile: {
+    decision: string;
+    source: string | null;
+    paywallCode: string | null;
+    paywallMessage: string | null;
+    upgradePlanCodes: Array<string>;
+    accessStatus: {
+      freeLimit: number;
+      freeUsed: number;
+      freeRemaining: number;
+      freeAllowanceExhausted: boolean;
+      paidAccessActive: boolean;
+      paywallActive: boolean;
+    };
+  } | null;
+};
+
+export type GetPlansQueryVariables = Exact<{ [key: string]: never }>;
+
+export type GetPlansQuery = {
+  getPlans: Array<{
+    id: string;
+    Code: string;
+    Name: string;
+    Description: string | null;
+    IsActive: boolean;
+    CreatedAt: unknown;
+  }>;
+};
+
+export type GetSubscriptionQueryVariables = Exact<{
+  organisationId: string | number;
+}>;
+
+export type GetSubscriptionQuery = {
+  getSubscription: {
+    id: string;
+    planId: string;
+    planCode: string;
+    planName: string;
+    status: SubscriptionStatusType;
+    currentPeriodStart: unknown;
+    currentPeriodEnd: unknown;
+    cancelAtPeriodEnd: boolean;
+    createdAt: unknown;
+  } | null;
+};
+
+export type GetUsageQueryVariables = Exact<{
+  organisationId: string | number;
+}>;
+
+export type GetUsageQuery = {
+  getUsage: {
+    freeCandidateUnlockLimit: number;
+    freeCandidateUnlockUsed: number;
+    freeCandidateUnlockRemaining: number;
+  } | null;
+};
+
+export type CreateCheckoutSessionMutationVariables = Exact<{
+  input: CreateCheckoutSessionInputType;
+}>;
+
+export type CreateCheckoutSessionMutation = {
+  createCheckoutSession: {
+    checkoutUrl: string;
+    sessionId: string;
+    providerSessionId: string | null;
+    success: boolean;
+    errorCode: string | null;
+    errorMessage: string | null;
+  };
+};
+
+export type ChangePlanMutationVariables = Exact<{
+  input: ChangePlanInputType;
+}>;
+
+export type ChangePlanMutation = {
+  changePlan: {
+    id: string;
+    planId: string;
+    planCode: string;
+    planName: string;
+    status: SubscriptionStatusType;
+    currentPeriodStart: unknown;
+    currentPeriodEnd: unknown;
+    cancelAtPeriodEnd: boolean;
+    createdAt: unknown;
+  };
+};
+
+export type CancelSubscriptionMutationVariables = Exact<{
+  organisationId: string | number;
+}>;
+
+export type CancelSubscriptionMutation = { cancelSubscription: boolean };
 
 export type MyOrganisationsQueryVariables = Exact<{ [key: string]: never }>;
 
@@ -627,6 +768,380 @@ export const GeographyHierarchyDocument = {
     },
   ],
 } as unknown as DocumentNode<GeographyHierarchyQuery, GeographyHierarchyQueryVariables>;
+export const CandidateAccessStatusDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'CandidateAccessStatus' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'organisationId' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'candidateAccessStatus' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'organisationId' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'organisationId' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'freeLimit' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'freeUsed' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'freeRemaining' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'freeAllowanceExhausted' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'paidAccessActive' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'paywallActive' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<CandidateAccessStatusQuery, CandidateAccessStatusQueryVariables>;
+export const UnlockCandidateProfileDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'UnlockCandidateProfile' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'UnlockCandidateProfileInput' },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'unlockCandidateProfile' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'decision' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'source' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'paywallCode' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'paywallMessage' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'upgradePlanCodes' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'accessStatus' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'freeLimit' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'freeUsed' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'freeRemaining' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'freeAllowanceExhausted' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'paidAccessActive' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'paywallActive' } },
+                    ],
+                  },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  UnlockCandidateProfileMutation,
+  UnlockCandidateProfileMutationVariables
+>;
+export const GetPlansDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'GetPlans' },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'getPlans' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'Code' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'Name' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'Description' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'IsActive' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'CreatedAt' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<GetPlansQuery, GetPlansQueryVariables>;
+export const GetSubscriptionDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'GetSubscription' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'organisationId' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'getSubscription' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'organisationId' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'organisationId' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'planId' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'planCode' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'planName' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'status' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'currentPeriodStart' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'currentPeriodEnd' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'cancelAtPeriodEnd' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<GetSubscriptionQuery, GetSubscriptionQueryVariables>;
+export const GetUsageDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'GetUsage' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'organisationId' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'getUsage' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'organisationId' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'organisationId' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'freeCandidateUnlockLimit' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'freeCandidateUnlockUsed' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'freeCandidateUnlockRemaining' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<GetUsageQuery, GetUsageQueryVariables>;
+export const CreateCheckoutSessionDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'CreateCheckoutSession' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'CreateCheckoutSessionInputType' },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'createCheckoutSession' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'checkoutUrl' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'sessionId' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'providerSessionId' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'success' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'errorCode' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'errorMessage' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<CreateCheckoutSessionMutation, CreateCheckoutSessionMutationVariables>;
+export const ChangePlanDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'ChangePlan' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ChangePlanInputType' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'changePlan' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'planId' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'planCode' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'planName' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'status' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'currentPeriodStart' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'currentPeriodEnd' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'cancelAtPeriodEnd' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<ChangePlanMutation, ChangePlanMutationVariables>;
+export const CancelSubscriptionDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'CancelSubscription' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'organisationId' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'cancelSubscription' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'organisationId' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'organisationId' } },
+              },
+            ],
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<CancelSubscriptionMutation, CancelSubscriptionMutationVariables>;
 export const MyOrganisationsDocument = {
   kind: 'Document',
   definitions: [

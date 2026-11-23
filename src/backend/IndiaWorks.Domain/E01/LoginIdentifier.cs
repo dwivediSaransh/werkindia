@@ -7,14 +7,13 @@ namespace IndiaWorks.Domain.E01;
 /// </summary>
 public sealed class LoginIdentifier
 {
-    private bool _verified;
     private DateTime? _verifiedOn;
 
     public Guid Id { get; private set; }
     public Guid AccountId { get; private set; }
     public string Provider { get; private set; } = default!;
     public string Identifier { get; private set; } = default!;
-    public bool Verified => _verified;
+    public bool Verified => _verifiedOn.HasValue;
     public DateTime CreatedOn { get; private set; }
     public DateTime? VerifiedOn => _verifiedOn;
 
@@ -42,12 +41,11 @@ public sealed class LoginIdentifier
 
     public void MarkVerified()
     {
-        if (_verified)
+        if (Verified)
         {
             throw new InvalidOperationException("Login identifier is already verified.");
         }
 
-        _verified = true;
         _verifiedOn = DateTime.UtcNow;
     }
 }

@@ -1,0 +1,477 @@
+<section
+  class="interview-workspace"
+  data-testid="interview-workspace"
+  aria-label="Interview Management Workspace"
+>
+  <div class="workspace-header">
+    <div class="title-group">
+      <h2 class="title">Interviews & Scheduling</h2>
+      <p class="subtitle">Coordinate phone, video, and walk-in interviews with the applicant.</p>
+    </div>
+    <div class="header-actions">
+      <button
+        type="button"
+        class="btn btn-primary"
+        data-testid="schedule-interview-btn"
+        [disabled]="vm().isSubmitting"
+        (click)="openScheduleModal()"
+      >
+        <span class="icon">+</span> Schedule Interview
+      </button>
+    </div>
+  </div>
+
+  <!-- Error Alert -->
+  @if (vm().errorMessage) {
+    <div class="alert alert-error" data-testid="interview-error-alert" role="alert">
+      <div class="alert-content">
+        @if (vm().errorCode) {
+          <span class="error-badge" data-testid="error-code-badge">{{ vm().errorCode }}</span>
+        }
+        <span class="error-text">{{ vm().errorMessage }}</span>
+      </div>
+      <button
+        type="button"
+        class="btn-close"
+        aria-label="Dismiss error"
+        (click)="vm.update((s) => ({ ...s, errorMessage: null }))"
+      >
+        ×
+      </button>
+    </div>
+  }
+
+  <!-- Loading Skeleton -->
+  @if (vm().state === 'loading') {
+    <div
+      class="skeleton-container"
+      data-testid="interview-loading-skeleton"
+      aria-busy="true"
+      aria-live="polite"
+    >
+      <div class="skeleton-card" *ngFor="let item of [1, 2]">
+        <div class="skeleton-line title-line"></div>
+        <div class="skeleton-line date-line"></div>
+        <div class="skeleton-line detail-line"></div>
+      </div>
+    </div>
+  }
+
+  <!-- Main Interviews List -->
+  @if (vm().state === 'ready') {
+    @if (vm().interviews.length === 0) {
+      <div class="empty-state" data-testid="no-interviews-message">
+        <div class="empty-icon">📅</div>
+        <h3>No interviews scheduled</h3>
+        <p>You haven't scheduled any interviews for this candidate application yet.</p>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          data-testid="schedule-first-interview-btn"
+          [disabled]="vm().isSubmitting"
+          (click)="openScheduleModal()"
+        >
+          Schedule an Interview
+        </button>
+      </div>
+    } @else {
+      <div class="interviews-grid" data-testid="interviews-grid">
+        @for (item of vm().interviews; track item.id) {
+          <article
+            class="interview-card"
+            [attr.data-testid]="'interview-card-' + item.id"
+            [class.cancelled]="item.status === 'CANCELLED'"
+          >
+            <div class="card-header">
+              <span class="type-pill" [attr.data-testid]="'interview-type-' + item.id">{{
+                item.interviewType
+              }}</span>
+              <span
+                class="status-pill status-{{ item.status.toLowerCase() }}"
+                [attr.data-testid]="'interview-status-' + item.id"
+              >
+                {{ item.status }}
+              </span>
+            </div>
+
+            <div class="card-body">
+              <div class="time-row">
+                <span class="time-icon">🕒</span>
+                <span class="time-text" [attr.data-testid]="'interview-start-' + item.id">
+                  {{ item.scheduledStartAt | date: 'medium' }}
+                </span>
+                @if (item.scheduledEndAt) {
+                  <span class="end-time"> - {{ item.scheduledEndAt | date: 'shortTime' }}</span>
+                }
+                @if (item.timezone) {
+                  <span class="tz-badge">({{ item.timezone }})</span>
+                }
+              </div>
+
+              @if (item.locationText) {
+                <div class="location-row" [attr.data-testid]="'interview-location-' + item.id">
+                  <span class="location-icon">📍</span>
+                  <span class="location-text">{{ item.locationText }}</span>
+                </div>
+              }
+
+              @if (item.outcome) {
+                <div class="outcome-row" [attr.data-testid]="'interview-outcome-' + item.id">
+                  <span class="outcome-label">Outcome:</span>
+                  <span class="outcome-value">{{ item.outcome }}</span>
+                </div>
+              }
+
+              @if (item.notes) {
+                <div class="notes-row" [attr.data-testid]="'interview-notes-' + item.id">
+                  <p class="notes-text">{{ item.notes }}</p>
+                </div>
+              }
+            </div>
+
+            <!-- Card Actions -->
+            @if (item.status === 'SCHEDULED' || item.status === 'RESCHEDULED') {
+              <div class="card-actions">
+                <button
+                  type="button"
+                  class="btn-sm btn-outline"
+                  [attr.data-testid]="'reschedule-btn-' + item.id"
+                  [disabled]="vm().isSubmitting"
+                  (click)="openRescheduleModal(item)"
+                >
+                  Reschedule
+                </button>
+                <button
+                  type="button"
+                  class="btn-sm btn-outline btn-success"
+                  [attr.data-testid]="'complete-btn-' + item.id"
+                  [disabled]="vm().isSubmitting"
+                  (click)="openCompleteModal(item)"
+                >
+                  Mark Complete
+                </button>
+                <button
+                  type="button"
+                  class="btn-sm btn-outline btn-danger"
+                  [attr.data-testid]="'cancel-btn-' + item.id"
+                  [disabled]="vm().isSubmitting"
+                  (click)="openCancelModal(item)"
+                >
+                  Cancel
+                </button>
+              </div>
+            }
+          </article>
+        }
+      </div>
+    }
+  }
+
+  <!-- Action Modal: Schedule -->
+  @if (vm().activeAction === 'schedule') {
+    <div
+      class="modal-backdrop"
+      data-testid="schedule-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="schedule-modal-title"
+    >
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="schedule-modal-title">Schedule Interview</h3>
+          <button
+            type="button"
+            class="btn-close"
+            aria-label="Close modal"
+            (click)="closeActionModal()"
+          >
+            ×
+          </button>
+        </div>
+        <form (ngSubmit)="submitSchedule()" class="modal-body">
+          <div class="form-group">
+            <label for="schedule-type">Interview Type</label>
+            <select
+              id="schedule-type"
+              [(ngModel)]="scheduleType"
+              name="scheduleType"
+              data-testid="schedule-type-select"
+            >
+              @for (opt of interviewTypes; track opt.value) {
+                <option [value]="opt.value">{{ opt.label }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="schedule-start">Start Time *</label>
+            <input
+              type="datetime-local"
+              id="schedule-start"
+              [(ngModel)]="scheduleStartAt"
+              name="scheduleStartAt"
+              required
+              data-testid="schedule-start-input"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="schedule-end">End Time</label>
+            <input
+              type="datetime-local"
+              id="schedule-end"
+              [(ngModel)]="scheduleEndAt"
+              name="scheduleEndAt"
+              data-testid="schedule-end-input"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="schedule-location">Location / Meeting Link</label>
+            <input
+              type="text"
+              id="schedule-location"
+              [(ngModel)]="scheduleLocationText"
+              name="scheduleLocationText"
+              placeholder="e.g. Google Meet link or office address"
+              data-testid="schedule-location-input"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="schedule-notes">Notes for Interviewer</label>
+            <textarea
+              id="schedule-notes"
+              [(ngModel)]="scheduleNotes"
+              name="scheduleNotes"
+              rows="3"
+              placeholder="Questions or preparation notes"
+              data-testid="schedule-notes-input"
+            ></textarea>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" (click)="closeActionModal()">
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="btn btn-primary"
+              data-testid="submit-schedule-btn"
+              [disabled]="vm().isSubmitting"
+            >
+              {{ vm().isSubmitting ? 'Scheduling...' : 'Confirm Schedule' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Action Modal: Reschedule -->
+  @if (vm().activeAction === 'reschedule') {
+    <div
+      class="modal-backdrop"
+      data-testid="reschedule-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="reschedule-modal-title"
+    >
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="reschedule-modal-title">Reschedule Interview</h3>
+          <button
+            type="button"
+            class="btn-close"
+            aria-label="Close modal"
+            (click)="closeActionModal()"
+          >
+            ×
+          </button>
+        </div>
+        <form (ngSubmit)="submitReschedule()" class="modal-body">
+          <div class="form-group">
+            <label for="reschedule-start">New Start Time *</label>
+            <input
+              type="datetime-local"
+              id="reschedule-start"
+              [(ngModel)]="rescheduleStartAt"
+              name="rescheduleStartAt"
+              required
+              data-testid="reschedule-start-input"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="reschedule-end">New End Time</label>
+            <input
+              type="datetime-local"
+              id="reschedule-end"
+              [(ngModel)]="rescheduleEndAt"
+              name="rescheduleEndAt"
+              data-testid="reschedule-end-input"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="reschedule-location">Location / Meeting Link</label>
+            <input
+              type="text"
+              id="reschedule-location"
+              [(ngModel)]="rescheduleLocationText"
+              name="rescheduleLocationText"
+              data-testid="reschedule-location-input"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="reschedule-notes">Reschedule Notes / Reason</label>
+            <textarea
+              id="reschedule-notes"
+              [(ngModel)]="rescheduleNotes"
+              name="rescheduleNotes"
+              rows="3"
+              placeholder="Reason for change"
+              data-testid="reschedule-notes-input"
+            ></textarea>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" (click)="closeActionModal()">
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="btn btn-primary"
+              data-testid="submit-reschedule-btn"
+              [disabled]="vm().isSubmitting"
+            >
+              {{ vm().isSubmitting ? 'Rescheduling...' : 'Confirm Reschedule' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Action Modal: Cancel -->
+  @if (vm().activeAction === 'cancel') {
+    <div
+      class="modal-backdrop"
+      data-testid="cancel-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cancel-modal-title"
+    >
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="cancel-modal-title">Cancel Interview</h3>
+          <button
+            type="button"
+            class="btn-close"
+            aria-label="Close modal"
+            (click)="closeActionModal()"
+          >
+            ×
+          </button>
+        </div>
+        <form (ngSubmit)="submitCancel()" class="modal-body">
+          <p class="confirm-text">
+            Are you sure you want to cancel this interview? This action cannot be undone.
+          </p>
+          <div class="form-group">
+            <label for="cancel-reason">Reason for Cancellation</label>
+            <textarea
+              id="cancel-reason"
+              [(ngModel)]="cancelReason"
+              name="cancelReason"
+              rows="3"
+              placeholder="e.g. Candidate no longer available or role filled"
+              data-testid="cancel-reason-input"
+            ></textarea>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" (click)="closeActionModal()">
+              Keep Interview
+            </button>
+            <button
+              type="submit"
+              class="btn btn-danger"
+              data-testid="submit-cancel-btn"
+              [disabled]="vm().isSubmitting"
+            >
+              {{ vm().isSubmitting ? 'Cancelling...' : 'Cancel Interview' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Action Modal: Complete -->
+  @if (vm().activeAction === 'complete') {
+    <div
+      class="modal-backdrop"
+      data-testid="complete-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="complete-modal-title"
+    >
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="complete-modal-title">Record Interview Outcome</h3>
+          <button
+            type="button"
+            class="btn-close"
+            aria-label="Close modal"
+            (click)="closeActionModal()"
+          >
+            ×
+          </button>
+        </div>
+        <form (ngSubmit)="submitComplete()" class="modal-body">
+          <div class="form-group">
+            <label for="complete-outcome">Interview Outcome</label>
+            <select
+              id="complete-outcome"
+              [(ngModel)]="completeOutcome"
+              name="completeOutcome"
+              data-testid="complete-outcome-select"
+            >
+              @for (opt of outcomeOptions; track opt.value) {
+                <option [value]="opt.value">{{ opt.label }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="complete-notes">Evaluation Feedback / Notes</label>
+            <textarea
+              id="complete-notes"
+              [(ngModel)]="completeNotes"
+              name="completeNotes"
+              rows="3"
+              placeholder="Notes on candidate's performance"
+              data-testid="complete-notes-input"
+            ></textarea>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" (click)="closeActionModal()">
+              Dismiss
+            </button>
+            <button
+              type="submit"
+              class="btn btn-primary"
+              data-testid="submit-complete-btn"
+              [disabled]="vm().isSubmitting"
+            >
+              {{ vm().isSubmitting ? 'Saving...' : 'Mark Completed' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</section>

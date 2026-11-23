@@ -14,7 +14,9 @@ public interface IJwtTokenService
 public sealed class JwtTokenService(ILogger<JwtTokenService> logger, JwtSettings settings)
     : IJwtTokenService
 {
-    private static readonly byte[] EmptyBytes = Array.Empty<byte>();
+    private readonly byte[] signingKey = settings.SigningKey is null
+        ? RandomNumberGenerator.GetBytes(32)
+        : Convert.FromBase64String(settings.SigningKey);
 
     public AccessTokenResult CreateAccessToken(CreateAccessTokenRequest request)
     {
@@ -41,7 +43,7 @@ public sealed class JwtTokenService(ILogger<JwtTokenService> logger, JwtSettings
 
         try
         {
-            var key = GetSigningKey(settings.Issuer);
+            var key = signingKey;
 
             var now = DateTime.UtcNow;
             var claims = new List<Claim>
@@ -80,15 +82,6 @@ public sealed class JwtTokenService(ILogger<JwtTokenService> logger, JwtSettings
             logger.LogError(ex, "Failed to create access token for subject {Subject}", MaskGuid(request.Subject));
             return AccessTokenResult.Fail("UNAUTHENTICATED", "Failed to issue access token.");
         }
-    }
-
-    private static byte[] GetSigningKey(string issuer)
-    {
-        // Deterministic per-issuer key for development/testing.
-        // Production should use a stable shared secret from configuration/secrets, not derive from the issuer string.
-        var source = System.Text.Encoding.UTF8.GetBytes($"IndiaWorksJwtSigningKey-{issuer}");
-        using var sha = SHA256.Create();
-        return sha.ComputeHash(source);
     }
 
     private static string MaskGuid(Guid guid) => guid.ToString("N")[..8] + "…";

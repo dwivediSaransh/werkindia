@@ -42,6 +42,7 @@ public sealed class RequestOtpUseCase(
             return OtpResult.Failure(OtpErrorCodes.RateLimited, "Too many OTP requests. Please try again later.");
         }
 
+        await challengeRepo.RetireForResendAsync(command.AccountId, command.Purpose, cancellationToken);
         // 3. Prevent duplicate active challenge
         if (await challengeRepo.ExistsActiveByAccountAndPurposeAsync(command.AccountId, command.Purpose, cancellationToken))
         {
@@ -71,7 +72,14 @@ public sealed class RequestOtpUseCase(
             resendWindowStartsOn: resendWindowStartsOn);
 
         // 7. Persist challenge
-        await challengeRepo.AddAsync(challenge, cancellationToken);
+        try
+        {
+            await challengeRepo.AddAsync(challenge, cancellationToken);
+        }
+        catch (ActiveOtpChallengeException)
+        {
+            return OtpResult.Failure(OtpErrorCodes.OtpInvalid, "An active OTP challenge already exists. Please wait before retrying.");
+        }
 
         logger.LogInformation(
             "OTP challenge created for account {AccountId}, purpose {Purpose}, challenge {ChallengeId}, expires {ExpiresOn}",
@@ -85,7 +93,8 @@ public sealed class RequestOtpUseCase(
             AccountId: command.AccountId,
             Purpose: command.Purpose,
             NormalizedIdentifier: command.NormalizedIdentifier,
-            Channel: command.Channel);
+            Channel: command.Channel,
+            Code: otpCode);
 
         var sendResult = await otpSender.SendAsync(sendRequest, cancellationToken);
 
@@ -97,7 +106,7 @@ public sealed class RequestOtpUseCase(
                 sendResult.ProviderMessageId);
 
             return OtpResult.Failure(
-                OtpErrorCodes.OtpInvalid,
+                sendResult.ProviderMessageId == "OTP_PROVIDER_NOT_CONFIGURED" ? "OTP_PROVIDER_NOT_CONFIGURED" : OtpErrorCodes.OtpInvalid,
                 "Failed to send OTP. Please try again.");
         }
 

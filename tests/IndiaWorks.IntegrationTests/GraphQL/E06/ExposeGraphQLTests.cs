@@ -1,4 +1,6 @@
 using System.Net.Http.Json;
+using System.Net.Http.Headers;
+using IndiaWorks.Application.Features.E01.Create;
 using System.Text.Json;
 using IndiaWorks.Application.Features.E06.Implement;
 using IndiaWorks.Domain.E02;
@@ -43,6 +45,11 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
             });
         });
         _client = _factory.CreateClient();
+        using var scope = _factory.Services.CreateScope();
+        var jwt = scope.ServiceProvider.GetRequiredService<IJwtTokenService>();
+        var token = jwt.CreateAccessToken(new CreateAccessTokenRequest(TestCallerId, Guid.NewGuid(), "Candidate"));
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token.AccessToken);
+
     }
 
     [Fact]
@@ -59,13 +66,11 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
             }"
         };
 
-        var response = await _client.PostAsJsonAsync("/graphql", request);
+        var response = await _factory.CreateClient().PostAsJsonAsync("/graphql", request);
         response.EnsureSuccessStatusCode();
 
         var content = await response.Content.ReadFromJsonAsync<JsonElement>();
-        var data = content.GetProperty("data").GetProperty("meCandidateProfile");
-        Assert.False(data.GetProperty("isSuccess").GetBoolean());
-        Assert.Equal("FORBIDDEN", data.GetProperty("errorCode").GetString());
+        Assert.Equal("UNAUTHENTICATED", content.GetProperty("errors")[0].GetProperty("extensions").GetProperty("code").GetString());
     }
 
     [Fact]
@@ -201,6 +206,27 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     }
 
     // --- In-memory fake test repositories ---
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SuppliedCallerCannotImpersonateAnotherAccount(bool authenticated)
+    {
+        using var client = authenticated ? _client : _factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-User-Id", TestCallerId.ToString());
+        var supplied = authenticated ? Guid.NewGuid() : TestCallerId;
+        var response = await client.PostAsJsonAsync("/graphql", new { query = $"query {{ aliasProfile: meCandidateProfile(callerUserAccountId: \"{supplied}\") {{ isSuccess }} }}" });
+        var content = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(authenticated ? "FORBIDDEN" : "UNAUTHENTICATED", content.GetProperty("errors")[0].GetProperty("extensions").GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task OrdinaryCandidateCannotReadPlatformModerationQueue()
+    {
+        var response = await _client.PostAsJsonAsync("/graphql", new { query = "query { jobModerationQueue { totalCount } }" });
+        var content = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("FORBIDDEN", content.GetProperty("errors")[0].GetProperty("extensions").GetProperty("code").GetString());
+    }
 
     private sealed class FakeCandidateProfileQueryRepository : ICandidateProfileQueryRepository
     {

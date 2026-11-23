@@ -4,8 +4,9 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <LangVersion>preview</LangVersion>
     <IsPackable>false</IsPackable>
-    <NoWarn>NU1903</NoWarn>
+    <NoWarn>$(NoWarn);NU1902;NU1903</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -30,6 +31,7 @@
     <ProjectReference Include="..\..\src\backend\IndiaWorks.Api\IndiaWorks.Api.csproj" />
     <ProjectReference Include="..\..\src\backend\IndiaWorks.Domain\IndiaWorks.Domain.csproj" />
     <ProjectReference Include="..\..\src\backend\IndiaWorks.Infrastructure\IndiaWorks.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\backend\IndiaWorks.Application\IndiaWorks.Application.csproj" />
     <ProjectReference Include="..\..\src\backend\IndiaWorks.Contracts\IndiaWorks.Contracts.csproj" />
     <ProjectReference Include="..\..\src\backend\IndiaWorks.Workers\IndiaWorks.Workers.csproj" />
   </ItemGroup>

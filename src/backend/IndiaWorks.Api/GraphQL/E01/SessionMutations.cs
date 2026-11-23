@@ -11,8 +11,10 @@ public sealed class SessionMutations
     public async Task<PersonaResolutionResult> SwitchPersona(
         SwitchPersonaInput input,
         [Service] PersonaResolutionService personaService,
+        [Service] IHttpContextAccessor accessor,
         CancellationToken cancellationToken)
     {
+        IndiaWorks.Api.Security.AuthenticatedCaller.Require(accessor, input.UserId);
         if (input.UserId == Guid.Empty)
         {
             throw new ArgumentOutOfRangeException(nameof(input.UserId), "UserId is required.");
@@ -23,7 +25,7 @@ public sealed class SessionMutations
             throw new ArgumentOutOfRangeException(nameof(input.DeviceId), "DeviceId is required.");
         }
 
-        if (!Enum.TryParse<UserSession.Persona>(input.NewPersona, ignoreCase: true, out var persona))
+        if (!Enum.TryParse<UserSession.Persona>(input.NewPersona, ignoreCase: true, out var persona) || !Enum.IsDefined(persona))
         {
             throw new ArgumentOutOfRangeException(nameof(input.NewPersona), "Invalid persona value. Supported: Candidate, Employer.");
         }

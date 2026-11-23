@@ -1,0 +1,90 @@
+<header class="candidate-bar">
+  <a routerLink="/candidate/jobs" class="brand"
+    >IndiaWorks <span>Find your next opportunity</span></a
+  ><button type="button" (click)="signOut()">Sign out</button>
+</header>
+<main>
+  <p class="eyebrow">Your job search</p>
+  <h1>Find work that fits you.</h1>
+  <p class="intro">Browse published opportunities directly from employers.</p>
+  <form (ngSubmit)="search()" class="search-form">
+    <div>
+      <label for="live-job-query">Job title, role or company</label
+      ><input
+        id="live-job-query"
+        name="query"
+        type="search"
+        [(ngModel)]="query"
+        placeholder="e.g. Driver"
+        maxlength="200"
+      />
+    </div>
+    <div>
+      <label for="live-job-sort">Sort by</label
+      ><select id="live-job-sort" name="sort" [(ngModel)]="sort">
+        <option value="NEWEST">Newest first</option>
+        <option value="SALARY_HIGH_TO_LOW">Highest pay</option>
+      </select>
+    </div>
+    <button type="submit" class="primary" [disabled]="loading()">Search jobs</button
+    ><button type="button" (click)="reset()" [disabled]="loading()">Clear filters</button>
+  </form>
+  @if (error()) {
+    <div role="alert" class="error">
+      {{ error() }} <button type="button" (click)="search()">Retry</button>
+    </div>
+  }
+  <p role="status" aria-live="polite">
+    {{ loading() ? 'Loading jobs…' : total() + ' published opportunities' }}
+  </p>
+  @if (!loading() && !error() && !jobs().length) {
+    <section class="empty">
+      <h2>No matching jobs yet</h2>
+      <p>Try another role or company, or clear the search to see all published jobs.</p>
+    </section>
+  }
+  <div class="job-grid" [attr.aria-busy]="loading()">
+    @for (job of jobs(); track job.jobPostingId) {
+      <article class="job-card">
+        <p class="company">{{ job.organisationName }}</p>
+        <h2>{{ job.title }}</h2>
+        <p>
+          {{ job.primaryCity }}{{ job.primaryState ? ', ' + job.primaryState : '' }} ·
+          {{ job.engagementMode === 'FULL_TIME' ? 'Full time' : job.engagementMode }}
+        </p>
+        <p class="salary">
+          {{ job.minSalary | currency: job.currency : 'symbol' : '1.0-0' }} –
+          {{ job.maxSalary | currency: job.currency : 'symbol' : '1.0-0' }} <small>per month</small>
+        </p>
+        <p>{{ job.roleName }}</p>
+        <button
+          type="button"
+          (click)="expanded.set(expanded() === job.jobPostingId ? null : job.jobPostingId)"
+          [attr.aria-expanded]="expanded() === job.jobPostingId"
+          [attr.aria-controls]="'details-' + job.jobPostingId"
+        >
+          {{ expanded() === job.jobPostingId ? 'Hide details' : 'View details' }}
+        </button>
+        @if (expanded() === job.jobPostingId) {
+          <section [id]="'details-' + job.jobPostingId" class="description">
+            <h3>About this role</h3>
+            <p>{{ job.descriptionSnippet }}</p>
+          </section>
+        }
+        <button
+          type="button"
+          (click)="applying.set(applying() === job.jobPostingId ? null : job.jobPostingId)"
+          [attr.aria-expanded]="applying() === job.jobPostingId"
+        >
+          {{ applying() === job.jobPostingId ? 'Hide application form' : 'Apply to job' }}
+        </button>
+        @if (applying() === job.jobPostingId) {
+          <iw-apply-to-job [jobId]="job.jobPostingId" [jobTitle]="job.title" />
+        }
+      </article>
+    }
+  </div>
+  @if (hasNext()) {
+    <button type="button" (click)="search(true)" [disabled]="loading()">Load more jobs</button>
+  }
+</main>

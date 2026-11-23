@@ -25,6 +25,7 @@ public class AppDbContext : DbContext
     }
 
     public DbSet<ExampleEntity> ExampleEntities => Set<ExampleEntity>();
+    public DbSet<IndiaWorks.Domain.E09.EmployerApplicationNotification> EmployerApplicationNotifications => Set<IndiaWorks.Domain.E09.EmployerApplicationNotification>();
     public DbSet<UserAccount> UserAccounts => Set<UserAccount>();
     public DbSet<LoginIdentifier> LoginIdentifiers => Set<LoginIdentifier>();
     public DbSet<OtpChallenge> OtpChallenges => Set<OtpChallenge>();

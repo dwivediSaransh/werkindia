@@ -103,6 +103,7 @@ def sync_sprint_views(root: Path, headers: list[str], rows: list[dict[str, str]]
     by_id = row_map(rows)
     json_dump_atomic(runtime / "backlog-index.json", {
         "active_sprint": find_active_sprint(rows),
+        "execution_sprint": find_execution_sprint(rows),
         "sprints": [{"sprint": sprint,
                      "status_counts": {status: sum(r['Status'] == status for r in sprint_rows) for status in sorted(ALLOWED_STATUSES)},
                      "dependency_ready_by_priority": [r['Story ID'] for r in eligible_todo_rows(rows, sprint)],
@@ -114,6 +115,7 @@ def sync_sprint_views(root: Path, headers: list[str], rows: list[dict[str, str]]
 
 
 def find_active_sprint(rows: list[dict[str, str]]) -> str | None:
+    """Return the oldest sprint that still has any non-DONE story."""
     unfinished = [row["Sprint"] for row in rows if row["Status"] != "DONE"]
     if not unfinished:
         return None
@@ -140,6 +142,21 @@ def eligible_todo_rows(rows: list[dict[str, str]], sprint: str) -> list[dict[str
         )
     )
     return result
+
+
+def find_execution_sprint(rows: list[dict[str, str]]) -> str | None:
+    """Return the sprint Hermes can execute without hiding blocked holdovers.
+
+    A sole in-progress story always wins. Otherwise, sprints containing only
+    DONE/BLOCKED work are skipped and the earliest sprint with a dependency-ready
+    TODO is selected. BLOCKED rows remain canonical and visible for later repair.
+    """
+    in_progress = [row for row in rows if row["Status"] == "IN PROGRESS"]
+    if in_progress:
+        return min((row["Sprint"] for row in in_progress), key=sprint_num)
+
+    sprints = sorted({row["Sprint"] for row in rows}, key=sprint_num)
+    return next((sprint for sprint in sprints if eligible_todo_rows(rows, sprint)), None)
 
 
 def blocking_summary_for_sprint(rows: list[dict[str, str]], sprint: str) -> dict[str, list[str]]:

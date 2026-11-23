@@ -96,14 +96,7 @@ public sealed class ImplementMutations
         [Service] OrganisationCandidateBlockEnforcementService enforcementService,
         CancellationToken cancellationToken)
     {
-        var callerUserId = ResolveCallerUserId();
-        if (callerUserId is null || callerUserId == Guid.Empty)
-        {
-            if (input.CallerUserAccountId.HasValue)
-            {
-                callerUserId = input.CallerUserAccountId.Value;
-            }
-        }
+        Guid? callerUserId = IndiaWorks.Api.Security.AuthenticatedCaller.Require(_httpContextAccessor, input.CallerUserAccountId);
 
         var httpUser = _httpContextAccessor.HttpContext?.User;
         var request = new OrganisationCandidateBlockRequest(
@@ -152,20 +145,8 @@ public sealed class ImplementMutations
     }
 
     private Guid? ResolveCallerUserId()
-    {
-        var user = _httpContextAccessor.HttpContext?.User;
-        if (user is null) return null;
+        => IndiaWorks.Api.Security.AuthenticatedCaller.Require(_httpContextAccessor);
 
-        var sub = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? 
-                  user.FindFirstValue("sub");
-
-        if (Guid.TryParse(sub, out var guid))
-        {
-            return guid;
-        }
-
-        return null;
-    }
 
     [GraphQLDescription("Approves a job moderation review with a reason.")]
     public async Task<IndiaWorks.Api.GraphQL.E13.Types.JobModerationDecisionResult> ApproveJobModeration(
@@ -173,6 +154,7 @@ public sealed class ImplementMutations
         [Service] JobModerationQueueService service,
         CancellationToken cancellationToken)
     {
+        IndiaWorks.Api.Security.AuthenticatedCaller.RequireAdmin(_httpContextAccessor, input.CallerUserAccountId);
         var appInput = new IndiaWorks.Application.Features.E13.Queue.JobModerationDecisionInput(
             input.JobPostingId,
             input.Decision,
@@ -210,6 +192,7 @@ public sealed class ImplementMutations
         [Service] JobModerationQueueService service,
         CancellationToken cancellationToken)
     {
+        IndiaWorks.Api.Security.AuthenticatedCaller.RequireAdmin(_httpContextAccessor, input.CallerUserAccountId);
         var appInput = new IndiaWorks.Application.Features.E13.Queue.JobModerationDecisionInput(
             input.JobPostingId,
             input.Decision,
@@ -247,6 +230,7 @@ public sealed class ImplementMutations
         [Service] JobModerationQueueService service,
         CancellationToken cancellationToken)
     {
+        IndiaWorks.Api.Security.AuthenticatedCaller.RequireAdmin(_httpContextAccessor, input.CallerUserAccountId);
         var appInput = new IndiaWorks.Application.Features.E13.Queue.JobModerationDecisionInput(
             input.JobPostingId,
             input.Decision,
@@ -286,7 +270,7 @@ public sealed class ImplementMutations
         [Service] OrganisationVerificationAdminService service,
         CancellationToken cancellationToken)
     {
-        var callerUserId = input.CallerUserAccountId ?? ResolveCallerUserId();
+        var callerUserId = IndiaWorks.Api.Security.AuthenticatedCaller.RequireAdmin(_httpContextAccessor, input.CallerUserAccountId);
 
         var appInput = new IndiaWorks.Application.Features.E13.Verification.ApproveOrganisationVerificationInput(
             input.OrganisationId,
@@ -329,7 +313,7 @@ public sealed class ImplementMutations
         [Service] OrganisationVerificationAdminService service,
         CancellationToken cancellationToken)
     {
-        var callerUserId = input.CallerUserAccountId ?? ResolveCallerUserId();
+        var callerUserId = IndiaWorks.Api.Security.AuthenticatedCaller.RequireAdmin(_httpContextAccessor, input.CallerUserAccountId);
 
         var appInput = new IndiaWorks.Application.Features.E13.Verification.RejectOrganisationVerificationInput(
             input.OrganisationId,

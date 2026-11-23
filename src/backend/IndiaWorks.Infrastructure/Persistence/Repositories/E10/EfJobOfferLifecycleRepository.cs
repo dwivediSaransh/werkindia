@@ -1,0 +1,68 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using IndiaWorks.Application.Features.E10.Implement;
+using IndiaWorks.Domain.E08;
+using IndiaWorks.Domain.E10;
+using Microsoft.EntityFrameworkCore;
+
+namespace IndiaWorks.Infrastructure.Persistence.Repositories.E10;
+
+public sealed class EfJobOfferLifecycleRepository(AppDbContext db) : IJobOfferLifecycleRepository
+{
+    public async Task<JobOffer?> GetByIdAsync(Guid offerId, CancellationToken ct = default)
+    {
+        return await db.JobOffers
+            .FirstOrDefaultAsync(o => o.Id == offerId, ct);
+    }
+
+    public async Task<IReadOnlyList<JobOffer>> GetByApplicationIdAsync(Guid applicationId, CancellationToken ct = default)
+    {
+        return await db.JobOffers
+            .AsNoTracking()
+            .Where(o => o.CandidateApplicationId == applicationId)
+            .OrderByDescending(o => o.CreatedAt)
+            .ToListAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<JobOffer>> GetByOrganisationIdAsync(Guid organisationId, CancellationToken ct = default)
+    {
+        return await db.JobOffers
+            .AsNoTracking()
+            .Where(o => o.OrganisationId == organisationId)
+            .OrderByDescending(o => o.CreatedAt)
+            .ToListAsync(ct);
+    }
+
+    public async Task<CandidateApplication?> GetApplicationWithJobAsync(Guid applicationId, CancellationToken ct = default)
+    {
+        return await db.CandidateApplications
+            .Include(a => a.JobPosting)
+            .FirstOrDefaultAsync(a => a.Id == applicationId, ct);
+    }
+
+    public async Task<bool> IsUserOrganisationMemberAsync(Guid organisationId, Guid userAccountId, CancellationToken ct = default)
+    {
+        return await db.OrganisationMemberships
+            .AsNoTracking()
+            .AnyAsync(m => m.OrganisationId == organisationId && m.UserAccountId == userAccountId, ct);
+    }
+
+    public async Task AddAsync(JobOffer offer, CancellationToken ct = default)
+    {
+        await db.JobOffers.AddAsync(offer, ct);
+    }
+
+    public Task UpdateAsync(JobOffer offer, CancellationToken ct = default)
+    {
+        db.JobOffers.Update(offer);
+        return Task.CompletedTask;
+    }
+
+    public async Task SaveChangesAsync(CancellationToken ct = default)
+    {
+        await db.SaveChangesAsync(ct);
+    }
+}

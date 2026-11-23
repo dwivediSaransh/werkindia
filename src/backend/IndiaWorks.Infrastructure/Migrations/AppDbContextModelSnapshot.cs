@@ -1469,7 +1469,6 @@ namespace IndiaWorks.Infrastructure.Migrations
                         .HasDatabaseName("IX_SubscriptionPlanVersions_PlanId");
 
                     b.HasIndex("PlanId", "Interval")
-                        .IsUnique()
                         .HasDatabaseName("IX_SubscriptionPlanVersions_PlanId_Interval");
 
                     b.ToTable("SubscriptionPlanVersions", (string)null);
@@ -1991,6 +1990,9 @@ namespace IndiaWorks.Infrastructure.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasPrecision(3)
                         .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("CreatedByUserAccountId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Description")
                         .IsRequired()
@@ -3484,6 +3486,68 @@ namespace IndiaWorks.Infrastructure.Migrations
                         .HasDatabaseName("IX_CandidateContact_Candidate_Time");
 
                     b.ToTable("CandidateContactEvent", "dbo");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E09.EmployerApplicationNotification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("AcceptedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("ApplicationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<Guid>("JobPostingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("LeaseUntil")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("NextAttemptAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("OrganisationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ProviderMessageId")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<Guid?>("RecipientAccountId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicationId")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "NextAttemptAt");
+
+                    b.ToTable("EmployerApplicationNotifications", (string)null);
                 });
 
             modelBuilder.Entity("IndiaWorks.Domain.E09.JobAlertDelivery", b =>
@@ -5179,6 +5243,51 @@ namespace IndiaWorks.Infrastructure.Migrations
                         .HasDatabaseName("IX_JobSearchEvents_Candidate_Time");
 
                     b.ToTable("JobSearchEvents", (string)null);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E15.QueryPlanReviewLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<decimal>("EstimatedCost")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<bool>("IndexApplied")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("IndexRecommendation")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
+
+                    b.Property<string>("QueryKey")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<DateTime>("ReviewedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TargetTable")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QueryKey");
+
+                    b.HasIndex("Category", "ReviewedAt");
+
+                    b.ToTable("QueryPlanReviewLogs", "analytics");
                 });
 
             modelBuilder.Entity("IndiaWorks.Domain.E01.LoginIdentifier", b =>

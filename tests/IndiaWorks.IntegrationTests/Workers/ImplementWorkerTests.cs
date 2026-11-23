@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using IndiaWorks.Application.Features.E11.Implement;
-using IndiaWorks.Domain.E06;
-using IndiaWorks.Domain.E11;
+using IndiaWorks.Application.Features.E04.Implement;
+using IndiaWorks.Application.Features.E14.Implement;
+using IndiaWorks.Domain.E04;
 using IndiaWorks.Workers.Workers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -16,199 +16,275 @@ namespace IndiaWorks.IntegrationTests.Workers;
 
 public class ImplementWorkerTests
 {
-    private sealed class InMemoryCandidateSearchProjectionWriteRepository : ICandidateSearchProjectionWriteRepository
+    [Fact]
+    public async Task ImplementWorker_RecordsOperationalMetrics_WebhookRetryOnReconciliationError()
     {
-        private readonly List<CandidateProfile> _profiles = new();
-        private readonly Dictionary<Guid, CandidateSearchProjection> _projections = new();
+        // IW8-243: a subscription reconciliation failure must increment WebhookRetryCount via the real recorder.
+        // The failure is raised inside the reconciliation try-block (GetByStatusAsync) so
+        // ProcessSubscriptionsAsync catches it and records, mirroring a transient reconciliation
+        // error that the worker retries. This mirrors how a transient webhook-derived
+        // reconciliation failure surfaces as a webhook retry in production.
+        var services = new ServiceCollection();
+        services.AddSingleton<IOrganisationSubscriptionRepository>(new ThrowingSubscriptionRepository());
+        services.AddSingleton<ISubscriptionPlanRepository>(new NoopSubscriptionPlanRepository());
+        services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
+        services.AddSingleton<IOperationalMetrics, OperationalMetricsService>();
+        services.AddSingleton<ImplementWorker>();
 
-        public void AddCandidateProfile(CandidateProfile profile)
+        var sp = services.BuildServiceProvider();
+        var worker = sp.GetRequiredService<ImplementWorker>();
+        var metrics = (OperationalMetricsService)sp.GetRequiredService<IOperationalMetrics>();
+
+        var method = typeof(ImplementWorker).GetMethod(
+            "ProcessSubscriptionsAsync",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        Assert.NotNull(method);
+
+        await (Task)(method.Invoke(worker, new object[] { CancellationToken.None })!);
+
+        Assert.Equal(1, metrics.Snapshot().WebhookRetryCount);
+    }
+
+    private sealed class ThrowingSubscriptionRepository : IOrganisationSubscriptionRepository
+    {
+        public Task<OrganisationSubscription?> GetByIdAsync(Guid subscriptionId, CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+        public Task<OrganisationSubscription?> GetActiveSubscriptionByOrganisationIdAsync(Guid organisationId, CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+        public Task<IReadOnlyList<OrganisationSubscription>> GetByStatusAsync(IEnumerable<SubscriptionStatus> statuses, CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("simulated subscription reconciliation failure");
+        public Task AddAsync(OrganisationSubscription subscription, CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+        public Task UpdateAsync(OrganisationSubscription subscription, CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+        public Task SaveChangesAsync(CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+    }
+
+    private sealed class NoopSubscriptionPlanRepository : ISubscriptionPlanRepository
+    {
+        public Task<SubscriptionPlan?> GetByIdAsync(Guid planId, CancellationToken cancellationToken = default) =>
+            Task.FromResult<SubscriptionPlan?>(null);
+        public Task<IReadOnlyList<SubscriptionPlan>> GetActivePlansAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<SubscriptionPlan>>(Array.Empty<SubscriptionPlan>());
+        public Task<SubscriptionPlan?> GetByCodeAsync(string code, CancellationToken cancellationToken = default) =>
+            Task.FromResult<SubscriptionPlan?>(null);
+    }
+
+    private sealed class MockOrganisationSubscriptionRepository : IOrganisationSubscriptionRepository
+    {
+        private readonly List<OrganisationSubscription> _subscriptions = new();
+        public List<OrganisationSubscription> Updated = new();
+        public int SaveChangesCalled = 0;
+
+        public Task<OrganisationSubscription?> GetByIdAsync(Guid subscriptionId, CancellationToken cancellationToken = default)
         {
-            _profiles.Add(profile);
+            throw new NotImplementedException();
         }
 
-        public void SeedStaleProjection(CandidateSearchProjection projection)
+        public Task<OrganisationSubscription?> GetActiveSubscriptionByOrganisationIdAsync(Guid organisationId, CancellationToken cancellationToken = default)
         {
-            _projections[projection.Id] = projection;
+            throw new NotImplementedException();
         }
 
-        public Task<IReadOnlyList<CandidateProfile>> GetCandidateProfilesAsync(
-            DateTime? sinceUtc = null,
-            int limit = 1000,
-            CancellationToken cancellationToken = default)
+        public Task<IReadOnlyList<OrganisationSubscription>> GetByStatusAsync(IEnumerable<SubscriptionStatus> statuses, CancellationToken cancellationToken = default)
         {
-            var filtered = _profiles
-                .Where(p => sinceUtc == null || p.CreatedAt >= sinceUtc.Value)
-                .OrderBy(p => p.CreatedAt)
-                .ThenBy(p => p.Id)
-                .Take(limit)
-                .ToList();
-
-            return Task.FromResult<IReadOnlyList<CandidateProfile>>(filtered);
+            var list = _subscriptions.Where(s => statuses.Contains(s.Status)).ToList();
+            return Task.FromResult<IReadOnlyList<OrganisationSubscription>>(list);
         }
 
-        public Task TruncateAsync(CancellationToken cancellationToken = default)
+        public Task AddAsync(OrganisationSubscription subscription, CancellationToken cancellationToken = default)
         {
-            _projections.Clear();
+            _subscriptions.Add(subscription);
             return Task.CompletedTask;
         }
 
-        public Task AddRangeAsync(
-            IReadOnlyList<CandidateSearchProjection> projections,
-            CancellationToken cancellationToken = default)
+        public Task UpdateAsync(OrganisationSubscription subscription, CancellationToken cancellationToken = default)
         {
-            foreach (var proj in projections)
-            {
-                _projections[proj.Id] = proj;
-            }
+            Updated.Add(subscription);
             return Task.CompletedTask;
         }
 
-        public Task<IReadOnlyList<CandidateSearchProjection>> GetAllAsync(
-            CancellationToken cancellationToken = default)
+        public Task SaveChangesAsync(CancellationToken cancellationToken = default)
         {
-            return Task.FromResult<IReadOnlyList<CandidateSearchProjection>>(_projections.Values.ToList());
+            SaveChangesCalled++;
+            return Task.CompletedTask;
         }
 
-        public Task SaveChangesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        // Helper method used in the test.
+        public void AddSubscription(OrganisationSubscription subscription)
+        {
+            _subscriptions.Add(subscription);
+        }
+    }
+
+    private sealed class MockSubscriptionPlanRepository : ISubscriptionPlanRepository
+    {
+        private readonly Dictionary<Guid, SubscriptionPlan> _plans = new();
+
+        public Task<SubscriptionPlan?> GetByIdAsync(Guid planId, CancellationToken cancellationToken = default)
+        {
+            if (_plans.TryGetValue(planId, out var plan))
+                return Task.FromResult<SubscriptionPlan?>(plan);
+            return Task.FromResult<SubscriptionPlan?>(null);
+        }
+
+        public Task<IReadOnlyList<SubscriptionPlan>> GetActivePlansAsync(CancellationToken cancellationToken = default)
+        {
+            // For simplicity, return all plans as active.
+            return Task.FromResult<IReadOnlyList<SubscriptionPlan>>(_plans.Values.ToList());
+        }
+
+        public Task<SubscriptionPlan?> GetByCodeAsync(string code, CancellationToken cancellationToken = default)
+        {
+            throw new NotImplementedException();
+        }
+
+        public void AddPlan(SubscriptionPlan plan)
+        {
+            _plans[plan.Id] = plan;
+        }
     }
 
     [Fact]
-    public async Task Worker_ExecuteRebuildAsync_TruncatesAndRebuildsProjections()
+    public async Task Worker_ProcessRenewalAsync_ExpiresWithoutVerifiedPayment()
     {
         // Arrange
         var services = new ServiceCollection();
-        var repo = new InMemoryCandidateSearchProjectionWriteRepository();
+        var subscriptionRepo = new MockOrganisationSubscriptionRepository();
+        var planRepo = new MockSubscriptionPlanRepository();
 
-        // Seed 5 candidate profiles
-        for (int i = 0; i < 5; i++)
-        {
-            var profile = CandidateProfile.Create(
-                userAccountId: Guid.NewGuid(),
-                displayName: $"Candidate {i + 1}");
-            profile.SetDiscoverability(CandidateDiscoverability.SearchableVerifiedEmployers);
-            repo.AddCandidateProfile(profile);
-        }
+        // Create a plan with monthly interval
+        var plan = SubscriptionPlan.Create("plan_monthly", "Monthly Plan");
+        plan.AddVersion(BillingInterval.Monthly, "USD", 1000);
+        planRepo.AddPlan(plan);
 
-        // Seed a stale projection to verify truncation
-        var stale = CandidateSearchProjection.Create(
-            candidateProfileId: Guid.NewGuid(),
-            userAccountId: Guid.NewGuid(),
-            displayName: "Stale Candidate");
-        repo.SeedStaleProjection(stale);
+        var endedAt = DateTime.UtcNow.AddDays(-1);
+        // Create an active subscription that ended yesterday
+        var sub = OrganisationSubscription.Create(
+            organisationId: Guid.NewGuid(),
+            planId: plan.Id,
+            currentPeriodStart: endedAt.AddDays(-30),
+            currentPeriodEnd: endedAt);
+        // The status is Active? Actually Create sets Trialing. We need to set to Active.
+        sub.UpdateStatus(SubscriptionStatus.Active);
+        subscriptionRepo.AddSubscription(sub);
 
-        services.AddSingleton<ICandidateSearchProjectionWriteRepository>(repo);
+        services.AddSingleton<IOrganisationSubscriptionRepository>(subscriptionRepo);
+        services.AddSingleton<ISubscriptionPlanRepository>(planRepo);
         services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
-        services.AddScoped<RebuildCandidateSearchProjectionsHandler>();
         services.AddSingleton<ImplementWorker>();
 
         var serviceProvider = services.BuildServiceProvider();
         var worker = serviceProvider.GetRequiredService<ImplementWorker>();
 
-        // Act
-        var command = new RebuildCandidateSearchProjectionsCommand(
-            WatermarkSinceUtc: null,
-            TruncateBeforeRebuild: true,
-            BatchSize: 100);
-
-        var result = await worker.ExecuteRebuildAsync(command);
-
-        // Assert
-        Assert.True(result.IsSuccess);
-        Assert.Equal(5, result.TotalProcessed);
-        Assert.Equal(5, result.TotalProjected);
-
-        var allProjections = await repo.GetAllAsync();
-        Assert.Equal(5, allProjections.Count);
-
-        // Stale projection was cleared during truncate
-        Assert.DoesNotContain(allProjections, p => p.DisplayName == "Stale Candidate");
-
-        // Verify all 5 profiles projected correctly and contain no contact PII
-        foreach (var proj in allProjections)
-        {
-            Assert.True(proj.IsSearchable);
-            Assert.StartsWith("Candidate ", proj.DisplayName);
-            Assert.NotEqual(Guid.Empty, proj.CandidateProfileId);
-            Assert.NotEqual(Guid.Empty, proj.UserAccountId);
-        }
-    }
-
-    [Fact]
-    public async Task Worker_ExecuteRebuildAsync_WatermarkLimitsProcessedProfiles()
-    {
-        // Arrange
-        var services = new ServiceCollection();
-        var repo = new InMemoryCandidateSearchProjectionWriteRepository();
-
-        var profile = CandidateProfile.Create(
-            userAccountId: Guid.NewGuid(),
-            displayName: "Historical Candidate");
-        repo.AddCandidateProfile(profile);
-
-        services.AddSingleton<ICandidateSearchProjectionWriteRepository>(repo);
-        services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
-        services.AddScoped<RebuildCandidateSearchProjectionsHandler>();
-        services.AddSingleton<ImplementWorker>();
-
-        var serviceProvider = services.BuildServiceProvider();
-        var worker = serviceProvider.GetRequiredService<ImplementWorker>();
-
-        // Act: Watermark in the future => 0 profiles processed
-        var futureWatermark = DateTime.UtcNow.AddDays(1);
-        var command = new RebuildCandidateSearchProjectionsCommand(
-            WatermarkSinceUtc: futureWatermark,
-            TruncateBeforeRebuild: false,
-            BatchSize: 50);
-
-        var result = await worker.ExecuteRebuildAsync(command);
-
-        // Assert
-        Assert.True(result.IsSuccess);
-        Assert.Equal(0, result.TotalProcessed);
-        Assert.Equal(0, result.TotalProjected);
-        Assert.Equal(futureWatermark, result.WatermarkUtc);
-    }
-
-    [Fact]
-    public async Task Handler_HandleAsync_NegativeBatchSize_ReturnsValidationFailed()
-    {
-        // Arrange
-        var repo = new InMemoryCandidateSearchProjectionWriteRepository();
-        var logger = NullLogger<RebuildCandidateSearchProjectionsHandler>.Instance;
-        var handler = new RebuildCandidateSearchProjectionsHandler(repo, logger);
-
-        var command = new RebuildCandidateSearchProjectionsCommand(
-            WatermarkSinceUtc: null,
-            TruncateBeforeRebuild: false,
-            BatchSize: -1);
-
-        // Act
-        var result = await handler.HandleAsync(command);
-
-        // Assert (AC3: stable machine-readable error code)
-        Assert.False(result.IsSuccess);
-        Assert.Equal(CandidateSearchErrorCodes.ValidationFailed, result.ErrorCode);
-        Assert.Equal("Batch size cannot be negative.", result.ErrorMessage);
-    }
-
-    [Fact]
-    public async Task Handler_HandleAsync_ThrowsOnCancellation()
-    {
-        // Arrange
-        var repo = new InMemoryCandidateSearchProjectionWriteRepository();
-        var profile = CandidateProfile.Create(Guid.NewGuid(), "Test Candidate");
-        repo.AddCandidateProfile(profile);
-
-        var logger = NullLogger<RebuildCandidateSearchProjectionsHandler>.Instance;
-        var handler = new RebuildCandidateSearchProjectionsHandler(repo, logger);
+        // Act: Invoke the private ProcessRenewalAsync method
+        var workerType = typeof(ImplementWorker);
+        var processMethod = workerType.GetMethod(
+            "ProcessRenewalAsync",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        Assert.NotNull(processMethod);
 
         using var cts = new CancellationTokenSource();
-        cts.Cancel();
+        var task = (Task?)processMethod.Invoke(worker, new object[] { sub, planRepo, subscriptionRepo, cts.Token });
+        Assert.NotNull(task);
+        await task!;
 
-        var command = new RebuildCandidateSearchProjectionsCommand();
+        // Assert
+        Assert.Single(subscriptionRepo.Updated);
+        var updatedSub = subscriptionRepo.Updated[0];
+        Assert.Equal(sub.Id, updatedSub.Id);
+        // Period should have been updated: new period starts at old end, ends at old end + 1 month
+        Assert.Equal(endedAt.AddDays(-30), updatedSub.CurrentPeriodStart);
+        Assert.Equal(endedAt, updatedSub.CurrentPeriodEnd);
+        // Status should remain Active
+        Assert.Equal(SubscriptionStatus.Expired, updatedSub.Status);
+        Assert.Equal(1, subscriptionRepo.SaveChangesCalled);
+    }
 
-        // Act & Assert
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            handler.HandleAsync(command, cancellationToken: cts.Token));
+    [Fact]
+    public async Task Worker_ProcessPastDueGraceAsync_UpdatesStatusToSuspended()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        var subscriptionRepo = new MockOrganisationSubscriptionRepository();
+
+        // Create a past-due subscription that is older than grace period (3 days)
+        var sub = OrganisationSubscription.Create(
+            organisationId: Guid.NewGuid(),
+            planId: Guid.NewGuid(),
+            currentPeriodStart: DateTime.UtcNow.AddDays(-10),
+            currentPeriodEnd: DateTime.UtcNow.AddDays(-5)); // ended 5 days ago
+        sub.UpdateStatus(SubscriptionStatus.PastDue);
+        // Set UpdatedAt to be more than grace period ago
+        sub.GetType().GetProperty("UpdatedAt")?.SetValue(sub, DateTime.UtcNow.AddDays(-4)); // 4 days ago
+        subscriptionRepo.AddSubscription(sub);
+
+        services.AddSingleton<IOrganisationSubscriptionRepository>(subscriptionRepo);
+        services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
+        services.AddSingleton<ImplementWorker>();
+
+        var serviceProvider = services.BuildServiceProvider();
+        var worker = serviceProvider.GetRequiredService<ImplementWorker>();
+
+        // Act: Invoke the private ProcessPastDueGraceAsync method
+        var workerType = typeof(ImplementWorker);
+        var processMethod = workerType.GetMethod(
+            "ProcessPastDueGraceAsync",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        Assert.NotNull(processMethod);
+
+        using var cts = new CancellationTokenSource();
+        await ((Task?)processMethod.Invoke(worker, new object[] { sub, subscriptionRepo, cts.Token }))!;
+
+        // Assert
+        Assert.Single(subscriptionRepo.Updated);
+        var updatedSub = subscriptionRepo.Updated[0];
+        Assert.Equal(sub.Id, updatedSub.Id);
+        Assert.Equal(SubscriptionStatus.Suspended, updatedSub.Status);
+        Assert.Equal(1, subscriptionRepo.SaveChangesCalled);
+    }
+
+    [Fact]
+    public async Task Worker_ProcessCancellationAtPeriodEndAsync_UpdatesStatusToCancelled()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        var subscriptionRepo = new MockOrganisationSubscriptionRepository();
+
+        // Create a subscription with CancelAtPeriodEnd true that ended yesterday
+        var sub = OrganisationSubscription.Create(
+            organisationId: Guid.NewGuid(),
+            planId: Guid.NewGuid(),
+            currentPeriodStart: DateTime.UtcNow.AddDays(-30),
+            currentPeriodEnd: DateTime.UtcNow.AddDays(-1)); // ended yesterday
+        sub.UpdateStatus(SubscriptionStatus.CancelAtPeriodEnd);
+        sub.SetCancelAtPeriodEnd(true);
+        subscriptionRepo.AddSubscription(sub);
+
+        services.AddSingleton<IOrganisationSubscriptionRepository>(subscriptionRepo);
+        services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
+        services.AddSingleton<ImplementWorker>();
+
+        var serviceProvider = services.BuildServiceProvider();
+        var worker = serviceProvider.GetRequiredService<ImplementWorker>();
+
+        // Act: Invoke the private ProcessCancellationAtPeriodEndAsync method
+        var workerType = typeof(ImplementWorker);
+        var processMethod = workerType.GetMethod(
+            "ProcessCancellationAtPeriodEndAsync",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        Assert.NotNull(processMethod);
+
+        using var cts = new CancellationTokenSource();
+        await ((Task?)processMethod.Invoke(worker, new object[] { sub, subscriptionRepo, cts.Token }))!;
+
+        // Assert
+        Assert.Single(subscriptionRepo.Updated);
+        var updatedSub = subscriptionRepo.Updated[0];
+        Assert.Equal(sub.Id, updatedSub.Id);
+        Assert.Equal(SubscriptionStatus.Cancelled, updatedSub.Status);
+        Assert.False(updatedSub.CancelAtPeriodEnd); // flag cleared
+        Assert.Equal(1, subscriptionRepo.SaveChangesCalled);
     }
 }

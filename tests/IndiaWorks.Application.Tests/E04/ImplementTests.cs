@@ -3,11 +3,29 @@ using IndiaWorks.Application.Features.E04.Provision;
 using IndiaWorks.Domain.E04;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
+using IndiaWorks.Application.Features.E04.Receive;
+using IndiaWorks.Application.Features.E04.Create;
+using IndiaWorks.Application.Features.E04.Create.Dtos;
 
 namespace IndiaWorks.Application.Tests.E04;
 
 public sealed class ImplementTests
 {
+    [Fact]
+    public async Task EntitlementEvaluator_RecordsOperationalMetrics_DenialOnNoActiveSubscription()
+    {
+        // IW8-243: a FORBIDDEN entitlement denial must increment EntitlementDenialCount via the real recorder.
+        var metrics = new IndiaWorks.Application.Features.E14.Implement.OperationalMetricsService();
+        var evaluator = new EntitlementEvaluator(_repository, NullLogger<EntitlementEvaluator>.Instance, metrics);
+
+        // _repository holds no subscriptions, so evaluation is denied with no active subscription.
+        var result = await evaluator.EvaluateAsync(new EvaluateEntitlementRequest(Guid.NewGuid(), "CANDIDATE_VIEWS"));
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal("FORBIDDEN", result.ErrorCode);
+        Assert.Equal(1, metrics.Snapshot().EntitlementDenialCount);
+    }
+
     private readonly FakeEntitlementEvaluatorRepository _repository = new();
     private readonly EntitlementEvaluator _evaluator;
     private readonly FakeOrganisationCandidateUnlockRepository _candidateUnlockRepo = new();
@@ -776,6 +794,11 @@ public sealed class ImplementTests
             return Task.CompletedTask;
         }
 
+        public Task<bool> ExistsByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(UsageEvents.Any(e => e.IdempotencyKey == idempotencyKey));
+        }
+
         public Task SaveChangesAsync(CancellationToken cancellationToken = default)
         {
             return Task.CompletedTask;
@@ -795,6 +818,357 @@ public sealed class ImplementTests
             EntitlementDefinitionCode = entitlementDefinitionCode;
             Enabled = enabled;
             Limit = limit;
+        }
+    }
+}
+
+public sealed class PurchaseAddOnHandlerTests
+{
+    private readonly FakeBillingWebhookInboxRepository _inboxRepository = new();
+    private readonly FakePaymentGateway _paymentGateway = new();
+    private readonly PurchaseAddOnHandler _handler;
+
+    public PurchaseAddOnHandlerTests()
+    {
+        _handler = new PurchaseAddOnHandler(_inboxRepository, _paymentGateway);
+    }
+
+    [Fact]
+    public async Task HandleAsync_GivenValidRequest_ReturnsSuccessAndCreatesInbox()
+    {
+        // Arrange
+        var request = new PurchaseAddOnRequest
+        {
+            AddOnType = AddOnType.CandidateUnlock,
+            Quantity = 2,
+            OrganisationId = Guid.NewGuid(),
+            Currency = "USD"
+        };
+
+        // Set up payment gateway to return a successful response
+        _paymentGateway.SetCreateAddOnPaymentResult(new CreateAddOnPaymentResult
+        {
+            Success = true,
+            Provider = "Stripe",
+            ProviderEventId = "pi_1234567890",
+            RedirectUrl = "https://example.com/checkout"
+        });
+
+        // Act
+        var result = await _handler.HandleAsync(request, CancellationToken.None);
+
+        // Assert
+Assert.True(result.IsSuccessful);
+        Assert.Equal("https://example.com/checkout", result.RedirectUrl);
+        Assert.NotNull(result.InboxId);
+
+        // Verify inbox was created
+        Assert.Single(_inboxRepository.Inboxs);
+        var inbox = _inboxRepository.Inboxs[0];
+        Assert.Equal("Stripe", inbox.Provider);
+        Assert.Equal("pi_1234567890", inbox.ProviderEventId);
+        Assert.Equal("AddOnPurchase", inbox.EventType);
+        Assert.False(inbox.SignatureVerified);
+        Assert.Equal("sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", inbox.PayloadHash);
+        Assert.NotNull(inbox.Metadata);
+        // Verify metadata contains expected values
+        Console.WriteLine($"Metadata: {inbox.Metadata}");
+        Assert.Contains("\"AddOnType\":\"CandidateUnlock\"", inbox.Metadata);
+        Assert.Contains("\"Quantity\":2", inbox.Metadata);
+        Assert.Contains($"\"OrganisationId\":\"{request.OrganisationId}\"", inbox.Metadata);
+    }
+
+    [Fact]
+    public async Task HandleAsync_GivenInvalidQuantity_ReturnsValidationFailed()
+    {
+        // Arrange
+        var request = new PurchaseAddOnRequest
+        {
+            AddOnType = AddOnType.CandidateUnlock,
+            Quantity = 0, // invalid
+            OrganisationId = Guid.NewGuid()
+        };
+
+        // Act
+        var result = await _handler.HandleAsync(request, CancellationToken.None);
+
+        // Assert
+Assert.False(result.IsSuccessful);
+        Assert.Equal("VALIDATION_FAILED", result.ErrorCode);
+        Assert.Contains("Quantity must be greater than zero", result.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task HandleAsync_GivenMissingOrganisationId_ReturnsValidationFailed()
+    {
+        // Arrange
+        var request = new PurchaseAddOnRequest
+        {
+            AddOnType = AddOnType.CandidateUnlock,
+            Quantity = 1
+            // OrganisationId is null
+        };
+
+        // Act
+        var result = await _handler.HandleAsync(request, CancellationToken.None);
+
+        // Assert
+Assert.False(result.IsSuccessful);
+        Assert.Equal("VALIDATION_FAILED", result.ErrorCode);
+        Assert.Contains("Organisation ID is required", result.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task HandleAsync_GivenInvalidAddOnType_ReturnsValidationFailed()
+    {
+        // Arrange
+        var request = new PurchaseAddOnRequest
+        {
+            AddOnType = (AddOnType)999, // invalid enum value
+            Quantity = 1,
+            OrganisationId = Guid.NewGuid()
+        };
+
+        // Act
+        var result = await _handler.HandleAsync(request, CancellationToken.None);
+
+        // Assert
+Assert.False(result.IsSuccessful);
+        Assert.Equal("VALIDATION_FAILED", result.ErrorCode);
+        Assert.Contains("Invalid AddOnType", result.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task HandleAsync_GivenPaymentGatewayFailure_ReturnsPaymentFailed()
+    {
+        // Arrange
+        var request = new PurchaseAddOnRequest
+        {
+            AddOnType = AddOnType.CandidateUnlock,
+            Quantity = 1,
+            OrganisationId = Guid.NewGuid()
+        };
+
+        // Set up payment gateway to return a failure
+        _paymentGateway.SetCreateAddOnPaymentResult(new CreateAddOnPaymentResult
+        {
+            Success = false,
+            ErrorCode = "GATEWAY_ERROR",
+            ErrorMessage = "Payment gateway is down"
+        });
+
+        // Act
+        var result = await _handler.HandleAsync(request, CancellationToken.None);
+
+        // Assert
+Assert.False(result.IsSuccessful);
+        Assert.Equal("GATEWAY_ERROR", result.ErrorCode);
+        Assert.Contains("Payment gateway is down", result.ErrorMessage);
+    }
+
+    private sealed class FakeBillingWebhookInboxRepository : IBillingWebhookInboxRepository
+    {
+        public List<BillingWebhookInbox> Inboxs = new();
+
+        public Task<BillingWebhookInbox?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(Inboxs.FirstOrDefault(i => i.Id == id));
+        }
+
+        public Task<BillingWebhookInbox?> GetByProviderAndEventIdAsync(string provider, string providerEventId, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(Inboxs.FirstOrDefault(i => i.Provider == provider && i.ProviderEventId == providerEventId));
+        }
+
+        public Task AddAsync(BillingWebhookInbox inbox, CancellationToken cancellationToken = default)
+        {
+            Inboxs.Add(inbox);
+            return Task.CompletedTask;
+        }
+
+        public Task SaveChangesAsync(CancellationToken cancellationToken = default)
+        {
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class FakePaymentGateway : IPaymentGateway
+    {
+        private CreateAddOnPaymentResult _createAddOnPaymentResult = new CreateAddOnPaymentResult { Success = false };
+        private CreateCheckoutSessionResult _createCheckoutSessionResult = new CreateCheckoutSessionResult { Success = false };
+        private CancelCheckoutSessionResult _cancelCheckoutSessionResult = new CancelCheckoutSessionResult { Success = false };
+        private VerifyWebhookResult _verifyWebhookResult = new VerifyWebhookResult { Verified = false };
+
+        public void SetCreateAddOnPaymentResult(CreateAddOnPaymentResult result)
+        {
+            _createAddOnPaymentResult = result;
+        }
+
+        public void SetCreateCheckoutSessionResult(CreateCheckoutSessionResult result)
+        {
+            _createCheckoutSessionResult = result;
+        }
+
+        public void SetCancelCheckoutSessionResult(CancelCheckoutSessionResult result)
+        {
+            _cancelCheckoutSessionResult = result;
+        }
+
+        public void SetVerifyWebhookResult(VerifyWebhookResult result)
+        {
+            _verifyWebhookResult = result;
+        }
+
+        public Task<CreateCheckoutSessionResult> CreateCheckoutSessionAsync(
+            CreateCheckoutSessionRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(_createCheckoutSessionResult);
+        }
+
+        public Task<CancelCheckoutSessionResult> CancelCheckoutSessionAsync(
+            CancelCheckoutSessionRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(_cancelCheckoutSessionResult);
+        }
+
+        public Task<VerifyWebhookResult> VerifyWebhookAsync(
+            VerifyWebhookRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(_verifyWebhookResult);
+        }
+
+        public Task<CreateAddOnPaymentResult> CreateAddOnPaymentAsync(
+            CreateAddOnPaymentRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(_createAddOnPaymentResult);
+        }
+    }
+}
+
+public sealed class EntitlementGrantServiceTests
+{
+    private readonly FakeEntitlementUsageEventRepository _usageEventRepo = new();
+    private readonly EntitlementGrantService _service;
+
+    public EntitlementGrantServiceTests()
+    {
+        _service = new EntitlementGrantService(_usageEventRepo);
+    }
+
+    [Fact]
+    public async Task GrantEntitlementsFromMetadataAsync_GivenValidMetadata_ReturnsTrueAndAddsUsageEvent()
+    {
+        // Arrange
+        var inboxId = Guid.NewGuid();
+        var metadata = @"{""AddOnType"":""Unlock"",""Quantity"":2,""OrganisationId"":""00000000-0000-0000-0000-000000000001""}";
+
+        // Act
+        var result = await _service.GrantEntitlementsFromMetadataAsync(inboxId, metadata);
+
+        // Assert
+        Assert.True(result);
+        Assert.Single(_usageEventRepo.UsageEvents);
+        var usageEvent = _usageEventRepo.UsageEvents[0];
+        Assert.Equal(Guid.Parse("00000000-0000-0000-0000-000000000001"), usageEvent.OrganisationId);
+        Assert.Equal("CANDIDATE_UNLOCK", usageEvent.EntitlementDefinitionCode);
+        Assert.Equal(-2, usageEvent.Quantity);
+        Assert.StartsWith($"addon-grant-{inboxId}-Unlock-2", usageEvent.IdempotencyKey);
+    }
+
+    [Fact]
+    public async Task GrantEntitlementsFromMetadataAsync_GivenExistingIdempotencyKey_ReturnsTrueWithoutAdding()
+    {
+        // Arrange
+        var inboxId = Guid.NewGuid();
+        var metadata = @"{""AddOnType"":""Reveal"",""Quantity"":5,""OrganisationId"":""00000000-0000-0000-0000-000000000002""}";
+        var idempotencyKey = $"addon-grant-{inboxId}-Reveal-5";
+
+        // Pre-populate the repository with an existing usage event for the same idempotency key
+        var existingUsageEvent = EntitlementUsageEvent.Create(
+            Guid.Parse("00000000-0000-0000-0000-000000000002"),
+            "CONTACT_REVEALS",
+            Guid.Empty,
+            -5,
+            idempotencyKey);
+        _usageEventRepo.UsageEvents.Add(existingUsageEvent);
+
+        // Act
+        var result = await _service.GrantEntitlementsFromMetadataAsync(inboxId, metadata);
+
+        // Assert
+        Assert.True(result);
+        // Should still be only one usage event (the pre-existing one, no new one added)
+        Assert.Single(_usageEventRepo.UsageEvents);
+        Assert.Equal(existingUsageEvent, _usageEventRepo.UsageEvents[0]);
+    }
+
+    [Fact]
+    public async Task GrantEntitlementsFromMetadataAsync_GivenInvalidMetadata_ReturnsFalse()
+    {
+        // Arrange
+        var inboxId = Guid.NewGuid();
+        var metadata = @"{""AddOnType"":""Invalid"",""Quantity"":2,""OrganisationId"":""00000000-0000-0000-0000-000000000003""}";
+
+        // Act
+        var result = await _service.GrantEntitlementsFromMetadataAsync(inboxId, metadata);
+
+        // Assert
+        Assert.False(result);
+        Assert.Empty(_usageEventRepo.UsageEvents);
+    }
+
+    [Fact]
+    public async Task GrantEntitlementsFromMetadataAsync_GivenZeroQuantity_ReturnsFalse()
+    {
+        // Arrange
+        var inboxId = Guid.NewGuid();
+        var metadata = @"{""AddOnType"":""Unlock"",""Quantity"":0,""OrganisationId"":""00000000-0000-0000-0000-000000000004""}";
+
+        // Act
+        var result = await _service.GrantEntitlementsFromMetadataAsync(inboxId, metadata);
+
+        // Assert
+        Assert.False(result);
+        Assert.Empty(_usageEventRepo.UsageEvents);
+    }
+
+    [Fact]
+    public async Task GrantEntitlementsFromMetadataAsync_GivenMissingOrganisationId_ReturnsFalse()
+    {
+        // Arrange
+        var inboxId = Guid.NewGuid();
+        var metadata = @"{""AddOnType"":""Unlock"",""Quantity"":1}"; // missing OrganisationId
+
+        // Act
+        var result = await _service.GrantEntitlementsFromMetadataAsync(inboxId, metadata);
+
+        // Assert
+        Assert.False(result);
+        Assert.Empty(_usageEventRepo.UsageEvents);
+    }
+
+    private sealed class FakeEntitlementUsageEventRepository : IEntitlementUsageEventRepository
+    {
+        public List<EntitlementUsageEvent> UsageEvents = new();
+
+        public Task AddAsync(EntitlementUsageEvent paywallEvent, CancellationToken cancellationToken = default)
+        {
+            UsageEvents.Add(paywallEvent);
+            return Task.CompletedTask;
+        }
+
+        public Task<bool> ExistsByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(UsageEvents.Any(e => e.IdempotencyKey == idempotencyKey));
+        }
+
+        public Task SaveChangesAsync(CancellationToken cancellationToken = default)
+        {
+            return Task.CompletedTask;
         }
     }
 }

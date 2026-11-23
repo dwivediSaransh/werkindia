@@ -50,6 +50,9 @@ public static class DependencyInjection
         services.AddScoped<GetJobPublicationHistoryService>();
         services.AddScoped<ValidateJobPublicationService>();
         services.AddScoped<JobLifecycleService>();
+        services.AddScoped<JobPublicationWorkflow>();
+        services.AddScoped<IndiaWorks.Application.Features.E09.Implement.EmployerApplicationEmailDispatcher>();
+        services.AddScoped<IndiaWorks.Application.Features.E08.Implement.CandidateApplicationSubmissionService>();
         services.AddScoped<GetMyCandidateProfileService>();
         services.AddScoped<UpdateCandidateBasicsAndPreferencesService>();
         services.AddScoped<UpdateCandidateStructuredCollectionsService>();

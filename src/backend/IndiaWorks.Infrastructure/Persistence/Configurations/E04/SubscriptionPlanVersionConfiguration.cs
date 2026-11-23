@@ -40,7 +40,6 @@ public sealed class SubscriptionPlanVersionConfiguration : IEntityTypeConfigurat
             .HasDatabaseName("IX_SubscriptionPlanVersions_PlanId");
 
         builder.HasIndex(x => new { x.PlanId, x.Interval })
-            .IsUnique()
             .HasDatabaseName("IX_SubscriptionPlanVersions_PlanId_Interval");
     }
 }

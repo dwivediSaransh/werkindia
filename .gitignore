@@ -59,3 +59,10 @@ test-results/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Disposable operator and generator output (kept locally, outside the product source)
+/hermes/current-run/
+/temp_seed/
+/nul
+/output.txt
+/silent_response.txt

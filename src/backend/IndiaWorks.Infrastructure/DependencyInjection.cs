@@ -51,6 +51,7 @@ public static class DependencyInjection
         services.TryAddSingleton(TimeProvider.System);
 
         services.AddScoped<IOtpChallengeRepository, OtpChallengeRepository>();
+        services.AddScoped<IAccountRegistrationRepository, AccountRegistrationRepository>();
         services.AddScoped<IUserDeviceRepository, UserDeviceRepository>();
         services.AddScoped<IUserSessionRepository, UserSessionRepository>();
         services.AddScoped<IOrganisationRepository, EfOrganisationRepository>();
@@ -72,6 +73,9 @@ public static class DependencyInjection
         services.AddScoped<ICandidateOrganisationBlockRepository, EfCandidateOrganisationBlockRepository>();
         services.AddScoped<IJobPublicationEventRepository, EfJobPublicationEventRepository>();
         services.AddScoped<IJobLocationRepository, EfJobLocationRepository>();
+        services.AddScoped<IJobPublicationStore, EfJobPublicationStore>();
+        services.AddScoped<IndiaWorks.Application.Features.E09.Implement.IEmployerApplicationNotificationQueue, IndiaWorks.Infrastructure.Persistence.Repositories.E09.EfEmployerApplicationNotificationQueue>();
+        services.AddScoped<IndiaWorks.Application.Features.E08.Implement.ICandidateApplicationIdentityStore, IndiaWorks.Infrastructure.Persistence.Repositories.E08.EfCandidateApplicationIdentityStore>();
         services.AddScoped<ICompensationPackageRepository, EfCompensationPackageRepository>();
         services.AddScoped<IJobSkillRequirementRepository, EfJobSkillRequirementRepository>();
         services.AddScoped<IJobLanguageRequirementRepository, EfJobLanguageRequirementRepository>();
@@ -113,6 +117,7 @@ public static class DependencyInjection
         services.AddScoped<IndiaWorks.Application.Features.E12.Implement.IJobPromotionRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E12.EfJobPromotionRepository>();
         services.AddScoped<IndiaWorks.Application.Features.E12.Implement.IPromotionAttributionEventRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E12.EfPromotionAttributionEventRepository>();
         services.AddScoped<IndiaWorks.Application.Features.E14.Implement.IPaywallConversionAnalyticsRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E14.EfPaywallConversionAnalyticsRepository>();
+        services.AddScoped<IndiaWorks.Application.Features.E14.Implement.IEmployerFunnelAggregateRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E14.EfEmployerFunnelAggregateRepository>();
         return services;
     }
 }

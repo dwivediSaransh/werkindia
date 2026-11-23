@@ -1,0 +1,39 @@
+<section class="apply-panel" aria-label="Apply to this job">
+  @if (completed()) {
+    <div role="status">
+      <h3>{{ duplicate() ? 'Already applied' : 'Application submitted' }}</h3>
+      <p>
+        Your application is saved for the employer to review. Applying again will not create another
+        application.
+      </p>
+    </div>
+  } @else {
+    <h3>Apply for {{ jobTitle }}</h3>
+    <p>
+      Your application will be shared with this employer. Your profile discoverability setting will
+      stay unchanged.
+    </p>
+    <form (ngSubmit)="submit()" novalidate>
+      <label [for]="'applicant-name-' + jobId">Your name</label
+      ><input
+        [id]="'applicant-name-' + jobId"
+        name="displayName"
+        [(ngModel)]="displayName"
+        maxlength="100"
+        autocomplete="name"
+        [disabled]="busy()"
+        [attr.aria-invalid]="!!error() && !displayName.trim()"
+      />
+      <label class="consent"
+        ><input name="consent" type="checkbox" [(ngModel)]="consent" [disabled]="busy()" />I want to
+        apply and share my application with this employer.</label
+      >
+      @if (error()) {
+        <p role="alert" class="iw-field-error">{{ error() }}</p>
+      }
+      <button type="submit" [disabled]="busy()">
+        {{ busy() ? 'Submitting…' : 'Submit application' }}
+      </button>
+    </form>
+  }
+</section>

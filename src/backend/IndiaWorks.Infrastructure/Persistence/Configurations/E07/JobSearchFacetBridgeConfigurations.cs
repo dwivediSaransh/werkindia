@@ -158,6 +158,9 @@ internal sealed class JobSearchBenefitBridgeConfiguration : IEntityTypeConfigura
         builder.Property(x => x.JobSearchProjectionId)
             .IsRequired();
 
+        builder.Property(x => x.BenefitTypeId)
+            .IsRequired();
+
         builder.Property(x => x.BenefitCode)
             .IsRequired()
             .HasMaxLength(60);
@@ -171,8 +174,10 @@ internal sealed class JobSearchBenefitBridgeConfiguration : IEntityTypeConfigura
             .HasForeignKey(x => x.JobSearchProjectionId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        builder.HasIndex(x => x.BenefitTypeId);
         builder.HasIndex(x => x.BenefitCode);
         builder.HasIndex(x => new { x.BenefitCode, x.JobSearchProjectionId });
+        builder.HasIndex(x => new { x.BenefitTypeId, x.JobSearchProjectionId });
     }
 }
 

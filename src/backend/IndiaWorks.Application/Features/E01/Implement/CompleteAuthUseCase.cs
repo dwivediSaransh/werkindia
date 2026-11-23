@@ -24,6 +24,7 @@ public sealed class CompleteAuthUseCase(
         string provider,
         bool isNewAccount,
         string? deviceId = null,
+        UserSession.Persona persona = UserSession.Persona.Candidate,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
@@ -54,7 +55,7 @@ public sealed class CompleteAuthUseCase(
         var session = UserSession.Create(
             userId: accountId,
             deviceId: device.Id,
-            activePersona: UserSession.Persona.Candidate,
+            activePersona: persona,
             expiresOn: DateTime.UtcNow.Add(DefaultSessionDuration));
 
         await sessionRepo.AddAsync(session, cancellationToken);

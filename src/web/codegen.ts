@@ -10,6 +10,9 @@ const config: CodegenConfig = {
           addTypename: false,
         },
         fragmentMasking: false,
+        scalars: {
+          DateTime: 'string',
+        },
       },
       documents: [
         'src/app/features/candidate/configure-apollo-angular-and-typed-graphql-code-generation/*.graphql',

@@ -1,0 +1,232 @@
+<div
+  class="step-container"
+  [class.loading]="showLoading()"
+  [class.wizard]="showWizard()"
+  [class.submitting]="showSubmitting()"
+  [class.success]="showSuccess()"
+  [class.error]="showError()"
+>
+  @if (showLoading()) {
+    <div class="loading-spinner" role="status" aria-live="polite" data-testid="loading-state">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>Loading job summary...</p>
+    </div>
+  } @else if (showForm()) {
+    <form (ngSubmit)="onSaveDraft()" novalidate>
+      <div class="step-header" [hidden]="embedded">
+        <h2>Description &amp; Preview</h2>
+        <div
+          class="progress-bar"
+          role="progressbar"
+          [attr.aria-valuenow]="progressPercent()"
+          aria-valuemin="0"
+          aria-valuemax="100"
+        >
+          <div class="progress-fill" [style.width.%]="progressPercent()"></div>
+        </div>
+        <p>Step {{ currentStepIndex() + 1 }} of {{ steps().length }}: {{ currentStepLabel() }}</p>
+      </div>
+
+      <div
+        class="step-rail"
+        [hidden]="embedded"
+        role="navigation"
+        aria-label="Description and preview progress"
+      >
+        @for (step of steps(); track step.id) {
+          <button
+            type="button"
+            class="step-button"
+            [class.active]="step.id === currentStep()"
+            [class.completed]="step.order - 1 < currentStepIndex()"
+            [disabled]="step.order - 1 > currentStepIndex()"
+            (click)="onStepClick(step.id)"
+            data-testid="step-button"
+          >
+            <span class="step-number">{{ step.order }}</span>
+            <span class="step-label">{{ step.label }}</span>
+          </button>
+        }
+      </div>
+
+      @if (currentStep() === 'description') {
+        <div class="step-content" data-testid="description-step">
+          <p class="section-intro">
+            Review the structured summary captured in the earlier steps, then add the job
+            description candidates will read.
+          </p>
+
+          @if (!hasSummary()) {
+            <p class="empty-state" data-testid="summary-empty">
+              No structured summary yet. Complete the earlier wizard steps to see them here.
+            </p>
+          } @else {
+            <section class="summary-section" data-testid="structured-summary">
+              <h3>Structured summary</h3>
+              @for (section of summary(); track section.id) {
+                <div class="summary-block" [attr.data-testid]="'summary-' + section.id">
+                  <h4>{{ section.label }}</h4>
+                  @if (section.items.length === 0) {
+                    <p class="empty-state">Not specified</p>
+                  } @else {
+                    <ul>
+                      @for (item of section.items; track item) {
+                        <li>{{ item }}</li>
+                      }
+                    </ul>
+                  }
+                </div>
+              }
+            </section>
+          }
+
+          <div class="field">
+            <label for="job-title">Job title</label>
+            <input
+              id="job-title"
+              type="text"
+              [value]="title()"
+              (input)="onTitleChange($any($event.target).value)"
+              [attr.aria-invalid]="validationErrorCode() ? 'true' : null"
+              data-testid="job-title"
+            />
+            <p class="field-hint">{{ titleLength() }}/250 characters</p>
+          </div>
+
+          <div class="field">
+            <label for="job-description">Job description</label>
+            <textarea
+              id="job-description"
+              rows="10"
+              [value]="description()"
+              (input)="onDescriptionChange($any($event.target).value)"
+              [attr.aria-invalid]="validationErrorCode() ? 'true' : null"
+              data-testid="job-description"
+            ></textarea>
+            <p class="field-hint">{{ descriptionLength() }} characters</p>
+          </div>
+
+          <button
+            type="button"
+            class="btn-add"
+            (click)="onSuggestDescription()"
+            [disabled]="!canSuggestDescription()"
+            data-testid="suggest-description"
+          >
+            Build description from summary
+          </button>
+        </div>
+      } @else {
+        <div class="step-content" data-testid="preview-step">
+          <p class="section-intro">Preview how the job will read before saving the draft.</p>
+
+          <article class="preview-card" data-testid="preview-card">
+            <h3 data-testid="preview-title">{{ title() }}</h3>
+            <pre class="preview-description" data-testid="preview-description">{{
+              description()
+            }}</pre>
+
+            <div class="preview-summary" data-testid="preview-summary">
+              <h4>Structured summary</h4>
+              @if (!hasSummary()) {
+                <p class="empty-state">No structured summary supplied.</p>
+              } @else {
+                @for (section of summary(); track section.id) {
+                  <div class="summary-block">
+                    <h5>{{ section.label }}</h5>
+                    <ul>
+                      @for (item of section.items; track item) {
+                        <li>{{ item }}</li>
+                      }
+                    </ul>
+                  </div>
+                }
+              }
+            </div>
+          </article>
+
+          <p class="save-note" data-testid="save-note">
+            {{
+              isExistingDraft()
+                ? 'This will update the existing draft.'
+                : 'This will create a new job draft.'
+            }}
+          </p>
+        </div>
+      }
+
+      @if (validationErrorMessage(); as validationMessage) {
+        <p class="validation-error" role="alert" data-testid="validation-error">
+          {{ validationMessage }}
+          <span class="error-code">[{{ validationErrorCode() }}]</span>
+        </p>
+      }
+
+      @if (submitLoading()) {
+        <p class="submitting-note" role="status" aria-live="polite" data-testid="submitting-note">
+          Saving the job draft...
+        </p>
+      }
+
+      <div class="step-actions">
+        @if (currentStep() === 'description') {
+          <button
+            type="button"
+            class="btn-next"
+            (click)="onGoToPreview()"
+            [disabled]="submitLoading()"
+            data-testid="go-to-preview"
+          >
+            Preview
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="btn-back"
+            (click)="onBackToDescription()"
+            [disabled]="submitLoading()"
+            data-testid="back-to-description"
+          >
+            Back
+          </button>
+          <button
+            type="submit"
+            class="btn-submit"
+            [disabled]="submitLoading()"
+            data-testid="save-draft"
+          >
+            {{ submitLoading() ? 'Saving...' : saveActionLabel() }}
+          </button>
+        }
+      </div>
+    </form>
+  } @else if (showSuccess()) {
+    <div class="success-state" role="status" data-testid="success-state">
+      <div class="success-icon" aria-hidden="true">✓</div>
+      <h3>Draft saved</h3>
+      <p>The job draft has been saved with its description and structured summary.</p>
+      @if (lastResult()?.saved; as savedResult) {
+        <p class="result-summary" data-testid="result-summary">
+          {{ savedResult.title }} · {{ savedResult.status }}
+        </p>
+        <p class="draft-id" data-testid="saved-draft-id">{{ savedResult.jobPostingId }}</p>
+      }
+      <button type="button" class="btn-reset" (click)="onReset()" data-testid="reset-step">
+        Edit Again
+      </button>
+    </div>
+  } @else if (showError()) {
+    <div class="error-state" role="alert" data-testid="error-state">
+      <div class="error-icon" aria-hidden="true">✕</div>
+      <h3>Could not save the draft</h3>
+      <p class="error-message" data-testid="error-message">{{ errorMessage() }}</p>
+      <p class="error-code" data-testid="error-code">{{ errorCode() }}</p>
+      <button type="button" class="btn-retry" (click)="onRetryFromError()" data-testid="retry-step">
+        Try Again
+      </button>
+      <button type="button" class="btn-reset" (click)="onReset()" data-testid="reset-step">
+        Reset
+      </button>
+    </div>
+  }
+</div>

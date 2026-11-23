@@ -1,0 +1,64 @@
+<div class="app-links-job-container" role="main">
+  <!-- Loading State Skeleton -->
+  <div *ngIf="vm() === 'loading'" class="skeleton-container" data-testid="loading-skeleton">
+    <div class="skeleton-bar skeleton-pulse"></div>
+    <div class="skeleton-card skeleton-pulse"></div>
+    <div class="skeleton-card skeleton-pulse"></div>
+  </div>
+
+  <!-- Error / Not Found State -->
+  <div *ngIf="vm() === 'error'" class="error-container" data-testid="error-state" role="alert">
+    <div class="error-icon">⚠️</div>
+    <h2>Invalid or Inactive Link</h2>
+    <p class="error-code" *ngIf="errorCode()">
+      Error code: <code>{{ errorCode() }}</code>
+    </p>
+    <p class="error-message">{{ errorMessage() || 'The shared job link could not be opened.' }}</p>
+    <div class="error-actions">
+      <button type="button" class="btn btn-secondary retry-btn" (click)="retry()">Try Again</button>
+      <a routerLink="/candidate/jobs" class="btn btn-primary">Browse Active Jobs</a>
+    </div>
+  </div>
+
+  <!-- Graceful Expired / Closed State -->
+  <div *ngIf="vm() === 'closed'" class="closed-state-container" data-testid="closed-state">
+    <div class="closed-icon">⏳</div>
+    <div class="closed-badge">
+      <span class="badge badge-expired">{{ publicJob()?.status || 'EXPIRED' }}</span>
+    </div>
+    <h1 class="closed-job-title" data-testid="closed-title">
+      {{ publicJob()?.title || 'Shared Job Opening' }}
+    </h1>
+    <p class="closed-notice">
+      This job opening has expired or is no longer accepting new applications.
+    </p>
+    <p class="closed-subtext">
+      Explore thousands of active, verified blue-collar and frontline jobs across India.
+    </p>
+
+    <div class="closed-actions">
+      <button
+        type="button"
+        class="btn btn-primary search-similar-btn"
+        (click)="onSearchSimilarJobs()"
+        [disabled]="submitting()"
+        data-testid="search-similar-btn"
+      >
+        <span>Search Similar Jobs</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Active Job Detail View -->
+  <div
+    *ngIf="vm() === 'active' && publicJob()"
+    class="active-job-view"
+    data-testid="active-job-view"
+  >
+    <iw-build-structured-job-detail-page
+      [jobId]="publicJob()!.jobPostingId"
+      data-testid="structured-job-detail"
+    >
+    </iw-build-structured-job-detail-page>
+  </div>
+</div>

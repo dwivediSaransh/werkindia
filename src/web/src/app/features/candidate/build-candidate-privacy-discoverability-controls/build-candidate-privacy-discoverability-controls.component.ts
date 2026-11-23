@@ -40,8 +40,8 @@ export class BuildCandidatePrivacyDiscoverabilityControlsComponent implements On
 
   readonly vm = signal<PrivacyViewModel>({
     state: 'loading',
-    isDiscoverableByVerifiedEmployers: true,
-    grantNotificationConsent: true,
+    isDiscoverableByVerifiedEmployers: false,
+    grantNotificationConsent: false,
     noticeVersion: 'v1.0',
     errorMessage: null,
     errorCode: null,
@@ -94,8 +94,8 @@ export class BuildCandidatePrivacyDiscoverabilityControlsComponent implements On
             input: {
               talentPoolPrivacy: {
                 discoverability: current.isDiscoverableByVerifiedEmployers
-                  ? 'VerifiedEmployersOnly'
-                  : 'Private',
+                  ? 'SEARCHABLE_VERIFIED_EMPLOYERS'
+                  : 'APPLIED_JOBS_ONLY',
                 grantTalentPoolConsent: current.grantNotificationConsent,
                 noticeVersion: current.noticeVersion,
               },

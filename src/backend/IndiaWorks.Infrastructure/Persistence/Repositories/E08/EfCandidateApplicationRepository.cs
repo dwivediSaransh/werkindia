@@ -56,7 +56,15 @@ public sealed class EfCandidateApplicationRepository(AppDbContext dbContext) : I
 
     public async Task AddAsync(CandidateApplication application, CancellationToken ct = default)
     {
+        var job = await dbContext.JobPostings.SingleAsync(x => x.Id == application.JobPostingId, ct);
+        var members = await dbContext.OrganisationMemberships.Where(x => x.OrganisationId == job.OrganisationId &&
+            x.Status == IndiaWorks.Domain.E02.MembershipStatus.Active &&
+            (x.UserAccountId == job.CreatedByUserAccountId || x.Role == IndiaWorks.Domain.E02.OrganisationRole.Owner || x.Role == IndiaWorks.Domain.E02.OrganisationRole.Admin))
+            .OrderBy(x => x.UserAccountId == job.CreatedByUserAccountId ? 0 : 1).ThenBy(x => x.CreatedAt).Take(100).ToListAsync(ct);
+        var notice = IndiaWorks.Domain.E09.EmployerApplicationNotification.Create(application.Id, job.Id, job.OrganisationId, job.CreatedByUserAccountId, members);
         await dbContext.CandidateApplications.AddAsync(application, ct);
+        dbContext.EmployerApplicationNotifications.Add(notice);
+        // One SaveChanges transaction persists the application, snapshot, audit event and durable alert.
         await dbContext.SaveChangesAsync(ct);
     }
 

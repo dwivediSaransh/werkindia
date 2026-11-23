@@ -1,0 +1,148 @@
+<div
+  class="wizard-container"
+  [class.loading]="showLoading()"
+  [class.wizard]="showWizard()"
+  [class.submitting]="showSubmitting()"
+  [class.success]="showSuccess()"
+  [class.error]="showError()"
+>
+  @if (showLoading()) {
+    <div class="loading-spinner">
+      <div class="spinner"></div>
+      <p>Loading vacancy, urgency, and job location options...</p>
+    </div>
+  } @else if (showWizard()) {
+    <form (ngSubmit)="onSubmit()" #wizardForm="ngForm">
+      <div class="wizard-header">
+        <h2>Job Details</h2>
+        <div class="progress-bar">
+          <div class="progress-fill" [style.width.%]="progressPercent()"></div>
+        </div>
+        <p>{{ currentStepLabel() }} ({{ progressPercent() }}%)</p>
+      </div>
+
+      <div class="wizard-steps">
+        @for (step of steps(); track step.id) {
+          <div
+            class="wizard-step"
+            [class.active]="step.id === currentStep()"
+            [class.completed]="step.order - 1 < currentStepIndex()"
+            (click)="onStepClick(step.id)"
+          >
+            <div class="step-number">{{ step.order }}</div>
+            <div class="step-label">{{ step.label }}</div>
+          </div>
+        }
+      </div>
+
+      <div class="wizard-content">
+        @switch (currentStep()) {
+          @case ('vacancy') {
+            <div class="vacancy-section">
+              <label for="vacancy-select">How many positions do you need to fill?</label>
+              <select
+                id="vacancy-select"
+                [(ngModel)]="selectedVacancyId"
+                name="vacancy"
+                (change)="onVacancySelect(selectedVacancyId())"
+                #vacancySelect="ngModel"
+                required
+              >
+                <option value="">Select vacancy count...</option>
+                @for (option of vacancyOptions(); track option.id) {
+                  <option [value]="option.id">{{ option.name }}</option>
+                }
+              </select>
+              @if (vacancySelect?.touched && vacancySelect?.invalid) {
+                <div class="validation-error">Please select a vacancy count</div>
+              }
+            </div>
+          }
+          @case ('urgency') {
+            <div class="urgency-section">
+              <label for="urgency-select">How quickly do you need to fill this position?</label>
+              <select
+                id="urgency-select"
+                [(ngModel)]="selectedUrgencyId"
+                name="urgency"
+                (change)="onUrgencySelect(selectedUrgencyId())"
+                #urgencySelect="ngModel"
+                required
+              >
+                <option value="">Select urgency level...</option>
+                @for (option of urgencyOptions(); track option.id) {
+                  <option [value]="option.id">{{ option.name }} - {{ option.description }}</option>
+                }
+              </select>
+              @if (urgencySelect?.touched && urgencySelect?.invalid) {
+                <div class="validation-error">Please select a fill urgency</div>
+              }
+            </div>
+          }
+          @case ('job-location') {
+            <div class="job-location-section">
+              <label for="location-select">Where is the job located?</label>
+              <select
+                id="location-select"
+                [(ngModel)]="selectedJobLocationId"
+                name="location"
+                (change)="onJobLocationSelect(selectedJobLocationId())"
+                #locationSelect="ngModel"
+                required
+              >
+                <option value="">Select job location...</option>
+                @for (option of jobLocationOptions(); track option.id) {
+                  <option [value]="option.id">
+                    {{ option.name }} ({{ option.type | titlecase
+                    }}{{ option.type === 'pin' ? '' : ':' }}{{ option.value }})
+                  </option>
+                }
+              </select>
+              @if (locationSelect?.touched && locationSelect?.invalid) {
+                <div class="validation-error">Please select a job location</div>
+              }
+
+              @if (jobLocationDetails()) {
+                <div class="location-preview">
+                  <strong
+                    >Selected: {{ jobLocationDetails()?.value }} ({{
+                      jobLocationDetails()?.type | titlecase
+                    }})</strong
+                  >
+                </div>
+              }
+            </div>
+          }
+        }
+      </div>
+
+      <div class="wizard-actions">
+        <button type="button" class="btn-back" (click)="onBackStep()" [disabled]="!canGoBack()">
+          Back
+        </button>
+        <button type="submit" class="btn-next" [disabled]="submitLoading()">
+          @if (submitLoading()) {
+            Submitting...
+          } @else {
+            Next Step
+          }
+        </button>
+      </div>
+    </form>
+  } @else if (showSuccess()) {
+    <div class="success-state">
+      <div class="success-icon">✓</div>
+      <h3>Job details saved successfully!</h3>
+      <p>Your vacancy, urgency, and job location selections have been recorded.</p>
+      <button type="button" class="btn-reset" (click)="onReset()">Create Another Job</button>
+    </div>
+  } @else if (showError()) {
+    <div class="error-state">
+      <div class="error-icon">✕</div>
+      <h3>Something went wrong</h3>
+      <p class="error-message">{{ errorMessage() }}</p>
+      <button type="button" class="btn-retry" (click)="onRetryFromError()">Try Again</button>
+      <button type="button" class="btn-reset" (click)="onReset()">Reset Form</button>
+    </div>
+  }
+</div>

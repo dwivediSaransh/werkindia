@@ -5,6 +5,7 @@ describe('AuthSessionStore', () => {
   let store: AuthSessionStore;
 
   beforeEach(() => {
+    sessionStorage.clear();
     TestBed.configureTestingModule({
       providers: [AuthSessionStore],
     });
@@ -15,6 +16,35 @@ describe('AuthSessionStore', () => {
     expect(store.isAuthenticated()).toBeFalsy();
     expect(store.accessToken()).toBeNull();
     expect(store.userId()).toBeNull();
+  });
+
+  it('restores an unexpired employer session after a page reload', () => {
+    store.setSession({
+      accessToken: 'reload-token',
+      refreshTokenHash: 'refresh-hash',
+      userId: 'user',
+      deviceId: 'device',
+      sessionId: 'session',
+      persona: 'Employer',
+      expiresOn: new Date(Date.now() + 60_000),
+    });
+    const restored = new AuthSessionStore();
+    expect(restored.userId()).toBe('user');
+    expect(restored.persona()).toBe('Employer');
+    expect(restored.isAuthenticated()).toBeTruthy();
+  });
+
+  it('does not restore an expired session', () => {
+    store.setSession({
+      accessToken: 'expired-token',
+      refreshTokenHash: null,
+      userId: 'user',
+      deviceId: null,
+      sessionId: null,
+      persona: 'Employer',
+      expiresOn: new Date(Date.now() - 60_000),
+    });
+    expect(new AuthSessionStore().isAuthenticated()).toBeFalsy();
   });
 
   it('sets and clears session', () => {

@@ -1,0 +1,28 @@
+query CandidateAccessStatus($organisationId: ID!) {
+  candidateAccessStatus(organisationId: $organisationId) {
+    freeLimit
+    freeUsed
+    freeRemaining
+    freeAllowanceExhausted
+    paidAccessActive
+    paywallActive
+  }
+}
+
+mutation UnlockCandidateProfile($input: UnlockCandidateProfileInput!) {
+  unlockCandidateProfile(input: $input) {
+    decision
+    source
+    paywallCode
+    paywallMessage
+    upgradePlanCodes
+    accessStatus {
+      freeLimit
+      freeUsed
+      freeRemaining
+      freeAllowanceExhausted
+      paidAccessActive
+      paywallActive
+    }
+  }
+}

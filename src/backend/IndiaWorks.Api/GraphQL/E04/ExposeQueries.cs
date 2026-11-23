@@ -1,6 +1,7 @@
 using HotChocolate;
 using HotChocolate.Types;
 using IndiaWorks.Application.Features.E04.Provision;
+using IndiaWorks.Application.Features.E04.Implement;
 using IndiaWorks.Api.GraphQL.E04.Types;
 using IndiaWorks.Domain.E04;
 
@@ -129,5 +130,147 @@ public sealed class CandidateAccessStatusQueries
                 PaidAccessActive = false // Would need entitlement check to determine this
             };
         }
+    }
+    [GraphQLDescription("Returns the list of active subscription plans.")]
+    [GraphQLName("getPlans")]
+    public async Task<List<PlanType>> GetPlans(
+        [Service] ISubscriptionPlanRepository planRepository,
+        CancellationToken cancellationToken)
+    {
+        var plans = await planRepository.GetActivePlansAsync(cancellationToken);
+        return plans.Select(p => new PlanType
+        {
+            MonthlyAmount = p.Versions.Where(v => v.Interval == BillingInterval.Monthly).OrderByDescending(v => v.CreatedAt).FirstOrDefault()?.Amount,
+            YearlyAmount = p.Versions.Where(v => v.Interval == BillingInterval.Yearly).OrderByDescending(v => v.CreatedAt).FirstOrDefault()?.Amount,
+            Currency = p.Versions.Where(v => v.Interval == BillingInterval.Monthly).OrderByDescending(v => v.CreatedAt).FirstOrDefault()?.Currency ?? "INR",
+            FreeTrialDays = p.Versions.Where(v => v.Interval == BillingInterval.Monthly).OrderByDescending(v => v.CreatedAt).FirstOrDefault()?.TrialDays,
+            Id = p.Id,
+            Code = p.Code,
+            Name = p.Name,
+            Description = p.Description,
+            IsActive = p.IsActive,
+            CreatedAt = p.CreatedAt
+        }).ToList();
+    }
+
+    [GraphQLDescription("Returns the current subscription for the organisation.")]
+    public async Task<OrganisationSubscriptionType?> GetSubscription(
+        Guid organisationId,
+        [Service] IOrganisationSubscriptionRepository subscriptionRepository,
+        [Service] ISubscriptionPlanRepository planRepository,
+        CancellationToken cancellationToken)
+    {
+        var subscription = await subscriptionRepository.GetActiveSubscriptionByOrganisationIdAsync(organisationId, cancellationToken);
+        if (subscription == null)
+        {
+            return null;
+        }
+
+        var plan = await planRepository.GetByIdAsync(subscription.PlanId, cancellationToken);
+        return new OrganisationSubscriptionType
+        {
+            Id = subscription.Id,
+            PlanId = subscription.PlanId,
+            PlanCode = plan?.Code ?? string.Empty,
+            PlanName = plan?.Name ?? string.Empty,
+            Status = (SubscriptionStatusType)subscription.Status,
+            CurrentPeriodStart = subscription.CurrentPeriodStart,
+            CurrentPeriodEnd = subscription.CurrentPeriodEnd,
+            CancelAtPeriodEnd = subscription.CancelAtPeriodEnd,
+            CreatedAt = subscription.CreatedAt
+        };
+    }
+
+    [GraphQLDescription("Returns the usage of free candidate unlocks for the organisation.")]
+    public async Task<OrganisationUsageType> GetUsage(
+        Guid organisationId,
+        [Service] IOrganisationCommercialAccessStateRepository accessStateRepository,
+        CancellationToken cancellationToken)
+    {
+        var accessState = await accessStateRepository.GetByOrganisationIdAsync(organisationId, cancellationToken);
+        if (accessState == null)
+        {
+            return new OrganisationUsageType
+            {
+                FreeCandidateUnlockLimit = 0,
+                FreeCandidateUnlockUsed = 0,
+                FreeCandidateUnlockRemaining = 0
+            };
+        }
+
+        return new OrganisationUsageType
+        {
+            FreeCandidateUnlockLimit = accessState.FreeCandidateUnlockLimit,
+            FreeCandidateUnlockUsed = accessState.FreeCandidateUnlockUsed,
+            FreeCandidateUnlockRemaining = accessState.FreeCandidateUnlockLimit - accessState.FreeCandidateUnlockUsed
+        };
+    }
+
+    [GraphQLDescription("Returns the list of available add-ons for purchase.")]
+    [GraphQLName("getAvailableAddOns")]
+    public List<AddOnOptionType> GetAvailableAddOns()
+    {
+        return new List<AddOnOptionType>
+        {
+            new AddOnOptionType
+            {
+                Type = AddOnType.Unlock,
+                Name = "Candidate Unlock",
+                Description = "Unlock a candidate profile to view their full details."
+            },
+            new AddOnOptionType
+            {
+                Type = AddOnType.Reveal,
+                Name = "Contact Reveal",
+                Description = "Reveal a candidate's contact information."
+            },
+            new AddOnOptionType
+            {
+                Type = AddOnType.Promotion,
+                Name = "Job Slot Promotion",
+                Description = "Promote a job posting to increase visibility."
+            },
+            new AddOnOptionType
+            {
+                Type = AddOnType.CandidateUnlock,
+                Name = "Candidate Unlock Bundle",
+                Description = "Bundle of multiple candidate unlocks at a discounted rate."
+            }
+        };
+    }
+
+    [GraphQLDescription("Returns the entitlement balances for the organisation.")]
+    [GraphQLName("getEntitlementBalances")]
+    public List<EntitlementBalanceType> GetEntitlementBalances(Guid organisationId)
+    {
+        // TODO: Implement actual entitlement balance calculation from usage events.
+        // For now, return a placeholder list.
+        return new List<EntitlementBalanceType>
+        {
+            new EntitlementBalanceType
+            {
+                EntitlementDefinitionCode = "CANDIDATE_UNLOCK",
+                Limit = 0,
+                Used = 0
+            },
+            new EntitlementBalanceType
+            {
+                EntitlementDefinitionCode = "CONTACT_REVEALS",
+                Limit = 0,
+                Used = 0
+            },
+            new EntitlementBalanceType
+            {
+                EntitlementDefinitionCode = "JOB_SLOTS",
+                Limit = 0,
+                Used = 0
+            },
+            new EntitlementBalanceType
+            {
+                EntitlementDefinitionCode = "CANDIDATE_UNLOCK_BUNDLE",
+                Limit = 0,
+                Used = 0
+            }
+        };
     }
 }

@@ -67,6 +67,7 @@ public sealed class EfJobSearchProjectionRepository(AppDbContext dbContext) : IJ
     public async Task<IReadOnlyList<JobSearchProjection>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         return await dbContext.JobSearchProjections
+            .Where(projection => dbContext.JobPostings.Any(job => job.Id == projection.JobPostingId && job.Status == IndiaWorks.Domain.E05.DraftStatus.Published && (job.ExpiresAt == null || job.ExpiresAt > DateTime.UtcNow)))
             .Include(x => x.Skills)
             .Include(x => x.Languages)
             .Include(x => x.Credentials)

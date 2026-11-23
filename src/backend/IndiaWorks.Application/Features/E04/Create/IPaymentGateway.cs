@@ -6,7 +6,8 @@ namespace IndiaWorks.Application.Features.E04.Create
 {
     /// <summary>
     /// Abstraction for a payment gateway that provides provider-neutral operations
-    /// for creating checkout sessions, canceling sessions, and verifying webhooks.
+    /// for creating checkout sessions, canceling sessions, verifying webhooks,
+    /// and creating add-on purchase payments.
     /// </summary>
     public interface IPaymentGateway
     {
@@ -20,6 +21,10 @@ namespace IndiaWorks.Application.Features.E04.Create
 
         Task<VerifyWebhookResult> VerifyWebhookAsync(
             VerifyWebhookRequest request,
+            CancellationToken cancellationToken = default);
+
+        Task<CreateAddOnPaymentResult> CreateAddOnPaymentAsync(
+            CreateAddOnPaymentRequest request,
             CancellationToken cancellationToken = default);
     }
 }

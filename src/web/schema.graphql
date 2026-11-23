@@ -55,6 +55,7 @@ enum EmployerSectorInput {
 
 scalar UUID
 scalar DateTime
+scalar Float
 
 enum EmployerSectorInput {
   Private
@@ -80,6 +81,12 @@ type Mutation {
   inviteMember(input: InviteMemberInput!): InviteMemberPayload!
   acceptInvitation(input: AcceptInvitationInput!): AcceptInvitationPayload!
   revokeInvitation(input: RevokeInvitationInput!): RevokeInvitationPayload!
+
+  createCheckoutSession(input: CreateCheckoutSessionInputType!): CreateCheckoutSessionResultType!
+  changePlan(input: ChangePlanInputType!): OrganisationSubscriptionType!
+  cancelSubscription(organisationId: ID!): Boolean!
+
+  unlockCandidateProfile(input: UnlockCandidateProfileInput!): UnlockCandidateProfileResult
 }
 
 type OrganisationSummary {
@@ -288,4 +295,114 @@ type Query {
   taxonomyVersions: [TaxonomyVersionSummary!]!
   geographies(type: GeographyType, search: String, hasCoordinates: Boolean): [GeographySummary!]!
   geographyHierarchy(type: GeographyType, search: String): [GeographySummary!]!
+
+  getPlans: [PlanType!]!
+  getSubscription(organisationId: ID!): OrganisationSubscriptionType
+  getUsage(organisationId: ID!): OrganisationUsageType
+
+  candidateAccessStatus(organisationId: ID!): CandidateAccessStatusResult
+}
+
+# Type representing a subscription plan.
+type PlanType {
+  id: ID!
+  Code: String!
+  Name: String!
+  Description: String
+  IsActive: Boolean!
+  CreatedAt: DateTime!
+}
+
+# Type representing the organisation's subscription.
+type OrganisationSubscriptionType {
+  id: ID!
+  planId: ID!
+  planCode: String!
+  planName: String!
+  status: SubscriptionStatusType!
+  currentPeriodStart: DateTime!
+  currentPeriodEnd: DateTime!
+  cancelAtPeriodEnd: Boolean!
+  createdAt: DateTime!
+}
+
+# Type representing the organisation's usage of free candidate unlocks.
+type OrganisationUsageType {
+  freeCandidateUnlockLimit: Int!
+  freeCandidateUnlockUsed: Int!
+  freeCandidateUnlockRemaining: Int!
+}
+
+# Input type for creating a checkout session.
+input CreateCheckoutSessionInputType {
+  organisationId: ID!
+  planCode: String!
+  successUrl: String
+  cancelUrl: String
+}
+
+# Result type for creating a checkout session.
+type CreateCheckoutSessionResultType {
+  checkoutUrl: String!
+  sessionId: String!
+  providerSessionId: String
+  success: Boolean!
+  errorCode: String
+  errorMessage: String
+}
+
+# Input type for changing the organisation's subscription plan.
+input ChangePlanInputType {
+  organisationId: ID!
+  newPlanId: ID!
+}
+
+# Enum representing the subscription status.
+enum SubscriptionStatusType {
+  Trialing
+  Active
+  Suspended
+  PastDue
+  Canceled
+  Incomplete
+  IncompleteExpired
+}
+
+# Type representing the result of the candidate access status query.
+type CandidateAccessStatusResult {
+  freeLimit: Int!
+  freeUsed: Int!
+  freeRemaining: Int!
+  freeAllowanceExhausted: Boolean!
+  paidAccessActive: Boolean!
+  paywallActive: Boolean!
+}
+
+# Input for the unlock candidate profile mutation.
+input UnlockCandidateProfileInput {
+  organisationId: ID!
+  candidateProfileId: ID!
+  callerUserId: ID!
+  idempotencyKey: String
+}
+
+# Result of the unlock candidate profile mutation.
+type UnlockCandidateProfileResult {
+  decision: String!
+  source: String
+  paywallCode: String
+  paywallMessage: String
+  upgradePlanCodes: [String!]!
+  accessStatus: CandidateAccessStatusResult!
+}
+
+type InvoiceType {
+  id: Long!
+  organisationId: UUID!
+  totalAmount: Float!
+  currency: String!
+  status: String!
+  transactionCount: Int!
+  startDate: DateTime
+  endDate: DateTime
 }

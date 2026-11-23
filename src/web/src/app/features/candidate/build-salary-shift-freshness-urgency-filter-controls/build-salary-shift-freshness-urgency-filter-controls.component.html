@@ -1,0 +1,95 @@
+<div class="salary-urgency-filter">
+  <div class="filter-header">
+    <h3>Salary, Shift & Urgency</h3>
+    <button type="button" class="btn-reset" (click)="resetFilters()">Reset</button>
+  </div>
+
+  <form (ngSubmit)="emitFilters()">
+    <!-- Salary Minimum -->
+    <div class="filter-group">
+      <label>Minimum Monthly Salary (₹)</label>
+      <div class="salary-inputs">
+        <input
+          type="number"
+          [(ngModel)]="salaryMinValue"
+          name="salaryMin"
+          placeholder="Min ₹ (e.g. 15000)"
+          min="0"
+          step="1000"
+        />
+        <span>to</span>
+        <input
+          type="number"
+          [(ngModel)]="salaryMaxValue"
+          name="salaryMax"
+          placeholder="Max ₹ (optional)"
+          min="0"
+          step="1000"
+        />
+      </div>
+      <div class="preset-chips">
+        <button
+          type="button"
+          *ngFor="let preset of presetSalaries"
+          class="preset-chip"
+          [class.active]="salaryMin() === preset"
+          (click)="setSalaryMin(preset)"
+        >
+          ₹{{ preset / 1000 }}k+
+        </button>
+      </div>
+    </div>
+
+    <!-- Shift Preference -->
+    <div class="filter-group">
+      <label>Work Shift</label>
+      <div class="options-grid">
+        <label *ngFor="let s of shiftOptions" class="option-chip">
+          <input
+            type="checkbox"
+            [checked]="selectedShifts().includes(s.id)"
+            (change)="toggleShift(s.id)"
+          />
+          <span class="label">{{ s.label }}</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Freshness / Date Posted -->
+    <div class="filter-group">
+      <label>Date Posted</label>
+      <div class="radio-chips">
+        <button
+          type="button"
+          *ngFor="let f of freshnessOptions"
+          class="radio-chip"
+          [class.active]="postedWithin() === f.id"
+          (click)="setPostedWithin(f.id)"
+        >
+          {{ f.label }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Hiring Urgency -->
+    <div class="filter-group">
+      <label>Hiring Urgency</label>
+      <div class="radio-chips">
+        <button
+          type="button"
+          *ngFor="let u of urgencyOptions"
+          class="radio-chip"
+          [class.active]="urgency() === u.id"
+          (click)="setUrgency(u.id)"
+        >
+          {{ u.label }}
+        </button>
+      </div>
+    </div>
+
+    <div class="filter-actions">
+      <button type="submit" class="btn-primary">Apply</button>
+      <button type="button" class="btn-secondary" (click)="resetFilters()">Clear</button>
+    </div>
+  </form>
+</div>

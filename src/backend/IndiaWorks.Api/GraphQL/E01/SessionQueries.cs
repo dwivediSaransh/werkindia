@@ -12,8 +12,10 @@ public sealed class SessionQueries
     public async Task<IReadOnlyList<UserSession>> MeSessions(
         Guid userId,
         [Service] PersonaResolutionService personaService,
+        [Service] IHttpContextAccessor accessor,
         CancellationToken cancellationToken)
     {
+        IndiaWorks.Api.Security.AuthenticatedCaller.Require(accessor, userId);
         if (userId == Guid.Empty)
         {
             throw new ArgumentOutOfRangeException(nameof(userId), "UserId is required.");

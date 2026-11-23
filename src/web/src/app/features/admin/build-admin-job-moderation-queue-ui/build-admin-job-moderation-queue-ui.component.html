@@ -1,0 +1,123 @@
+<div class="admin-container">
+  <header class="admin-header">
+    <h1>Job Moderation Queue</h1>
+    <p class="subtitle">
+      Review structured job, organisation verification and report context before decision.
+    </p>
+  </header>
+
+  <!-- Server/transport error -->
+  <div *ngIf="vm().error" class="alert alert-error" role="alert">
+    <span class="error-code">[{{ vm().errorCode || 'ERROR' }}]</span>
+    <span>{{ vm().error }}</span>
+  </div>
+
+  <!-- Decision success feedback -->
+  <div *ngIf="vm().successMessage" class="alert alert-success" role="status">
+    <span>{{ vm().successMessage }}</span>
+  </div>
+
+  <!-- Loading state -->
+  <div *ngIf="vm().loading" class="loading-state">
+    <div class="spinner" aria-label="Loading moderation queue"></div>
+    <p>Loading moderation queue...</p>
+  </div>
+
+  <!-- Empty state -->
+  <div *ngIf="!vm().loading && vm().queue && vm().queue!.edges.length === 0" class="empty-state">
+    <div class="empty-icon" aria-hidden="true">✅</div>
+    <h2>No pending reviews</h2>
+    <p>All job postings have been moderated.</p>
+  </div>
+
+  <!-- Queue list + decision panel (data loaded) -->
+  <div *ngIf="!vm().loading && vm().queue && vm().queue!.edges.length > 0" class="queue-layout">
+    <!-- Review list -->
+    <section class="queue-list">
+      <article
+        *ngFor="let edge of vm().queue!.edges"
+        class="review-card"
+        [class.selected]="vm().selectedNode?.jobPostingId === edge.node.jobPostingId"
+        (click)="onSelectNode(edge.node)"
+      >
+        <div class="review-main">
+          <h3 class="review-title">{{ edge.node.jobTitle }}</h3>
+          <p class="review-org">{{ edge.node.organisationName ?? 'Unorganised' }}</p>
+        </div>
+        <div class="review-meta">
+          <span class="badge" [class]="'status-badge status-' + edge.node.status.toLowerCase()">
+            {{ moderationStatusLabel(edge.node.status) }}
+          </span>
+          <span class="muted">{{ edge.node.createdAt | date: 'medium' }}</span>
+        </div>
+        <p class="review-reason" *ngIf="edge.node.reason">Reason: {{ edge.node.reason }}</p>
+      </article>
+    </section>
+
+    <!-- Decision panel -->
+    <aside class="decision-panel" *ngIf="vm().selectedNode as node">
+      <header class="panel-header">
+        <h2>Review decision</h2>
+        <button type="button" class="btn btn-outline btn-sm" (click)="onCancelDecision()">
+          Cancel
+        </button>
+      </header>
+
+      <p class="decision-node-summary">
+        <strong>{{ node.jobTitle }}</strong> · {{ node.organisationName ?? 'Unorganised' }}
+      </p>
+
+      <div class="form-group">
+        <label for="decision">Decision</label>
+        <select id="decision" [(ngModel)]="selectedDecision" class="form-control">
+          <option value="Approve">Approve</option>
+          <option value="Reject">Reject</option>
+          <option value="Suspend">Suspend</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="decisionReason">Reason (required)</label>
+        <textarea
+          id="decisionReason"
+          [(ngModel)]="decisionReason"
+          rows="3"
+          placeholder="Explain the decision for the audit log."
+          class="form-control"
+        ></textarea>
+      </div>
+
+      <div class="decision-actions">
+        <button
+          type="button"
+          class="btn btn-primary"
+          [disabled]="vm().submitting"
+          (click)="onTakeApprove()"
+        >
+          {{ vm().submitting ? 'Submitting...' : 'Approve' }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="vm().submitting"
+          (click)="onTakeReject()"
+        >
+          {{ vm().submitting ? 'Submitting...' : 'Reject' }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-outline"
+          [disabled]="vm().submitting"
+          (click)="onTakeSuspend()"
+        >
+          {{ vm().submitting ? 'Submitting...' : 'Suspend' }}
+        </button>
+      </div>
+
+      <div *ngIf="vm().submitError" class="alert alert-error" role="alert">
+        <span class="error-code">[{{ vm().submitErrorCode || 'ERROR' }}]</span>
+        <span>{{ vm().submitError }}</span>
+      </div>
+    </aside>
+  </div>
+</div>

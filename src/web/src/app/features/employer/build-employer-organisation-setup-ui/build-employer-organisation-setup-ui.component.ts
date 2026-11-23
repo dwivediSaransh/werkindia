@@ -12,6 +12,7 @@ import { TitleCasePipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
+import { AuthSessionStore } from '../../../core/auth/auth-session.store';
 import {
   MyOrganisationsDocument,
   MyOrganisationsQuery,
@@ -78,6 +79,7 @@ const SECTORS: { value: EmployerSectorInput; label: string }[] = [
 export class BuildEmployerOrganisationSetupUiComponent implements OnInit, OnDestroy {
   private readonly apollo = inject(Apollo);
   private readonly router = inject(Router);
+  private readonly session = inject(AuthSessionStore);
 
   readonly vm = signal<ViewModel>({
     state: 'loading',
@@ -200,6 +202,7 @@ export class BuildEmployerOrganisationSetupUiComponent implements OnInit, OnDest
 
   onContinueWithSelection(): void {
     if (this.vm().selectedOrganisationId) {
+      this.persistOrganisation(this.vm().selectedOrganisationId!);
       this.router.navigate(['/employer']);
     }
   }
@@ -227,12 +230,12 @@ export class BuildEmployerOrganisationSetupUiComponent implements OnInit, OnDest
   // ── Form input handlers ───────────────────────────────────────────────
 
   onLegalNameInput(value: string): void {
-    const trimmed = value.trim().slice(0, 200);
+    const trimmed = value.slice(0, 200);
     this.vm.update((v) => ({
       ...v,
       legalName: trimmed,
-      canSubmitLegalName: trimmed.length >= 2,
-      canSubmitCreate: trimmed.length >= 2,
+      canSubmitLegalName: trimmed.trim().length >= 2,
+      canSubmitCreate: trimmed.trim().length >= 2,
       createError: null,
     }));
   }
@@ -240,7 +243,7 @@ export class BuildEmployerOrganisationSetupUiComponent implements OnInit, OnDest
   onTradeNameInput(value: string): void {
     this.vm.update((v) => ({
       ...v,
-      tradeName: value.trim().slice(0, 100),
+      tradeName: value.slice(0, 100),
     }));
   }
 
@@ -296,8 +299,8 @@ export class BuildEmployerOrganisationSetupUiComponent implements OnInit, OnDest
 
     const input: CreateOrganisationInput = {
       creatorUserAccountId: userId,
-      legalName: this.vm().legalName,
-      tradeName: this.vm().tradeName || undefined,
+      legalName: this.vm().legalName.trim(),
+      tradeName: this.vm().tradeName.trim() || undefined,
       sector: this.vm().sector || undefined,
       employeeBand: this.vm().employeeBand || undefined,
       organisationType: this.vm().organisationType || undefined,
@@ -347,6 +350,7 @@ export class BuildEmployerOrganisationSetupUiComponent implements OnInit, OnDest
       }
 
       const currentLegalName = this.vm().legalName;
+      this.persistOrganisation(result.organisationId!);
       this.vm.update((v) => ({
         ...v,
         state: 'success',
@@ -411,18 +415,14 @@ export class BuildEmployerOrganisationSetupUiComponent implements OnInit, OnDest
   // ── Private helpers ───────────────────────────────────────────────────
 
   private extractUserId(): string | null {
-    // Try to get user ID from session storage or a service
-    // For now, use a placeholder - in real app, inject AuthSessionStore
-    try {
-      const store = localStorage.getItem('indiaworks_session');
-      if (store) {
-        const session = JSON.parse(store);
-        return session.userId || session.user_id || null;
-      }
-    } catch {
-      // ignore
-    }
-    return null;
+    return this.session.userId();
+  }
+
+  private persistOrganisation(organisationId: string): void {
+    localStorage.setItem(
+      'indiaworks_session',
+      JSON.stringify({ userId: this.session.userId(), organisationId }),
+    );
   }
 
   private extractErrorCode(error: unknown): string | null {

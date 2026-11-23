@@ -1,0 +1,396 @@
+import { Component, ChangeDetectionStrategy, inject, signal, computed } from '@angular/core';
+import { Router } from '@angular/router';
+import { Apollo } from 'apollo-angular';
+import { firstValueFrom } from 'rxjs';
+import { DocumentNode } from 'graphql';
+import { DatePipe } from '@angular/common';
+import { BuildInvoiceHistorySectionOnEmployerBillingPageComponent } from '../build-invoice-history-section-on-employer-billing-page/build-invoice-history-section-on-employer-billing-page.component';
+
+import {
+  GetPlansDocument,
+  GetPlansQuery,
+  GetPlansQueryVariables,
+  GetSubscriptionDocument,
+  GetSubscriptionQuery,
+  GetSubscriptionQueryVariables,
+  GetUsageDocument,
+  GetUsageQuery,
+  GetUsageQueryVariables,
+  CreateCheckoutSessionDocument,
+  CreateCheckoutSessionMutation,
+  CreateCheckoutSessionMutationVariables,
+  ChangePlanDocument,
+  ChangePlanMutation,
+  ChangePlanMutationVariables,
+  CancelSubscriptionDocument,
+  CancelSubscriptionMutation,
+  CancelSubscriptionMutationVariables,
+} from '../../../core/graphql/generated/graphql';
+
+type ViewState = 'loading' | 'success' | 'error';
+type PlanCycle = 'monthly' | 'yearly';
+
+interface Plan {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  isActive: boolean;
+  createdAt: string;
+}
+
+interface Subscription {
+  id: string;
+  planId: string;
+  planCode: string;
+  planName: string;
+  status: string; // In a real app, we'd use an enum, but for simplicity we'll use string.
+  currentPeriodStart: string;
+  currentPeriodEnd: string;
+  cancelAtPeriodEnd: boolean;
+  createdAt: string;
+}
+
+interface Usage {
+  freeCandidateUnlockLimit: number;
+  freeCandidateUnlockUsed: number;
+  freeCandidateUnlockRemaining: number;
+}
+
+interface ViewModel {
+  state: ViewState;
+  plans: Plan[];
+  subscription: Subscription | null;
+  usage: Usage | null;
+  errorMessage: string | null;
+  selectedCycle: PlanCycle;
+  loadingAction: boolean;
+}
+
+const DEFAULT_VIEW_MODEL: ViewModel = {
+  state: 'loading',
+  plans: [],
+  subscription: null,
+  usage: null,
+  errorMessage: null,
+  selectedCycle: 'monthly',
+  loadingAction: false,
+};
+
+@Component({
+  selector: 'iw-build-employer-billing-and-subscription-page',
+  standalone: true,
+  imports: [DatePipe, BuildInvoiceHistorySectionOnEmployerBillingPageComponent],
+  templateUrl: './build-employer-billing-and-subscription-page.component.html',
+  styleUrl: './build-employer-billing-and-subscription-page.component.scss',
+})
+export class BuildEmployerBillingAndSubscriptionPageComponent {
+  private readonly apollo = inject(Apollo);
+  private readonly router = inject(Router);
+
+  readonly vm = signal<ViewModel>(DEFAULT_VIEW_MODEL);
+
+  // Template-bound derived signals
+  readonly showLoading = computed(() => this.vm().state === 'loading');
+  readonly showSuccess = computed(() => this.vm().state === 'success');
+  readonly showError = computed(() => this.vm().state === 'error');
+  readonly errorMessage = computed(() => this.vm().errorMessage);
+  readonly plans = computed(() => this.vm().plans);
+  readonly subscription = computed(() => this.vm().subscription);
+  readonly usage = computed(() => this.vm().usage);
+  readonly selectedCycle = computed(() => this.vm().selectedCycle);
+
+  // Plan pricing (example values)
+  readonly monthlyPrice = computed(() => '₹499/mo');
+  readonly yearlyPrice = computed(() => '₹4,790/yr');
+  readonly yearlySavings = computed(() => 'Save 20%');
+
+  readonly isActionLoading = computed(() => this.vm().loadingAction);
+
+  ngOnInit(): void {
+    void this.loadData();
+  }
+
+  loadData(): Promise<void> {
+    this.vm.update((v) => ({ ...v, state: 'loading', errorMessage: null }));
+
+    // Load plans, subscription, and usage in parallel
+    const plansObs = this.apollo.query<GetPlansQuery, GetPlansQueryVariables>({
+      query: GetPlansDocument,
+      fetchPolicy: 'network-only',
+    });
+
+    const subscriptionObs = this.apollo.query<GetSubscriptionQuery, GetSubscriptionQueryVariables>({
+      query: GetSubscriptionDocument,
+      variables: { organisationId: this.getOrganisationId() },
+      fetchPolicy: 'network-only',
+    });
+
+    const usageObs = this.apollo.query<GetUsageQuery, GetUsageQueryVariables>({
+      query: GetUsageDocument,
+      variables: { organisationId: this.getOrganisationId() },
+      fetchPolicy: 'network-only',
+    });
+
+    // We'll use Promise.all to wait for all three
+    return Promise.all([
+      firstValueFrom(plansObs),
+      firstValueFrom(subscriptionObs),
+      firstValueFrom(usageObs),
+    ])
+      .then(([plansResult, subscriptionResult, usageResult]) => {
+        const plans = (plansResult.data?.getPlans ?? []).map((p: any) => ({
+          id: p.id,
+          code: p.code ?? p.Code,
+          name: p.name ?? p.Name,
+          description: p.description ?? p.Description ?? null,
+          isActive: p.isActive ?? p.IsActive,
+          createdAt: String(p.createdAt ?? p.CreatedAt),
+        }));
+
+        const sub = subscriptionResult.data?.getSubscription;
+        const subscription = sub
+          ? {
+              id: sub.id,
+              planId: sub.planId,
+              planCode: sub.planCode,
+              planName: sub.planName,
+              status: sub.status,
+              currentPeriodStart: String(sub.currentPeriodStart),
+              currentPeriodEnd: String(sub.currentPeriodEnd),
+              cancelAtPeriodEnd: sub.cancelAtPeriodEnd,
+              createdAt: String(sub.createdAt),
+            }
+          : null;
+
+        const usage = usageResult.data?.getUsage
+          ? {
+              freeCandidateUnlockLimit: usageResult.data.getUsage.freeCandidateUnlockLimit,
+              freeCandidateUnlockUsed: usageResult.data.getUsage.freeCandidateUnlockUsed,
+              freeCandidateUnlockRemaining: usageResult.data.getUsage.freeCandidateUnlockRemaining,
+            }
+          : null;
+
+        this.vm.update((v) => ({
+          ...v,
+          state: 'success',
+          plans,
+          subscription,
+          usage,
+        }));
+      })
+      .catch((err) => {
+        console.error('Error loading billing data:', err);
+        this.vm.update((v) => ({
+          ...v,
+          state: 'error',
+          errorMessage: 'Failed to load data. Please try again.',
+        }));
+      });
+  }
+
+  private getOrganisationId(): string {
+    // In a real app, this would come from auth state.
+    // For now, we'll return a placeholder or try to get from localStorage.
+    try {
+      const session = localStorage.getItem('indiaworks_session');
+      if (session) {
+        const parsed = JSON.parse(session);
+        return parsed.organisationId ?? parsed.organisation_id ?? 'demo-org';
+      }
+    } catch {
+      // ignore
+    }
+    return 'demo-org';
+  }
+
+  async onUpgradeToPlan(planId: string): Promise<void> {
+    if (this.vm().loadingAction) return;
+
+    this.vm.update((v) => ({ ...v, loadingAction: true, errorMessage: null }));
+
+    try {
+      const { data, error } = await firstValueFrom(
+        this.apollo.mutate<CreateCheckoutSessionMutation, CreateCheckoutSessionMutationVariables>({
+          mutation: CreateCheckoutSessionDocument,
+          variables: {
+            input: {
+              organisationId: this.getOrganisationId(),
+              planCode: this.getPlanCodeById(planId),
+              successUrl: window.location.origin + '/employer/billing/success',
+              cancelUrl: window.location.origin + '/employer/billing/cancel',
+            },
+          },
+          fetchPolicy: 'network-only',
+        }),
+      );
+
+      if (error) {
+        throw error;
+      }
+
+      const result = data?.createCheckoutSession;
+      if (!result || !result.success) {
+        throw new Error(result?.errorMessage ?? 'Failed to create checkout session');
+      }
+
+      this.vm.update((v) => ({ ...v, loadingAction: false }));
+      // Redirect to the checkout URL
+      window.location.href = result.checkoutUrl;
+    } catch (err: any) {
+      console.error('Error upgrading plan:', err);
+      this.vm.update((v) => ({
+        ...v,
+        loadingAction: false,
+        errorMessage: 'An unexpected error occurred. ' + (err.message || 'Please try again.'),
+      }));
+    }
+  }
+
+  async onChangePlan(): Promise<void> {
+    if (this.vm().loadingAction) return;
+
+    this.vm.update((v) => ({ ...v, loadingAction: true, errorMessage: null }));
+
+    try {
+      const newPlanId = this.getAlternativePlanId();
+      if (!newPlanId) {
+        throw new Error('No alternative plan available');
+      }
+
+      const { data, error } = await firstValueFrom(
+        this.apollo.mutate<ChangePlanMutation, ChangePlanMutationVariables>({
+          mutation: ChangePlanDocument,
+          variables: {
+            input: {
+              organisationId: this.getOrganisationId(),
+              newPlanId: newPlanId,
+            },
+          },
+          fetchPolicy: 'network-only',
+        }),
+      );
+
+      if (error) {
+        throw error;
+      }
+
+      const result = data?.changePlan;
+      if (!result) {
+        throw new Error('Unexpected response from server');
+      }
+
+      // Reload data to reflect the change
+      await this.loadData();
+      this.vm.update((v) => ({ ...v, loadingAction: false }));
+
+      // Show a success message (in a real app, we'd use a toast or similar)
+      alert('Subscription plan changed successfully.');
+    } catch (err: any) {
+      console.error('Error changing plan:', err);
+      this.vm.update((v) => ({
+        ...v,
+        loadingAction: false,
+        errorMessage: err.message || 'An unexpected error occurred. Please try again.',
+      }));
+    }
+  }
+
+  async onCancelSubscription(): Promise<void> {
+    if (this.vm().loadingAction) return;
+
+    if (
+      !window.confirm(
+        'Are you sure you want to cancel your subscription? It will remain active until the end of the current billing period.',
+      )
+    ) {
+      return;
+    }
+
+    this.vm.update((v) => ({ ...v, loadingAction: true, errorMessage: null }));
+
+    try {
+      const { data, error } = await firstValueFrom(
+        this.apollo.mutate<CancelSubscriptionMutation, CancelSubscriptionMutationVariables>({
+          mutation: CancelSubscriptionDocument,
+          variables: {
+            organisationId: this.getOrganisationId(),
+          },
+          fetchPolicy: 'network-only',
+        }),
+      );
+
+      if (error) {
+        throw error;
+      }
+
+      const result = data?.cancelSubscription;
+      if (!result) {
+        throw new Error('Unexpected response from server');
+      }
+
+      // Reload data to reflect the change
+      await this.loadData();
+      this.vm.update((v) => ({ ...v, loadingAction: false }));
+
+      // Show a success message
+      alert(
+        'Subscription cancelled successfully. It will remain active until the end of the current billing period.',
+      );
+    } catch (err: any) {
+      console.error('Error cancelling subscription:', err);
+      this.vm.update((v) => ({
+        ...v,
+        loadingAction: false,
+        errorMessage: err.message || 'An unexpected error occurred. Please try again.',
+      }));
+    }
+  }
+
+  private getPlanCodeById(planId: string): string {
+    const plan = this.vm().plans.find((p) => p.id === planId);
+    return plan ? plan.code : '';
+  }
+
+  private getAlternativePlanId(): string {
+    const plans = this.vm().plans;
+    const subscription = this.vm().subscription;
+    if (!plans.length) {
+      return '';
+    }
+    if (!subscription) {
+      // No subscription, return the first plan
+      return plans[0].id;
+    }
+    // Find a plan that is not the current one
+    for (const plan of plans) {
+      if (plan.id !== subscription.planId) {
+        return plan.id;
+      }
+    }
+    // All plans are the current one, return the first
+    return plans[0].id;
+  }
+
+  public getStatusBadgeClass(status: string): string {
+    switch (status.toLowerCase()) {
+      case 'active':
+        return 'success';
+      case 'past_due':
+        return 'warning';
+      case 'canceled':
+        return 'danger';
+      case 'incomplete':
+        return 'warning';
+      case 'trialing':
+        return 'info';
+      default:
+        return 'secondary';
+    }
+  }
+
+  // Navigation methods
+  onGoToDashboard(): void {
+    this.router.navigate(['/employer']);
+  }
+}

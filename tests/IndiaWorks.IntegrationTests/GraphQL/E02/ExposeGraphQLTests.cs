@@ -71,6 +71,14 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
             return Task.FromResult<IReadOnlyList<Organisation>>(_organisations.Values.ToList());
         }
 
+        public Task<bool> IsUserOrganisationMemberAsync(Guid organisationId, Guid userAccountId, CancellationToken cancellationToken = default)
+        {
+            // This fake repository doesn't have membership data, so we return false.
+            // The tests that use this repository likely don't call this method, or if they do,
+            // they expect a specific behavior. For now, we return false to satisfy the interface.
+            return Task.FromResult(false);
+        }
+
         public Task SaveChangesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 

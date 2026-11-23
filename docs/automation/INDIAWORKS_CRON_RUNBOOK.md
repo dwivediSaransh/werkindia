@@ -2,39 +2,39 @@
 
 One invocation -> one Story ID -> verification -> result -> stop.
 
-The one-story runner is `cron/run_hermes_story.py`. It validates the working set,
-prepares the next eligible story, starts Hermes against the prepared context,
-captures proof, finalizes the backlog, and archives the run under `.hermes/runs/`.
-Keep native cron delivery on `local`; the controller writes concise progress
-directly into the IndiaWorks profile output store. Native `bot-chat:*` delivery
-can block dispatch after long runs because it starts a delivery turn after the
-script already finished.
+The installed one-story cron job must be native agent-backed, matching the
+AgenticSEO visible-session pattern:
 
-The installed one-story cron job must use `indiaworks_story.py` in no-agent
-mode, matching the Scapier controller pattern. The script invokes
-`cron/run_hermes_story.py`, which validates the working set, prepares one story,
-starts a fresh Hermes one-shot process in the isolated IndiaWorks profile,
-captures concrete source/check progress, finalizes the backlog, and archives the
-run under `.hermes/runs/`.
+- `script`: empty / `null`
+- `no_agent`: `false`
+- `deliver`: `local,bot-chat`
+- `failure_deliver`: `local,bot-chat`
+- `workdir`: `C:\Projects\IndiaWorks`
 
-The coding model still belongs to the Hermes cron job, not the repository
-script. `indiaworks_story.py` reads the job's editable `provider`, `model`, and
-`reasoning_effort` fields from Hermes `jobs.json` and passes them into the inner
-executor. Change models through the Hermes cron edit modal or:
+This shape creates a normal Hermes run-history session for each coding run. The
+agent itself must run the repository-local commands listed in the cron prompt:
+`cron/validate_working_set.py`, `cron/prepare_run.py`,
+`cron/story_runtime.py`, and `cron/finalize_run.py`. The older
+`indiaworks_story.py` no-agent wrapper is retained only as a recovery tool for
+manual/local execution; it must not be the scheduled one-story job when visible
+run-history sessions are required.
+
+The coding model belongs to the Hermes cron job, not the repository script.
+Keep provider/model unset by default so the job follows the normal Hermes model
+selection and remains editable from the cron edit modal. To pin a temporary
+model during an incident, use:
 
 ```powershell
-hermes cron edit 2f464807b97a --provider openrouter --model poolside/laguna-s-2.1:free --reasoning-effort low
+hermes cron edit 2f464807b97a --provider <provider> --model <model> --reasoning-effort high
 ```
 
 Do not pin the cron to time-limited promotional free models. The old
 `upstage/solar-pro4:free` route on Nous and the
 `nvidia/nemotron-3-super-120b-a12b` route have both produced credit or
-availability failures in Hermes runs. As of 2026-10-06, the active IndiaWorks
-one-story job is pinned to `openrouter` + `poolside/laguna-s-2.1:free` after a
-successful live smoke run. If this free route becomes rate-limited, update the
-job through `hermes cron edit <job-id> --provider <provider> --model <model>`;
-keep `--script indiaworks_story.py --no-agent` so stdout delivery and progress
-checks keep working.
+availability failures in Hermes runs. As of 2026-10-07, the active IndiaWorks
+one-story job intentionally has no pinned provider/model and uses
+`reasoning_effort=high`, so the model can be changed from the Hermes cron edit
+modal without repository edits.
 
 Before scheduling:
 
@@ -44,8 +44,11 @@ dotnet build IndiaWorks.slnx -c Release
 dotnet test IndiaWorks.slnx -c Release --no-build
 ```
 
-The active sprint is the earliest unfinished sprint. Later sprints are not
-eligible while active-sprint work remains unfinished or blocked.
+The oldest incomplete sprint remains visible for monitoring. The executable
+sprint is the earliest sprint containing the sole `IN PROGRESS` story or a
+dependency-ready `TODO`. Do not bypass earlier `TODO`/`IN PROGRESS` work, but a
+sprint containing only `DONE` and explicitly `BLOCKED` stories may roll over.
+Blocked holdovers stay canonical and must be reported until resolved.
 
 The watchdog entrypoint is `cron/cron_continue_watchdog.py`. It is intended to
 retry only the same `IN PROGRESS` story and must not start fresh `TODO` work.

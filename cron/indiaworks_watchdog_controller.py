@@ -16,6 +16,7 @@ from backlog_lib import (
     blocking_summary_for_sprint,
     eligible_todo_rows,
     find_active_sprint,
+    find_execution_sprint,
     format_blocking_summary,
     json_dump_atomic,
     parse_dependencies,
@@ -29,9 +30,16 @@ from story_runtime import complete
 def decision(job: dict, rows: list[dict], state: dict, locked: bool, now: float) -> tuple[str, str]:
     if not job.get('enabled') or job.get('state') == 'paused':
         return 'PAUSED', 'Original cron pause is respected.'
-    sprint = find_active_sprint(rows)
-    if sprint is None:
+    oldest_incomplete = find_active_sprint(rows)
+    if oldest_incomplete is None:
         return 'COMPLETE', 'All stories DONE.'
+    sprint = find_execution_sprint(rows)
+    if sprint is None:
+        blocking_summary = blocking_summary_for_sprint(rows, oldest_incomplete)
+        return 'NO_ELIGIBLE_WORK', (
+            f'No dependency-ready TODO story from {oldest_incomplete} onward. '
+            + format_blocking_summary(blocking_summary)
+        )
     pending = [r for r in rows if r['Sprint'] == sprint and r['Status'] == 'IN PROGRESS']
     if len(pending) > 1:
         return 'REVIEW', 'Multiple IN PROGRESS stories.'
@@ -41,7 +49,7 @@ def decision(job: dict, rows: list[dict], state: dict, locked: bool, now: float)
         if not eligible_todo_rows(rows, sprint):
             blocking_summary = blocking_summary_for_sprint(rows, sprint)
             return 'NO_ELIGIBLE_WORK', (
-                f'No dependency-ready TODO story in {sprint}; original cron will not jump later. '
+                f'No dependency-ready TODO story in executable sprint {sprint}. '
                 + format_blocking_summary(blocking_summary)
             )
         return 'WAIT_ORIGINAL', 'Only the original cron starts a new story; blockers remain gated.'
@@ -219,7 +227,7 @@ def main(collect_health=None) -> int:
         health = collect_health(root, args, job, rows, state, now) if collect_health else {}
         state['health'] = health
         locked = (root / '.hermes/run.lock').exists()
-        sprint = find_active_sprint(rows)
+        sprint = find_execution_sprint(rows)
         pending = [r for r in rows if r['Sprint'] == sprint and r['Status'] == 'IN PROGRESS'] if sprint else []
         if health.get('current_story_id'):
             state['story_id'] = health['current_story_id']

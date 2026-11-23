@@ -192,14 +192,14 @@ export class BuildCandidateOccupationAndExperienceEditorComponent implements OnI
           specialisationId: current.specialisationId,
           isPrimary: true,
           isCurrent: current.isCurrent,
-          totalExperienceMonths: current.experienceYears * 12 + current.experienceMonths,
+          experienceMonths: current.experienceYears * 12 + current.experienceMonths,
         },
         ...current.secondaryRoleIds.map((id) => ({
           roleId: id,
           specialisationId: null,
           isPrimary: false,
           isCurrent: false,
-          totalExperienceMonths: 0,
+          experienceMonths: 0,
         })),
       ];
 
@@ -215,7 +215,7 @@ export class BuildCandidateOccupationAndExperienceEditorComponent implements OnI
           variables: {
             input: {
               occupations: {
-                addOrUpdate: occupationsToAdd,
+                replace: occupationsToAdd,
               },
             },
           },

@@ -11,6 +11,7 @@ public sealed class BillingWebhookInbox
     public string EventType { get; private set; } = default!;
     public bool SignatureVerified { get; private set; }
     public string PayloadHash { get; private set; } = default!;
+    public string? Metadata { get; private set; }
     public DateTime? ProviderOccurredAt { get; private set; }
     public DateTime ReceivedAt { get; private set; }
     public string ProcessStatus { get; private set; } = default!;
@@ -25,7 +26,8 @@ public sealed class BillingWebhookInbox
         string eventType,
         bool signatureVerified,
         string payloadHash,
-        DateTime? providerOccurredAt)
+        string? metadata = null,
+        DateTime? providerOccurredAt = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(provider);
         ArgumentException.ThrowIfNullOrWhiteSpace(providerEventId);
@@ -40,6 +42,7 @@ public sealed class BillingWebhookInbox
             EventType = eventType.Trim(),
             SignatureVerified = signatureVerified,
             PayloadHash = payloadHash.Trim(),
+            Metadata = metadata?.Trim(),
             ProviderOccurredAt = providerOccurredAt,
             ReceivedAt = DateTime.UtcNow,
             ProcessStatus = "Received",
@@ -60,5 +63,14 @@ public sealed class BillingWebhookInbox
         ProcessStatus = "Failed";
         ProcessedAt = DateTime.UtcNow;
         ErrorMessage = errorMessage?.Trim();
+    }
+
+    /// <summary>
+    /// Updates the payload hash. This is used to update the placeholder hash with the actual webhook payload hash.
+    /// </summary>
+    /// <param name="newPayloadHash">The new payload hash.</param>
+    public void UpdatePayloadHash(string newPayloadHash)
+    {
+        PayloadHash = newPayloadHash;
     }
 }

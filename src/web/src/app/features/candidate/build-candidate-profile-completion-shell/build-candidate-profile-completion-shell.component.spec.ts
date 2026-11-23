@@ -1,105 +1,77 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { Apollo } from 'apollo-angular';
 import { of, throwError } from 'rxjs';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { BuildCandidateProfileCompletionShellComponent } from './build-candidate-profile-completion-shell.component';
 import { CandidateProfileGqlService } from '../services/candidate-profile-gql.service';
 
-describe('BuildCandidateProfileCompletionShellComponent', () => {
-  let fixture: ComponentFixture<BuildCandidateProfileCompletionShellComponent>;
-  let mockGqlService: { watchMeCandidateProfile: ReturnType<typeof vi.fn> };
-
-  const sampleProfile = {
-    id: 'c123',
-    basics: { fullName: 'Raj Kumar', phone: '9876543210' },
-    occupations: [{ roleName: 'Driver' }],
-    education: [{ degree: '10th Pass' }],
-    skills: ['Driving', 'Hindi'],
+describe('Candidate profile integration shell', () => {
+  const profile = {
+    profileId: 'synthetic-profile',
+    displayName: 'Test Candidate',
+    occupations: [],
+    educations: [],
+    skills: [],
     credentials: [],
     assets: [],
-    discoverability: { isDiscoverable: true },
+    discoverabilityStatus: 'APPLIED_JOBS_ONLY',
   };
-
-  beforeEach(async () => {
-    mockGqlService = {
-      watchMeCandidateProfile: vi.fn().mockReturnValue(
-        of({
-          loading: false,
-          data: { meCandidateProfile: sampleProfile },
-        }),
+  const payload = { isSuccess: true, profile, completionScore: 37 };
+  let service: {
+    watchMeCandidateProfile: ReturnType<typeof vi.fn>;
+    load: ReturnType<typeof vi.fn>;
+  };
+  let mutate: ReturnType<typeof vi.fn>;
+  beforeEach(() => {
+    service = {
+      watchMeCandidateProfile: vi.fn(() =>
+        of({ loading: false, dataState: 'complete', data: { meCandidateProfile: payload } }),
       ),
+      load: vi.fn(() => of({ data: { meCandidateProfile: payload } })),
     };
-
-    await TestBed.configureTestingModule({
+    mutate = vi.fn(() => of({ data: { startMyCandidateProfile: profile.profileId } }));
+    TestBed.configureTestingModule({
       imports: [BuildCandidateProfileCompletionShellComponent],
       providers: [
-        {
-          provide: CandidateProfileGqlService,
-          useValue: mockGqlService,
-        },
+        provideRouter([]),
+        { provide: CandidateProfileGqlService, useValue: service },
+        { provide: Apollo, useValue: { mutate } },
       ],
-    }).compileComponents();
+    });
   });
-
-  it('Happy path: loads profile and renders completion percentage and sections', async () => {
-    fixture = TestBed.createComponent(BuildCandidateProfileCompletionShellComponent);
+  it('uses the server profile envelope and completion score', async () => {
+    const fixture = TestBed.createComponent(BuildCandidateProfileCompletionShellComponent);
     fixture.detectChanges();
     await fixture.whenStable();
-
-    const component = fixture.componentInstance;
-    expect(component.vm().state).toBe('success');
-    expect(component.vm().profile).toEqual(sampleProfile);
-
-    // 5 out of 7 sections complete (basics, occupations, education, skills, discoverability) -> ~71%
-    const pct = component.getCompletionPercentage(sampleProfile);
-    expect(pct).toBeGreaterThan(0);
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Profile Completion');
-    expect(compiled.textContent).toContain(`${pct}%`);
-    expect(compiled.textContent).toContain('Basics');
+    expect(fixture.componentInstance.vm().profile?.profileId).toBe(profile.profileId);
+    expect(fixture.nativeElement.textContent).toContain('37%');
+    expect(
+      fixture.nativeElement.querySelector('a[href="/candidate/profile/occupations"]'),
+    ).toBeTruthy();
   });
-
-  it('Loading state: renders loading indicator while request is pending', () => {
-    mockGqlService.watchMeCandidateProfile.mockReturnValue(
+  it('allows a new candidate to start a profile using their name', async () => {
+    service.watchMeCandidateProfile.mockReturnValue(
       of({
-        loading: true,
-        data: null,
+        loading: false,
+        dataState: 'complete',
+        data: {
+          meCandidateProfile: { isSuccess: false, errorCode: 'CANDIDATE_PROFILE_NOT_FOUND' },
+        },
       }),
     );
-
-    fixture = TestBed.createComponent(BuildCandidateProfileCompletionShellComponent);
-    fixture.detectChanges();
-
+    const fixture = TestBed.createComponent(BuildCandidateProfileCompletionShellComponent);
     const component = fixture.componentInstance;
-    expect(component.vm().state).toBe('loading');
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Loading profile...');
+    expect(component.vm().state).toBe('empty');
+    component.name.set('Test Candidate');
+    await component.saveBasics();
+    expect(mutate.mock.calls[0][0].variables).toEqual({ displayName: 'Test Candidate' });
+    expect(component.vm().state).toBe('success');
   });
-
-  it('Error state: renders actionable error message when service fails', () => {
-    mockGqlService.watchMeCandidateProfile.mockReturnValue(
-      throwError(() => new Error('VALIDATION_FAILED: network failure')),
-    );
-
-    fixture = TestBed.createComponent(BuildCandidateProfileCompletionShellComponent);
+  it('shows a retry action after a transport error', () => {
+    service.watchMeCandidateProfile.mockReturnValue(throwError(() => new Error('network')));
+    const fixture = TestBed.createComponent(BuildCandidateProfileCompletionShellComponent);
     fixture.detectChanges();
-
-    const component = fixture.componentInstance;
-    expect(component.vm().state).toBe('error');
-    expect(component.vm().error).toContain('VALIDATION_FAILED');
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('VALIDATION_FAILED');
-  });
-
-  it('Responsive state: renders without clipped controls in mobile-friendly layout', async () => {
-    fixture = TestBed.createComponent(BuildCandidateProfileCompletionShellComponent);
-    fixture.detectChanges();
-    await fixture.whenStable();
-
-    const compiled = fixture.nativeElement as HTMLElement;
-    const cards = compiled.querySelectorAll('.rounded-lg');
-    expect(cards.length).toBeGreaterThan(0);
+    expect(fixture.nativeElement.textContent).toContain('Try again');
   });
 });

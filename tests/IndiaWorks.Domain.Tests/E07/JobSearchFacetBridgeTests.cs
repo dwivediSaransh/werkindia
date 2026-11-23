@@ -36,7 +36,7 @@ public class JobSearchFacetBridgeTests
         projection.AddLanguage("en", "English", minProficiency: "Basic", isRequired: false);
         projection.AddCredential(credentialTypeId, "Commercial Driving License", isRequired: true);
         projection.AddAsset(assetTypeId, "Smartphone", isRequired: true);
-        projection.AddBenefit("HEALTH_INSURANCE", "Health Insurance");
+        projection.AddBenefit(Guid.NewGuid(), "HEALTH_INSURANCE", "Health Insurance");
         projection.AddGeography(geoId, "Pune", "Maharashtra", latitude: 18.5204m, longitude: 73.8567m, isPrimary: false);
 
         // Assert
@@ -102,7 +102,7 @@ public class JobSearchFacetBridgeTests
         var skillB = Guid.NewGuid();
         p1.AddSkill(skillA, "Inventory Management", isRequired: true);
         p1.AddLanguage("hi", "Hindi", isRequired: true);
-        p1.AddBenefit("PF_ESI", "PF & ESI");
+        p1.AddBenefit(Guid.NewGuid(), "PF_ESI", "PF & ESI");
 
         var p2 = JobSearchProjection.Create(
             jobPostingId: Guid.NewGuid(),
@@ -115,7 +115,7 @@ public class JobSearchFacetBridgeTests
         );
         p2.AddSkill(skillB, "Navigation", isRequired: true);
         p2.AddLanguage("kn", "Kannada", isRequired: true);
-        p2.AddBenefit("FUEL_ALLOWANCE", "Fuel Allowance");
+        p2.AddBenefit(Guid.NewGuid(), "FUEL_ALLOWANCE", "Fuel Allowance");
 
         var items = new[] { p1, p2 };
 

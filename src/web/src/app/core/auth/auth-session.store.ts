@@ -16,6 +16,19 @@ export interface AuthSession {
 
 @Injectable({ providedIn: 'root' })
 export class AuthSessionStore {
+  constructor() {
+    if (typeof sessionStorage === 'undefined') return;
+    try {
+      const saved = sessionStorage.getItem('indiaworks_auth');
+      if (!saved) return;
+      const session = JSON.parse(saved) as AuthSession;
+      const expiry = session.expiresOn ? new Date(session.expiresOn) : null;
+      if (expiry && expiry.getTime() > Date.now())
+        this.setSession({ ...session, expiresOn: expiry });
+    } catch {
+      sessionStorage.removeItem('indiaworks_auth');
+    }
+  }
   private readonly _accessToken = signal<string | null>(null);
   private readonly _refreshTokenHash = signal<string | null>(null);
   private readonly _userId = signal<string | null>(null);
@@ -52,6 +65,7 @@ export class AuthSessionStore {
     this._sessionId.set(session.sessionId);
     this._persona.set(session.persona);
     this._expiresOn.set(session.expiresOn);
+    this.persist();
   }
 
   clearSession(): void {
@@ -62,6 +76,7 @@ export class AuthSessionStore {
     this._sessionId.set(null);
     this._persona.set(null);
     this._expiresOn.set(null);
+    if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem('indiaworks_auth');
   }
 
   updateSession(partial: Partial<AuthSession>): void {
@@ -73,5 +88,22 @@ export class AuthSessionStore {
     if (partial.sessionId !== undefined) this._sessionId.set(partial.sessionId);
     if (partial.persona !== undefined) this._persona.set(partial.persona);
     if (partial.expiresOn !== undefined) this._expiresOn.set(partial.expiresOn);
+    this.persist();
+  }
+
+  private persist(): void {
+    if (typeof sessionStorage === 'undefined') return;
+    sessionStorage.setItem(
+      'indiaworks_auth',
+      JSON.stringify({
+        accessToken: this.accessToken(),
+        refreshTokenHash: this.refreshTokenHash(),
+        userId: this.userId(),
+        deviceId: this.deviceId(),
+        sessionId: this.sessionId(),
+        persona: this.persona(),
+        expiresOn: this.expiresOn(),
+      }),
+    );
   }
 }

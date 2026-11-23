@@ -21,6 +21,14 @@ public sealed class JobSearchProjectorService(
     IJobSearchProjectionRepository projectionRepository,
     ILogger<JobSearchProjectorService> logger)
 {
+    internal static Guid CreateGuidFromId(long id)
+    {
+        byte[] bytes = new byte[16];
+        Buffer.BlockCopy(BitConverter.GetBytes(id), 0, bytes, 0, 8);
+        // bytes 8-15 remain 0
+        return new Guid(bytes);
+    }
+
     public async Task<ProjectJobResult> ProjectJobAsync(
         JobPosting jobPosting,
         string organisationName,
@@ -63,9 +71,9 @@ public sealed class JobSearchProjectorService(
             ? jobPosting.Description[..300] + "..."
             : jobPosting.Description;
 
-        Guid? roleGuid = role != null ? Guid.Parse($"{role.RoleId:d32}") : null;
+        Guid? roleGuid = role != null ? CreateGuidFromId(role.RoleId) : null;
         Guid? specGuid = role?.SpecialisationId.HasValue == true 
-            ? Guid.Parse($"{role.SpecialisationId.Value:d32}") 
+            ? CreateGuidFromId(role.SpecialisationId.Value) 
             : null;
 
         var projection = JobSearchProjection.Create(
@@ -110,7 +118,7 @@ public sealed class JobSearchProjectorService(
         // Populate facet bridges
         foreach (var skill in jobPosting.JobSkillRequirements)
         {
-            var skillGuid = Guid.Parse($"00000000-0000-0000-0000-{skill.SkillId:d12}");
+            var skillGuid = CreateGuidFromId(skill.SkillId);
             projection.AddSkill(skillGuid, skill.Skill?.Name ?? $"Skill-{skill.SkillId}", skill.Level == RequirementLevel.Required);
         }
 
@@ -121,19 +129,19 @@ public sealed class JobSearchProjectorService(
 
         foreach (var cred in jobPosting.JobCredentialRequirements)
         {
-            var credGuid = Guid.Parse($"00000000-0000-0000-0000-{cred.CredentialTypeId:d12}");
+            var credGuid = CreateGuidFromId(cred.CredentialTypeId);
             projection.AddCredential(credGuid, cred.CredentialType?.Name ?? $"Cred-{cred.CredentialTypeId}", cred.Level == RequirementLevel.Required);
         }
 
         foreach (var asset in jobPosting.JobAssetRequirements)
         {
-            var assetGuid = Guid.Parse($"00000000-0000-0000-0000-{asset.AssetTypeId:d12}");
+            var assetGuid = CreateGuidFromId(asset.AssetTypeId);
             projection.AddAsset(assetGuid, asset.AssetType?.Name ?? $"Asset-{asset.AssetTypeId}", asset.Level == RequirementLevel.Required);
         }
 
         foreach (var benefit in jobPosting.JobBenefits)
         {
-            projection.AddBenefit($"BENEFIT_{benefit.BenefitTypeId}", benefit.BenefitType?.Name ?? $"Benefit-{benefit.BenefitTypeId}");
+            projection.AddBenefit(benefit.BenefitTypeId, $"BENEFIT_{benefit.BenefitTypeId:N}", benefit.BenefitType?.Name ?? $"Benefit-{benefit.BenefitTypeId}");
         }
 
         foreach (var jobLoc in jobPosting.JobLocations)

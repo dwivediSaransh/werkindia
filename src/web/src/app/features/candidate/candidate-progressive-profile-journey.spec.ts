@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { provideRouter } from '@angular/router';
 import { Apollo } from 'apollo-angular';
 import { BuildCandidateProfileCompletionShellComponent } from './build-candidate-profile-completion-shell/build-candidate-profile-completion-shell.component';
 import { BuildCandidateOccupationAndExperienceEditorComponent } from './build-candidate-occupation-and-experience-editor/build-candidate-occupation-and-experience-editor.component';
@@ -71,17 +72,22 @@ describe('Candidate Progressive Profile Journey (IW8-132 E2E/Integration)', () =
         of({
           data: {
             meCandidateProfile: {
-              id: 'prof-100',
-              basics: { displayName: 'Asha Sharma' },
-              occupations: [],
-              education: [],
-              skills: [],
-              credentials: [],
-              assets: [],
-              discoverability: 'AppliedJobsOnly',
+              isSuccess: true,
+              completionScore: 10,
+              profile: {
+                profileId: 'prof-100',
+                displayName: 'Test Candidate',
+                occupations: [],
+                educations: [],
+                skills: [],
+                credentials: [],
+                assets: [],
+                discoverabilityStatus: 'APPLIED_JOBS_ONLY',
+              },
             },
           },
           loading: false,
+          dataState: 'complete',
         }),
       ),
     };
@@ -95,6 +101,7 @@ describe('Candidate Progressive Profile Journey (IW8-132 E2E/Integration)', () =
         BuildCandidatePrivacyDiscoverabilityControlsComponent,
       ],
       providers: [
+        provideRouter([]),
         { provide: Apollo, useValue: mockApollo },
         { provide: TaxonomyLookupService, useValue: mockTaxonomyService },
         { provide: CandidateProfileGqlService, useValue: mockProfileGqlService },

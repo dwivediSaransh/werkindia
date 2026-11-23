@@ -1,0 +1,113 @@
+<div class="filter-sheet">
+  <div class="filter-sheet-header">
+    <h2>Job Search Filters</h2>
+    <button type="button" class="btn-reset" (click)="resetFilters()">Reset</button>
+  </div>
+
+  <form (ngSubmit)="emitFilters()" #filterForm="ngForm">
+    <!-- Keyword Search -->
+    <div class="filter-group">
+      <label for="keyword">Keyword</label>
+      <input
+        type="text"
+        id="keyword"
+        [(ngModel)]="keywordValue"
+        name="keyword"
+        placeholder="Search jobs..."
+      />
+    </div>
+
+    <!-- Job Families -->
+    <div class="filter-group" *ngIf="showFamiliesSection(); else familiesLoadingTpl">
+      <label>Job Families</label>
+      <div class="taxonomy-list">
+        <label *ngFor="let family of familiesWithCount()" class="taxonomy-item">
+          <input
+            type="checkbox"
+            [checked]="familyIds().includes(family.idStr)"
+            (change)="toggleFamily(family.idStr)"
+          />
+          <span>{{ family.name }}</span>
+          <span class="count">{{ family.jobCount }}</span>
+        </label>
+      </div>
+    </div>
+    <ng-template #familiesLoadingTpl>
+      <div class="filter-group loading">
+        <label>Job Families</label>
+        <div class="taxonomy-list">Loading...</div>
+      </div>
+    </ng-template>
+
+    <!-- Roles -->
+    <div class="filter-group" *ngIf="showRolesSection(); else rolesLoadingTpl">
+      <label>Roles</label>
+      <div class="taxonomy-list">
+        <label *ngFor="let role of rolesWithCount()" class="taxonomy-item">
+          <input
+            type="checkbox"
+            [checked]="roleIds().includes(role.idStr)"
+            (change)="toggleRole(role.idStr)"
+          />
+          <span>{{ role.name }}</span>
+          <span class="count">{{ role.jobCount }}</span>
+        </label>
+      </div>
+    </div>
+    <ng-template #rolesLoadingTpl>
+      <div class="filter-group loading">
+        <label>Roles</label>
+        <div class="taxonomy-list">Loading...</div>
+      </div>
+    </ng-template>
+
+    <!-- Specialisations -->
+    <div class="filter-group" *ngIf="showSpecialisationsSection(); else specialisationsLoadingTpl">
+      <label>Specialisations</label>
+      <div class="taxonomy-list">
+        <label *ngFor="let spec of specialisationsWithCount()" class="taxonomy-item">
+          <input
+            type="checkbox"
+            [checked]="specialisationIds().includes(spec.idStr)"
+            (change)="toggleSpecialisation(spec.idStr)"
+          />
+          <span>{{ spec.name }}</span>
+          <span class="count">{{ spec.jobCount }}</span>
+        </label>
+      </div>
+    </div>
+    <ng-template #specialisationsLoadingTpl>
+      <div class="filter-group loading">
+        <label>Specialisations</label>
+        <div class="taxonomy-list">Loading...</div>
+      </div>
+    </ng-template>
+
+    <!-- Work Contexts -->
+    <div class="filter-group" *ngIf="showWorkContextsSection(); else workContextsLoadingTpl">
+      <label>Work Contexts</label>
+      <div class="taxonomy-list">
+        <label *ngFor="let context of workContextsWithCount()" class="taxonomy-item">
+          <input
+            type="checkbox"
+            [checked]="workContextIds().includes(context.idStr)"
+            (change)="toggleWorkContext(context.idStr)"
+          />
+          <span>{{ context.name }}</span>
+          <span class="count">{{ context.jobCount }}</span>
+        </label>
+      </div>
+    </div>
+    <ng-template #workContextsLoadingTpl>
+      <div class="filter-group loading">
+        <label>Work Contexts</label>
+        <div class="taxonomy-list">Loading...</div>
+      </div>
+    </ng-template>
+
+    <div class="filter-sheet-actions">
+      <button type="submit" class="btn-primary">Apply Filters</button>
+      <button type="button" class="btn-secondary" (click)="resetFilters()">Reset</button>
+    </div>
+  </form>
+</div>

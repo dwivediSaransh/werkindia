@@ -1,0 +1,200 @@
+<div class="notification-center-container" data-testid="notification-center">
+  <!-- Header with unread badge -->
+  <header class="header-section">
+    <div class="title-row">
+      <h1 class="page-title">Notification Center</h1>
+      <span *ngIf="unreadCount() > 0" class="unread-badge" data-testid="unread-badge">
+        {{ unreadCount() }} Unread
+      </span>
+    </div>
+    <p class="subtitle">Stay informed on your applications, match alerts, and direct messages.</p>
+
+    <!-- Navigation Tabs -->
+    <div class="tabs-nav" role="tablist">
+      <button
+        type="button"
+        role="tab"
+        class="tab-btn"
+        [class.active]="vm().activeTab === 'notifications'"
+        (click)="setTab('notifications')"
+        data-testid="tab-notifications"
+      >
+        Notifications
+        <span *ngIf="unreadCount() > 0" class="tab-counter">({{ unreadCount() }})</span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="tab-btn"
+        [class.active]="vm().activeTab === 'preferences'"
+        (click)="setTab('preferences')"
+        data-testid="tab-preferences"
+      >
+        Channel &amp; Purpose Preferences
+      </button>
+    </div>
+  </header>
+
+  <!-- Error Alert Banner -->
+  <div
+    *ngIf="vm().errorMessage"
+    class="alert-banner alert-error"
+    role="alert"
+    data-testid="error-banner"
+  >
+    <span class="error-icon">⚠️</span>
+    <span class="error-text">{{ vm().errorMessage }}</span>
+    <button type="button" class="dismiss-btn" (click)="loadNotifications()" data-testid="retry-btn">
+      Retry
+    </button>
+  </div>
+
+  <!-- Loading / Skeleton State -->
+  <div *ngIf="vm().state === 'loading'" class="loading-state" data-testid="loading-skeleton">
+    <div class="skeleton-card" *ngFor="let i of [1, 2, 3]">
+      <div class="skeleton-line skeleton-title"></div>
+      <div class="skeleton-line skeleton-body"></div>
+      <div class="skeleton-line skeleton-meta"></div>
+    </div>
+  </div>
+
+  <!-- Notifications Tab Content -->
+  <ng-container *ngIf="vm().activeTab === 'notifications' && vm().state !== 'loading'">
+    <!-- Actions Bar -->
+    <div class="controls-bar" *ngIf="vm().state !== 'empty'">
+      <div class="filter-group">
+        <button
+          type="button"
+          class="filter-pill"
+          [class.active]="vm().filterMode === 'all'"
+          (click)="setFilter('all')"
+          data-testid="filter-all"
+        >
+          All
+        </button>
+        <button
+          type="button"
+          class="filter-pill"
+          [class.active]="vm().filterMode === 'unread'"
+          (click)="setFilter('unread')"
+          data-testid="filter-unread"
+        >
+          Unread ({{ unreadCount() }})
+        </button>
+      </div>
+
+      <button
+        *ngIf="unreadCount() > 0"
+        type="button"
+        class="action-link-btn"
+        [disabled]="vm().isActionPending"
+        (click)="markAllAsRead()"
+        data-testid="mark-all-read-btn"
+      >
+        Mark all as read
+      </button>
+    </div>
+
+    <!-- Empty State -->
+    <div
+      *ngIf="vm().state === 'empty' || (vm().filterMode === 'unread' && unreadCount() === 0)"
+      class="empty-state"
+      data-testid="empty-notifications"
+    >
+      <div class="empty-icon">🔔</div>
+      <h3 class="empty-title">No notifications yet</h3>
+      <p class="empty-desc">
+        {{
+          vm().filterMode === 'unread'
+            ? 'You have read all your notifications.'
+            : 'When employers message or update your applications, they will appear here.'
+        }}
+      </p>
+    </div>
+
+    <!-- Notification List -->
+    <ul
+      *ngIf="filteredNotifications().length > 0"
+      class="notifications-list"
+      data-testid="notification-list"
+    >
+      <li
+        *ngFor="let item of filteredNotifications()"
+        class="notification-card"
+        [class.unread]="!item.isRead"
+        data-testid="notification-item"
+      >
+        <div class="card-indicator" [class.dot-unread]="!item.isRead"></div>
+        <div class="card-content">
+          <div class="card-header">
+            <h4 class="notification-title" data-testid="notification-title">{{ item.title }}</h4>
+            <span class="badge-channel" data-testid="notification-channel">{{ item.channel }}</span>
+          </div>
+          <p class="notification-body" data-testid="notification-body">{{ item.body }}</p>
+          <div class="card-footer">
+            <span class="notification-meta" data-testid="notification-meta">
+              {{ item.purpose }} • {{ item.createdAt | date: 'short' }}
+            </span>
+            <button
+              *ngIf="!item.isRead"
+              type="button"
+              class="read-action-btn"
+              [disabled]="vm().isActionPending"
+              (click)="markAsRead(item.id)"
+              data-testid="mark-single-read-btn"
+            >
+              Mark read
+            </button>
+            <span *ngIf="item.isRead" class="read-indicator" data-testid="read-indicator"
+              >✓ Read</span
+            >
+          </div>
+        </div>
+      </li>
+    </ul>
+  </ng-container>
+
+  <!-- Preferences Tab Content -->
+  <ng-container *ngIf="vm().activeTab === 'preferences'">
+    <div class="preferences-section" data-testid="preferences-section">
+      <h2 class="section-title">Delivery &amp; Quiet Hours Preferences</h2>
+      <p class="section-desc">
+        Configure how IndiaWorks reaches you across in-app, SMS, and WhatsApp channels.
+      </p>
+
+      <div class="preferences-table-card">
+        <div
+          *ngFor="let pref of vm().preferences; let idx = index"
+          class="preference-row"
+          data-testid="preference-row"
+        >
+          <div class="pref-info">
+            <span class="pref-purpose" data-testid="pref-purpose">{{ pref.purpose }}</span>
+            <span class="pref-channel-tag">{{ pref.channel }}</span>
+            <span
+              *ngIf="pref.quietHoursStart"
+              class="quiet-hours-tag"
+              data-testid="quiet-hours-badge"
+            >
+              Quiet: {{ pref.quietHoursStart }} - {{ pref.quietHoursEnd }}
+            </span>
+          </div>
+
+          <div class="pref-toggle">
+            <label class="switch-label">
+              <input
+                type="checkbox"
+                [checked]="pref.isOptIn"
+                [disabled]="vm().isActionPending"
+                (change)="togglePreferenceOptIn(idx)"
+                data-testid="opt-in-checkbox"
+              />
+              <span class="switch-slider"></span>
+              <span class="toggle-text">{{ pref.isOptIn ? 'Opted In' : 'Muted' }}</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+</div>

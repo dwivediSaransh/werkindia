@@ -29,18 +29,20 @@ public sealed class SqlServerContainerFixture : IAsyncLifetime
         try
         {
             _container = new ContainerBuilder()
-                .WithImage("mcr.microsoft.com/mssql/server:2022-CU16-ubuntu22.04")
+                .WithImage("mcr.microsoft.com/mssql/server:2022-CU16-ubuntu-22.04")
                 .WithEnvironment("ACCEPT_EULA", "Y")
                 .WithEnvironment("MSSQL_SA_PASSWORD", "TestContainer!Pass99")
                 .WithPortBinding(1433, true)
-                .WithWaitStrategy(Wait.ForUnixContainer().UntilPortIsAvailable(1433))
+                .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("SQL Server is now ready for client connections."))
                 .Build();
 
             await _container.StartAsync();
 
             var port = _container.GetMappedPublicPort(1433);
-            var host = _container.Hostname;
-            ConnectionString = $"Server={host},{port};Database={DatabaseName};User Id=sa;Password=TestContainer!Pass99;TrustServerCertificate=True;";
+            var host = "localhost";
+            var dsn = $"Server={host},{port};Database={DatabaseName};User Id=sa;Password=TestContainer!Pass99;TrustServerCertificate=True;";
+            System.IO.File.WriteAllText("C:/Projects/IndiaWorks/.hermes/debug_246_dsn.txt", dsn);
+            ConnectionString = dsn;
             IsAvailable = true;
         }
         catch (Exception)

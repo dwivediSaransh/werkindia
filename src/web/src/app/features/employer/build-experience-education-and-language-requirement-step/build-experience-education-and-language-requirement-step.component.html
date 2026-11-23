@@ -1,0 +1,183 @@
+<div class="wizard-container">
+  <!-- Loading State -->
+  <div *ngIf="showLoading()" class="wizard-state loading-state" aria-live="polite">
+    <div class="spinner"></div>
+    <p>Loading requirement data...</p>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="showError()" class="wizard-state error-state" role="alert">
+    <div class="error-icon" aria-hidden="true">!</div>
+    <p class="error-message">{{ errorMessage() }}</p>
+    <button class="btn btn-outline" (click)="onRetryFromError()">Retry</button>
+  </div>
+
+  <!-- Wizard State -->
+  <div *ngIf="showWizard()" class="wizard-state wizard-state">
+    <header class="wizard-header">
+      <h1>Experience, Education & Language Requirements</h1>
+      <p class="wizard-description">
+        Define the experience, education, and language requirements for this role.
+      </p>
+    </header>
+
+    <form (ngSubmit)="onSubmit()" #reqForm="ngForm" class="requirement-form">
+      <!-- Experience Level Section -->
+      <section class="form-section">
+        <h2>Experience Level</h2>
+        <div class="form-group">
+          <label for="experienceLevel">Experience Level</label>
+          <div class="radio-group">
+            <label class="radio-option">
+              <input
+                type="radio"
+                id="experienceLevelAny"
+                name="experienceLevel"
+                value="any"
+                [ngModel]="experienceLevel()"
+                (change)="onExperienceLevelChange($any($event.target).value)"
+              />
+              Any
+            </label>
+            <label class="radio-option">
+              <input
+                type="radio"
+                id="experienceLevelFresher"
+                name="experienceLevel"
+                value="fresher"
+                [ngModel]="experienceLevel()"
+                (change)="onExperienceLevelChange($any($event.target).value)"
+              />
+              Fresher (0-1 year)
+            </label>
+            <label class="radio-option">
+              <input
+                type="radio"
+                id="experienceLevelExperienced"
+                name="experienceLevel"
+                value="experienced"
+                [ngModel]="experienceLevel()"
+                (change)="onExperienceLevelChange($any($event.target).value)"
+              />
+              Experienced
+            </label>
+          </div>
+        </div>
+
+        <!-- Min/Max Months for Experienced -->
+        <div *ngIf="experienceLevel() === 'experienced'" class="month-range">
+          <div class="form-group">
+            <label for="minMonths">Minimum Months</label>
+            <input
+              type="number"
+              id="minMonths"
+              name="minMonths"
+              min="1"
+              [ngModel]="minMonths()"
+              (ngModelChange)="onMinMonthsChange($event)"
+            />
+          </div>
+          <div class="form-group">
+            <label for="maxMonths">Maximum Months</label>
+            <input
+              type="number"
+              id="maxMonths"
+              name="maxMonths"
+              min="1"
+              [ngModel]="maxMonths()"
+              (ngModelChange)="onMaxMonthsChange($event)"
+            />
+          </div>
+          <p class="help-text">Minimum and maximum months of experience required.</p>
+        </div>
+      </section>
+
+      <!-- Qualification and Course Section -->
+      <section class="form-section">
+        <h2>Education</h2>
+        <div class="form-group">
+          <label for="qualification">Qualification</label>
+          <div class="checkbox-group">
+            <label *ngFor="let qual of qualifications()" class="checkbox-option">
+              <input
+                type="checkbox"
+                id="qual_{{ qual.id }}"
+                [value]="qual.id"
+                [checked]="selectedQualificationIds().includes(qual.id)"
+                (change)="onQualificationToggle(qual.id)"
+              />
+              {{ qual.name }}
+            </label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="course">Course / Major (Optional)</label>
+          <input
+            type="text"
+            id="course"
+            name="course"
+            placeholder="e.g., Computer Science, Business Administration"
+            [ngModel]="course()"
+            (ngModelChange)="onCourseChange($event)"
+          />
+        </div>
+      </section>
+
+      <!-- Language and Proficiency Section -->
+      <section class="form-section">
+        <h2>Language</h2>
+        <div class="form-group">
+          <label for="language">Language</label>
+          <div class="checkbox-group">
+            <label *ngFor="let lang of languages()" class="checkbox-option">
+              <input
+                type="checkbox"
+                id="lang_{{ lang.id }}"
+                [value]="lang.id"
+                [checked]="selectedLanguageIds().includes(lang.id)"
+                (change)="onLanguageToggle(lang.id)"
+              />
+              {{ lang.name }}
+            </label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="proficiency">Proficiency Level</label>
+          <select
+            id="proficiency"
+            name="proficiency"
+            [ngModel]="selectedProficiencyId()"
+            (ngModelChange)="onProficiencyChange($event)"
+          >
+            <option value="">-- Select Proficiency --</option>
+            <option *ngFor="let prof of proficiencyLevels()" [value]="prof.id">
+              {{ prof.name }}
+            </option>
+          </select>
+        </div>
+        <p class="help-text">Select the languages and proficiency level required for this role.</p>
+      </section>
+
+      <!-- Form Actions -->
+      <div class="form-actions">
+        <button type="button" class="btn btn-outline" (click)="onReset()">Reset</button>
+        <button type="submit" class="btn btn-primary" [disabled]="submitLoading()">
+          {{ submitLoading() ? 'Submitting...' : 'Continue' }}
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Submitting State -->
+  <div *ngIf="showSubmitting()" class="wizard-state submitting-state" aria-live="polite">
+    <div class="spinner"></div>
+    <p>Submitting requirements...</p>
+  </div>
+
+  <!-- Success State -->
+  <div *ngIf="showSuccess()" class="wizard-state success-state" aria-live="polite">
+    <div class="success-icon" aria-hidden="true">✓</div>
+    <p>Requirements saved successfully!</p>
+    <button class="btn btn-outline" (click)="onReset()">Create Another</button>
+  </div>
+</div>

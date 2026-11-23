@@ -20,6 +20,20 @@ public sealed class ExposeMutations
         _httpContextAccessor = httpContextAccessor;
     }
 
+    public async Task<Guid> StartMyCandidateProfile(
+        string displayName,
+        [Service] IndiaWorks.Application.Features.E08.Implement.ICandidateApplicationIdentityStore identity,
+        CancellationToken cancellationToken)
+    {
+        var caller = IndiaWorks.Api.Security.AuthenticatedCaller.Require(_httpContextAccessor);
+        if (_httpContextAccessor.HttpContext?.User.FindFirst("persona")?.Value != "Candidate")
+            throw new GraphQLException(ErrorBuilder.New().SetCode("FORBIDDEN").SetMessage("Use your candidate workspace.").Build());
+        if (string.IsNullOrWhiteSpace(displayName) || displayName.Trim().Length > 100 || displayName.Any(char.IsControl))
+            throw new GraphQLException(ErrorBuilder.New().SetCode("VALIDATION_FAILED").SetMessage("Enter your name (up to 100 characters).").Build());
+        return await identity.WithLockAsync(caller, Guid.Empty, async () =>
+            (await identity.EnsureOwnAsync(caller, displayName.Trim(), cancellationToken)).Id, cancellationToken);
+    }
+
     /// <summary>
     /// Patches the candidate's basics and preferences (display name, relocation, work preferences, default location).
     /// </summary>
@@ -148,32 +162,8 @@ public sealed class ExposeMutations
     }
 
     private Guid ResolveCallerUserId(Guid? explicitUserId)
-    {
-        if (explicitUserId.HasValue && explicitUserId.Value != Guid.Empty)
-        {
-            return explicitUserId.Value;
-        }
+        => IndiaWorks.Api.Security.AuthenticatedCaller.Require(_httpContextAccessor, explicitUserId);
 
-        var httpContext = _httpContextAccessor.HttpContext;
-        if (httpContext?.User?.Identity?.IsAuthenticated == true)
-        {
-            var claim = httpContext.User.FindFirst("sub")
-                     ?? httpContext.User.FindFirst("UserId")
-                     ?? httpContext.User.FindFirst(ClaimTypes.NameIdentifier);
-            if (claim != null && Guid.TryParse(claim.Value, out var id))
-            {
-                return id;
-            }
-        }
-
-        if (httpContext?.Request.Headers.TryGetValue("X-User-Id", out var headerVal) == true &&
-            Guid.TryParse(headerVal.FirstOrDefault(), out var headerId))
-        {
-            return headerId;
-        }
-
-        return Guid.Empty;
-    }
 
     private static CandidateWorkPreferencesPatch? MapWorkPreferences(CandidateWorkPreferencesPatchInput? input)
     {

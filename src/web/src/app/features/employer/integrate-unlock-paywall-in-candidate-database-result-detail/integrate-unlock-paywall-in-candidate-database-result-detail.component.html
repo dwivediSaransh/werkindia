@@ -1,0 +1,142 @@
+<div class="unlock-container" data-testid="unlock-paywall-container">
+  <!-- Allowance / Status Header Banner -->
+  <header class="allowance-banner" data-testid="allowance-banner">
+    <div class="allowance-info">
+      <span class="allowance-badge" data-testid="free-allowance-badge">
+        {{ freeRemaining() }} of {{ freeLimit() }} free candidate unlocks remaining
+      </span>
+      <span class="allowance-sub">Free allowance is shared across your organisation.</span>
+    </div>
+    <button
+      *ngIf="freeRemaining() === 0 || isPaywall()"
+      type="button"
+      class="upgrade-btn"
+      (click)="navigateToUpgrade()"
+      data-testid="upgrade-plan-btn"
+    >
+      Upgrade Plan
+    </button>
+  </header>
+
+  <!-- Error banner -->
+  <div *ngIf="isError()" class="error-banner" role="alert" data-testid="unlock-error-banner">
+    <div class="error-content">
+      <span class="error-icon">&#9888;</span>
+      <div>
+        <h4 class="error-title">{{ vm().errorCode || 'Unlock Error' }}</h4>
+        <p class="error-message">{{ vm().errorMessage }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Paywall Required Alert -->
+  <div *ngIf="isPaywall()" class="paywall-banner" role="alert" data-testid="paywall-alert">
+    <div class="paywall-content">
+      <div class="paywall-icon">&#128274;</div>
+      <div class="paywall-text">
+        <h3 class="paywall-title">Free Allowance Exhausted</h3>
+        <p class="paywall-description">
+          Your organisation has used all {{ freeLimit() }} free candidate contact unlocks. Upgrade
+          to an active plan to reveal direct candidate contacts without restrictions.
+        </p>
+      </div>
+      <button
+        type="button"
+        class="paywall-cta-btn"
+        (click)="navigateToUpgrade()"
+        data-testid="paywall-cta-btn"
+      >
+        View Subscription Plans
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading skeleton -->
+  <div *ngIf="isLoading()" class="skeleton-card" data-testid="loading-skeleton">
+    <div class="skeleton-line title"></div>
+    <div class="skeleton-line subtitle"></div>
+    <div class="skeleton-box"></div>
+    <div class="skeleton-line button"></div>
+  </div>
+
+  <!-- Candidate Card -->
+  <article *ngIf="!isLoading() && candidate()" class="candidate-card" data-testid="candidate-card">
+    <div class="card-header">
+      <div class="avatar-circle" data-testid="candidate-avatar">
+        {{ candidate()?.displayName?.charAt(0) || 'C' }}
+      </div>
+      <div class="candidate-meta">
+        <h2 class="candidate-name" data-testid="candidate-name">
+          {{ candidate()?.displayName }}
+        </h2>
+        <div class="candidate-role" data-testid="candidate-role">
+          {{ candidate()?.roleName }} &bull; {{ candidate()?.specialisationName }}
+        </div>
+        <div class="candidate-location" data-testid="candidate-location">
+          <span>&#128205; {{ candidate()?.city }}</span>
+          <span>&bull;</span>
+          <span>{{ formatExperience(candidate()?.experienceMonths || 0) }} experience</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Verification badges -->
+    <div class="verification-tags" data-testid="verification-tags">
+      <span
+        *ngFor="let flag of candidate()?.verificationFlags"
+        class="tag-badge"
+        data-testid="verification-tag"
+      >
+        &#10003; {{ flag }}
+      </span>
+    </div>
+
+    <!-- Contact details section (Masked vs Revealed) -->
+    <section class="contact-section" data-testid="contact-section">
+      <h3 class="section-title">Direct Contact Information</h3>
+
+      <div *ngIf="isUnlocked()" class="revealed-contacts" data-testid="revealed-contacts">
+        <div class="contact-row" data-testid="revealed-phone">
+          <span class="contact-label">Phone:</span>
+          <span class="contact-value phone-number">{{ candidate()?.phone }}</span>
+          <span class="verified-pill">Verified</span>
+        </div>
+        <div class="contact-row" data-testid="revealed-email">
+          <span class="contact-label">Email:</span>
+          <span class="contact-value">{{ candidate()?.email }}</span>
+        </div>
+      </div>
+
+      <div *ngIf="!isUnlocked()" class="masked-contacts" data-testid="masked-contacts">
+        <div class="contact-row masked-row">
+          <span class="contact-label">Phone:</span>
+          <span class="masked-value" data-testid="masked-phone"
+            >+91 &bull;&bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull;&bull;</span
+          >
+        </div>
+        <div class="contact-row masked-row">
+          <span class="contact-label">Email:</span>
+          <span class="masked-value" data-testid="masked-email"
+            >&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;@&bull;&bull;&bull;&bull;&bull;&bull;</span
+          >
+        </div>
+
+        <div class="unlock-action-area">
+          <button
+            type="button"
+            class="unlock-btn"
+            [disabled]="isActionPending() || isPaywall()"
+            (click)="unlockCandidate()"
+            data-testid="unlock-profile-btn"
+          >
+            <span *ngIf="!isActionPending()">Unlock Candidate Contact Details</span>
+            <span *ngIf="isActionPending()">Processing Unlock...</span>
+          </button>
+          <span class="unlock-note">
+            Uses 1 of your {{ freeRemaining() }} remaining free candidate unlocks.
+          </span>
+        </div>
+      </div>
+    </section>
+  </article>
+</div>

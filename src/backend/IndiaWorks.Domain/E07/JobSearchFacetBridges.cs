@@ -145,6 +145,7 @@ public sealed class JobSearchBenefitBridge
 {
     public Guid Id { get; private set; }
     public Guid JobSearchProjectionId { get; private set; }
+    public Guid BenefitTypeId { get; private set; }
     public string BenefitCode { get; private set; } = default!;
     public string BenefitName { get; private set; } = default!;
 
@@ -153,7 +154,7 @@ public sealed class JobSearchBenefitBridge
 
     private JobSearchBenefitBridge() { }
 
-    public static JobSearchBenefitBridge Create(Guid jobSearchProjectionId, string benefitCode, string benefitName)
+    public static JobSearchBenefitBridge Create(Guid jobSearchProjectionId, Guid benefitTypeId, string benefitCode, string benefitName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(benefitCode);
         ArgumentException.ThrowIfNullOrWhiteSpace(benefitName);
@@ -161,6 +162,7 @@ public sealed class JobSearchBenefitBridge
         {
             Id = Guid.NewGuid(),
             JobSearchProjectionId = jobSearchProjectionId,
+            BenefitTypeId = benefitTypeId,
             BenefitCode = benefitCode.Trim().ToUpperInvariant(),
             BenefitName = benefitName.Trim()
         };

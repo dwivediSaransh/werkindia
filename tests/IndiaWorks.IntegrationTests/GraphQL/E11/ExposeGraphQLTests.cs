@@ -1,16 +1,19 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using IndiaWorks.Application.Features.E02.Implement;
 using IndiaWorks.Application.Features.E04.Implement;
+using IndiaWorks.Application.Features.E05.Implement;
 using IndiaWorks.Application.Features.E11.Add;
 using IndiaWorks.Application.Features.E11.Implement;
 using IndiaWorks.Domain.E02;
 using IndiaWorks.Domain.E04;
+using IndiaWorks.Domain.E05;
 using IndiaWorks.Domain.E06;
 using IndiaWorks.Domain.E11;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -28,6 +31,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     private static readonly FakeOrganisationRepository _organisationRepo = new();
     private static readonly InMemoryCandidateSearchAuditRepository _auditRepo = new();
     private static readonly FakeEntitlementRepository _entitlementRepo = new();
+    private static readonly FakeJobPostingRepository _jobPostingRepo = new();
 
     private static readonly Guid OrgId = Guid.Parse("33333333-3333-3333-3333-333333333333");
     private static readonly Guid CallerId = Guid.Parse("11111111-1111-1111-1111-111111111111");
@@ -49,6 +53,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
                 services.AddSingleton<IOrganisationRepository>(_organisationRepo);
                 services.AddSingleton<ICandidateSearchAuditRepository>(_auditRepo);
                 services.AddSingleton<IEntitlementEvaluatorRepository>(_entitlementRepo);
+                services.AddSingleton<IJobPostingRepository>(_jobPostingRepo);
             });
         });
         _client = _factory.CreateClient();
@@ -277,6 +282,89 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         Assert.Equal("INVALID_CURSOR", error.GetProperty("extensions").GetProperty("code").GetString());
     }
 
+    [Fact]
+    public async Task JobCandidateMatches_AuthorisedMember_ReturnsMaskedMatches()
+    {
+        var candidateId = Guid.NewGuid();
+        var projection = CandidateSearchProjection.Create(
+            candidateProfileId: candidateId,
+            userAccountId: Guid.NewGuid(),
+            displayName: "Masked Candidate",
+            discoverabilityStatus: CandidateDiscoverability.SearchableVerifiedEmployers,
+            experienceMonths: 36,
+            city: "Mumbai");
+        var job = JobPosting.Create(OrgId, "Backend Engineer", "Build reliable services", EngagementMode.FullTime);
+
+        _projectionRepo.Clear();
+        _projectionRepo.Add(projection);
+        _jobPostingRepo.Set(job);
+        _organisationRepo.SetIsMember(OrgId, CallerId, true);
+
+        var query = @"
+            query Matches($input: JobCandidateMatchesInput!) {
+                jobCandidateMatches(input: $input) {
+                    jobTitle
+                    totalCount
+                    edges {
+                        node {
+                            candidate { id displayName experienceMonths city }
+                            explanation { candidateProfileId matchScore summary }
+                        }
+                    }
+                }
+            }";
+        var request = new
+        {
+            query,
+            variables = new
+            {
+                input = new { organisationId = OrgId, jobPostingId = job.Id, first = 10 }
+            }
+        };
+
+        using var httpRequest = new HttpRequestMessage(HttpMethod.Post, "/graphql")
+        {
+            Content = JsonContent.Create(request)
+        };
+        httpRequest.Headers.Add("X-User-Id", CallerId.ToString());
+        var response = await _client.SendAsync(httpRequest);
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.False(body.TryGetProperty("errors", out var errors), errors.ToString());
+        var data = body.GetProperty("data").GetProperty("jobCandidateMatches");
+        Assert.Equal("Backend Engineer", data.GetProperty("jobTitle").GetString());
+        Assert.Equal(1, data.GetProperty("totalCount").GetInt32());
+        var item = data.GetProperty("edges")[0].GetProperty("node");
+        Assert.Equal(candidateId.ToString(), item.GetProperty("candidate").GetProperty("id").GetString());
+        Assert.False(item.GetProperty("candidate").TryGetProperty("email", out _));
+        Assert.False(item.GetProperty("candidate").TryGetProperty("phone", out _));
+        Assert.Equal(candidateId.ToString(), item.GetProperty("explanation").GetProperty("candidateProfileId").GetString());
+    }
+
+    [Fact]
+    public async Task JobCandidateMatches_UnauthenticatedCaller_ReturnsForbidden()
+    {
+        var query = @"
+            query Matches($input: JobCandidateMatchesInput!) {
+                jobCandidateMatches(input: $input) { totalCount }
+            }";
+        var request = new
+        {
+            query,
+            variables = new
+            {
+                input = new { organisationId = OrgId, jobPostingId = Guid.NewGuid(), first = 10 }
+            }
+        };
+
+        var response = await _client.PostAsJsonAsync("/graphql", request);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        var error = Assert.Single(body.GetProperty("errors").EnumerateArray());
+        Assert.Equal("FORBIDDEN", error.GetProperty("extensions").GetProperty("code").GetString());
+    }
+
     // ---------- Test Doubles ----------
 
     private sealed class FakeProjectionRepository : ICandidateSearchProjectionQueryRepository
@@ -339,5 +427,23 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         {
             return Task.FromResult(0m);
         }
+    }
+
+    private sealed class FakeJobPostingRepository : IJobPostingRepository
+    {
+        private JobPosting? _jobPosting;
+
+        public void Set(JobPosting jobPosting) => _jobPosting = jobPosting;
+
+        public Task AddAsync(JobPosting jobPosting, CancellationToken cancellationToken = default)
+        {
+            _jobPosting = jobPosting;
+            return Task.CompletedTask;
+        }
+
+        public Task<JobPosting?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+            => Task.FromResult(_jobPosting?.Id == id ? _jobPosting : null);
+
+        public Task SaveChangesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 }

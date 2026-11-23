@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 
 import { ENTERPRISE_COMPANIES, INDIA_WAGE_BENCHMARKS, MOCK_ENTERPRISE_PIPELINE } from './job-data';
 import { JobCardComponent } from './job-card.component';
@@ -45,12 +46,16 @@ interface PostJobDraft {
 
 @Component({
   selector: 'app-job-portal',
-  imports: [FormsModule, JobCardComponent],
+  imports: [FormsModule, JobCardComponent, RouterLink],
   templateUrl: './job-portal.component.html',
   styleUrl: './job-portal.component.scss',
 })
 export class JobPortalComponent {
   private readonly jobService = inject(JobService);
+  private readonly router = inject(Router);
+  openEmployerWorkspace(): void {
+    void this.router.navigate(['/employer/create-job']);
+  }
 
   readonly companies = ENTERPRISE_COMPANIES;
   readonly wageBenchmarks = INDIA_WAGE_BENCHMARKS;
@@ -230,7 +235,13 @@ export class JobPortalComponent {
             job.urgency.includes('Immediate') ? 3 : job.urgency.includes('Surge') ? 2 : 1;
           return score(b) - score(a);
         }
-        return 0;
+        const age = (job: Job) =>
+          job.postedDate.startsWith('Today')
+            ? 0
+            : job.postedDate === 'Yesterday'
+              ? 1
+              : Number.parseInt(job.postedDate, 10) || 0;
+        return age(a) - age(b);
       });
   });
 
@@ -309,15 +320,7 @@ export class JobPortalComponent {
   }
 
   startApplication(job: Job): void {
-    this.applyingJob.set(job);
-    this.selectedJob.set(null);
-    this.applicationDraft.update((draft) => ({
-      ...draft,
-      token: '',
-      fullName: draft.fullName,
-      phone: draft.phone,
-    }));
-    this.activeModal.set('application');
+    this.showToast('Preview listing only. Applications are not open for these sample roles.');
   }
 
   submitApplication(): void {

@@ -137,25 +137,107 @@ public sealed class CandidateSearchQueries
         };
     }
 
-    private Guid ResolveCallerUserId(Guid? explicitUserId)
+    public async Task<JobCandidateMatchesConnection> JobCandidateMatches(
+        JobCandidateMatchesInput input,
+        [Service] JobCandidateMatchesService jobCandidateMatchesService,
+        CancellationToken ct = default)
     {
-        if (explicitUserId.HasValue && explicitUserId.Value != Guid.Empty)
+        // Validate input
+        if (input.OrganisationId == Guid.Empty)
         {
-            return explicitUserId.Value;
+            throw new GraphQLException(ErrorBuilder.New()
+                .SetMessage("OrganisationId must not be empty.")
+                .SetCode("VALIDATION_FAILED")
+                .Build());
         }
 
-        var httpContext = _httpContextAccessor.HttpContext;
-        if (httpContext?.User?.Identity?.IsAuthenticated == true)
+        if (input.JobPostingId == Guid.Empty)
         {
-            var claim = httpContext.User.FindFirst("sub")
-                     ?? httpContext.User.FindFirst("UserId")
-                     ?? httpContext.User.FindFirst(ClaimTypes.NameIdentifier);
-            if (claim != null && Guid.TryParse(claim.Value, out var id))
-            {
-                return id;
-            }
+            throw new GraphQLException(ErrorBuilder.New()
+                .SetMessage("JobPostingId must not be empty.")
+                .SetCode("VALIDATION_FAILED")
+                .Build());
         }
 
-        return Guid.Empty;
+        if (input.First <= 0)
+        {
+            throw new GraphQLException(ErrorBuilder.New()
+                .SetMessage("First must be greater than zero.")
+                .SetCode(CandidateSearchErrorCodes.InvalidFilter)
+                .Build());
+        }
+
+        // Resolve caller user id from context (since input doesn't have CallerUserAccountId)
+        var callerId = ResolveCallerUserId(null);
+        if (callerId == Guid.Empty)
+        {
+            throw new GraphQLException(ErrorBuilder.New()
+                .SetMessage("Unauthenticated or missing caller user account identifier.")
+                .SetCode("FORBIDDEN")
+                .Build());
+        }
+
+        // Build the request for the service
+        var request = new JobCandidateMatchesRequest(
+            OrganisationId: input.OrganisationId,
+            UserAccountId: callerId,
+            JobPostingId: input.JobPostingId,
+            First: input.First,
+            After: input.After,
+            Sort: input.Sort);
+
+        var result = await jobCandidateMatchesService.GetMatchesAsync(request, ct);
+
+        if (!result.IsSuccess || result.Page == null)
+        {
+            throw new GraphQLException(ErrorBuilder.New()
+                .SetMessage(result.ErrorMessage ?? "Job candidate matches failed.")
+                .SetCode(result.ErrorCode ?? "MATCHES_FAILED")
+                .Build());
+        }
+
+        var edges = result.Page.Items.Select(item => new JobCandidateMatchesEdge
+        {
+            Cursor = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes($"candidate|{item.Candidate.CandidateProfileId:N}")),
+            Node = new JobCandidateMatchesItemGql(
+                new MaskedCandidateCard
+                {
+                    Id = item.Candidate.CandidateProfileId,
+                    DisplayName = item.Candidate.DisplayName ?? "Candidate",
+                    RoleName = item.Candidate.RoleName,
+                    SpecialisationName = item.Candidate.SpecialisationName,
+                    ExperienceMonths = item.Candidate.ExperienceMonths,
+                    City = item.Candidate.City,
+                    State = item.Candidate.State,
+                    VerificationFlags = item.Candidate.VerificationFlags ?? Array.Empty<string>(),
+                    IsSearchable = item.Candidate.IsSearchable
+                },
+                new CandidateMatchExplanationGql(
+                    item.MatchExplanation.CandidateProfileId,
+                    item.MatchExplanation.MatchScore,
+                    item.MatchExplanation.ExperienceMet,
+                    item.MatchExplanation.LocationMet,
+                    item.MatchExplanation.MatchedSkills,
+                    item.MatchExplanation.Summary)
+            )
+        }).ToList();
+
+        var pageInfo = new PageInfoDto(
+            HasNextPage: result.Page.PageInfo.HasNextPage,
+            HasPreviousPage: result.Page.PageInfo.HasPreviousPage,
+            StartCursor: result.Page.PageInfo.StartCursor,
+            EndCursor: result.Page.PageInfo.EndCursor);
+
+        return new JobCandidateMatchesConnection
+        {
+            Edges = edges,
+            PageInfo = pageInfo,
+            TotalCount = result.Page.TotalCount,
+            JobTitle = result.Page.JobTitle
+        };
     }
+
+    private Guid ResolveCallerUserId(Guid? explicitUserId)
+        => IndiaWorks.Api.Security.AuthenticatedCaller.Require(_httpContextAccessor, explicitUserId);
+
 }

@@ -1,19 +1,12 @@
-import { Component, signal } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'iw-employer-dashboard',
   standalone: true,
+  imports: [RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './employer-dashboard.component.html',
   styleUrl: './employer-dashboard.component.scss',
 })
-export class EmployerDashboardComponent {
-  readonly vm = signal<'loading' | 'success' | 'empty'>('loading');
-
-  ngOnInit(): void {
-    setTimeout(() => {
-      this.vm.set('success');
-    }, 500);
-  }
-
-  activeTab = signal<'jobs' | 'applicants' | 'settings'>('jobs');
-}
+export class EmployerDashboardComponent {}

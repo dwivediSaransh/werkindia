@@ -10,7 +10,8 @@ public enum JobSort
     Relevance,
     Newest,
     SalaryHighToLow,
-    Distance
+    Distance,
+    Nearest
 }
 
 public enum SearchDatePosted

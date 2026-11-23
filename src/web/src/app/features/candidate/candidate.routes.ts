@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
-import { JobPortalComponent } from '../job-portal/job-portal.component';
+import { LiveCandidateJobsComponent } from './live-jobs/live-candidate-jobs.component';
+import { EmployerOtpLoginComponent } from '../employer/otp-login/employer-otp-login.component';
 import { JobDetailComponent } from './pages/job-detail/job-detail.component';
 import { BuildCandidateMobileOtpLoginScreenComponent } from './build-candidate-mobile-otp-login-screen/build-candidate-mobile-otp-login-screen.component';
 import { BuildCandidateProfileCompletionShellComponent } from './build-candidate-profile-completion-shell/build-candidate-profile-completion-shell.component';
@@ -18,7 +19,8 @@ import { authGuard, personaGuard } from '../../core/auth/auth.guards';
 export const candidateRoutes: Routes = [
   {
     path: 'otp-login',
-    component: BuildCandidateMobileOtpLoginScreenComponent,
+    component: EmployerOtpLoginComponent,
+    data: { persona: 'Candidate' },
     title: 'IndiaWorks — Candidate OTP Login',
     // Public: intentionally not guarded — unauthenticated users must reach this.
   },
@@ -54,7 +56,7 @@ export const candidateRoutes: Routes = [
   },
   {
     path: 'jobs',
-    component: JobPortalComponent,
+    component: LiveCandidateJobsComponent,
     title: 'IndiaWorks — Job search',
     canActivate: [authGuard, personaGuard('Candidate')],
   },

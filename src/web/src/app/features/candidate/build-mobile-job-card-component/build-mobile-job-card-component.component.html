@@ -1,4 +1,9 @@
-<mat-card class="job-card" tabindex="0" role="article" [attr.aria-label]="job.title + ' at ' + job.organisationName">
+<mat-card
+  class="job-card"
+  tabindex="0"
+  role="article"
+  [attr.aria-label]="job.title + ' at ' + job.organisationName"
+>
   <mat-card-header>
     <div mat-card-avatar class="job-header-image" aria-hidden="true"></div>
     <mat-card-title>{{ job.title }}</mat-card-title>
@@ -25,8 +30,10 @@
       </div>
     </div>
     <div class="job-badges" aria-label="Job highlights">
-      <mat-badge *ngIf="job.verified" color="primary" text="V" aria-label="Verified employer"> </mat-badge>
-      <mat-badge *ngIf="job.keyMatch" color="accent" text="Match" aria-label="Skill match"> </mat-badge>
+      <mat-badge *ngIf="job.verified" color="primary" text="V" aria-label="Verified employer">
+      </mat-badge>
+      <mat-badge *ngIf="job.keyMatch" color="accent" text="Match" aria-label="Skill match">
+      </mat-badge>
     </div>
   </mat-card-content>
 </mat-card>

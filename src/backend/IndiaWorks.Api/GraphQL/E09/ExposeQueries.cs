@@ -68,4 +68,100 @@ public sealed class SavedJobQueries
             ErrorMessage = result.ErrorMessage
         };
     }
+
+    [GraphQLDescription("Returns candidate's saved job searches ordered deterministically.")]
+    public async Task<IReadOnlyList<SavedJobSearchType>> SavedJobSearches(
+        Guid candidateProfileId,
+        [Service] JobAlertService jobAlertService,
+        CancellationToken cancellationToken)
+    {
+        var items = await jobAlertService.GetSavedSearchesAsync(candidateProfileId, cancellationToken);
+        return items.Select(x => new SavedJobSearchType
+        {
+            Id = x.Id,
+            CandidateProfileId = x.CandidateProfileId,
+            Name = x.Name,
+            FilterJson = x.FilterJson,
+            SortCode = x.SortCode,
+            IsDefault = x.IsDefault,
+            FilterSchemaVersion = x.FilterSchemaVersion,
+            CreatedAt = x.CreatedAt,
+            UpdatedAt = x.UpdatedAt
+        }).ToList();
+    }
+
+    [GraphQLDescription("Returns candidate's active and paused job alert subscriptions.")]
+    public async Task<IReadOnlyList<JobAlertType>> MyJobAlerts(
+        Guid candidateProfileId,
+        [Service] JobAlertService jobAlertService,
+        CancellationToken cancellationToken)
+    {
+        var items = await jobAlertService.GetMyJobAlertsAsync(candidateProfileId, cancellationToken);
+        return items.Select(sub => new JobAlertType
+        {
+            Id = sub.Id,
+            CandidateProfileId = sub.CandidateProfileId,
+            SavedJobSearchId = sub.SavedJobSearchId,
+            Name = sub.Name,
+            FilterJson = sub.FilterJson,
+            Channel = sub.Channel,
+            Frequency = sub.Frequency,
+            Active = sub.IsActive,
+            Timezone = sub.Timezone,
+            QuietHoursStart = sub.QuietHoursStart,
+            QuietHoursEnd = sub.QuietHoursEnd,
+            LastEvaluatedAt = sub.Watermark,
+            LastDeliveredAt = sub.LastDeliveredAt,
+            ConsecutiveFailureCount = sub.ConsecutiveFailureCount,
+            CreatedAt = sub.CreatedAt,
+            UpdatedAt = sub.UpdatedAt
+        }).ToList();
+    }
+
+    [GraphQLDescription("Returns job alert delivery history with cursor pagination.")]
+    public async Task<JobAlertDeliveriesConnection> JobAlertDeliveries(
+        Guid candidateProfileId,
+        Guid? subscriptionId,
+        int? first,
+        string? after,
+        [Service] JobAlertService jobAlertService,
+        CancellationToken cancellationToken)
+    {
+        var result = await jobAlertService.GetDeliveriesAsync(
+            candidateProfileId,
+            subscriptionId,
+            first ?? 20,
+            after,
+            cancellationToken);
+
+        if (!result.Success)
+        {
+            throw new GraphQLException(ErrorBuilder.New()
+                .SetCode(result.ErrorCode ?? "ALERT_DELIVERIES_ERROR")
+                .SetMessage(result.ErrorMessage ?? "Failed to retrieve alert deliveries.")
+                .Build());
+        }
+
+        return new JobAlertDeliveriesConnection
+        {
+            Items = result.Items.Select(x => new JobAlertDeliveryItemType
+            {
+                Id = x.Id,
+                JobAlertRunId = x.JobAlertRunId,
+                JobAlertSubscriptionId = x.JobAlertSubscriptionId,
+                CandidateProfileId = x.CandidateProfileId,
+                JobPostingId = x.JobPostingId,
+                Channel = x.Channel,
+                DeliveryWindowKey = x.DeliveryWindowKey,
+                ProviderMessageId = x.ProviderMessageId,
+                Status = x.Status,
+                QueuedAt = x.QueuedAt,
+                SentAt = x.SentAt,
+                DeliveredAt = x.DeliveredAt,
+                ErrorMessage = x.ErrorMessage
+            }).ToList(),
+            TotalCount = result.TotalCount,
+            NextCursor = result.NextCursor
+        };
+    }
 }

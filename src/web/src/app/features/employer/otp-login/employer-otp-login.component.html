@@ -2,7 +2,7 @@
   <div class="card">
     <div class="header">
       <div class="logo" aria-hidden="true">IW</div>
-      <h1>Employer Login</h1>
+      <h1>{{ persona === 'Candidate' ? 'Candidate Login' : 'Employer Login' }}</h1>
       <p class="subtitle">Sign in with your mobile or email</p>
     </div>
 
@@ -51,10 +51,14 @@
                 autocomplete="tel"
                 inputmode="numeric"
                 [class.error]="vm().identifierError"
+                [attr.aria-invalid]="!!vm().identifierError"
+                aria-describedby="identifier-error"
               />
             </div>
             @if (vm().identifierError) {
-              <span class="field-error" role="alert">{{ vm().identifierError }}</span>
+              <span id="identifier-error" class="field-error" role="alert">{{
+                vm().identifierError
+              }}</span>
             }
           </div>
         } @else {
@@ -71,9 +75,13 @@
               autocomplete="email"
               inputmode="email"
               [class.error]="vm().identifierError"
+              [attr.aria-invalid]="!!vm().identifierError"
+              aria-describedby="identifier-error"
             />
             @if (vm().identifierError) {
-              <span class="field-error" role="alert">{{ vm().identifierError }}</span>
+              <span id="identifier-error" class="field-error" role="alert">{{
+                vm().identifierError
+              }}</span>
             }
           </div>
         }
@@ -114,9 +122,11 @@
             autocomplete="one-time-code"
             inputmode="numeric"
             [class.error]="vm().otpError"
+            [attr.aria-invalid]="!!vm().otpError"
+            aria-describedby="otp-error"
           />
           @if (vm().otpError) {
-            <span class="field-error" role="alert">{{ vm().otpError }}</span>
+            <span id="otp-error" class="field-error" role="alert">{{ vm().otpError }}</span>
           }
         </div>
 
@@ -144,6 +154,9 @@
           } @else {
             Resend OTP
           }
+        </button>
+        <button type="button" class="btn btn-link" (click)="retryFromError()">
+          Use a different mobile or email
         </button>
       </form>
     }

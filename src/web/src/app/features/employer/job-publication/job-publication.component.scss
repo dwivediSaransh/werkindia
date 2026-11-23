@@ -1,0 +1,49 @@
+.publication {
+  padding: 1.25rem;
+  border: 1px solid #cbd5df;
+  border-radius: 10px;
+  background: white;
+  margin-top: 1rem;
+  color: #15343b;
+}
+.terms-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+label {
+  display: block;
+  font-weight: 600;
+  font-size: 0.85rem;
+  margin-bottom: 0.5rem;
+}
+input,
+select {
+  width: 100%;
+  font: inherit;
+  padding: 0.75rem;
+  border: 1px solid #b9c8d4;
+  border-radius: 8px;
+  background: white;
+}
+button {
+  font: inherit;
+  padding: 0.75rem 1rem;
+  margin: 0.5rem 0.5rem 0 0;
+  border: 1px solid #b9c8d4;
+  background: white;
+  color: #15343b;
+  border-radius: 8px;
+  cursor: pointer;
+}
+button.primary {
+  background: #0f766e;
+  color: white;
+  border-color: #0f766e;
+}
+@media (max-width: 700px) {
+  .terms-fields {
+    grid-template-columns: 1fr;
+  }
+}

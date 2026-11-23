@@ -54,4 +54,18 @@ public sealed class OrganisationSubscription
         CancelAtPeriodEnd = cancel;
         UpdatedAt = DateTime.UtcNow;
     }
+
+    public void ChangePlan(Guid planId)
+    {
+        PlanId = planId;
+        UpdatedAt = DateTime.UtcNow;
+    }
+    public void UpdatePeriod(DateTime start, DateTime end)
+    {
+        if (start > end)
+            throw new ArgumentException("Start must not be after end.");
+        CurrentPeriodStart = start;
+        CurrentPeriodEnd = end;
+        UpdatedAt = DateTime.UtcNow;
+    }
 }

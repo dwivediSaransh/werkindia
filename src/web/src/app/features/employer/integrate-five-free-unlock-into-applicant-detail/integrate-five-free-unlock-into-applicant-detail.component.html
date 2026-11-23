@@ -1,0 +1,164 @@
+<div class="detail-container">
+  <!-- Back button -->
+  <nav class="breadcrumb-nav">
+    <button class="btn-back" data-testid="back-btn" (click)="onBack()">
+      ← Back to Applicants List
+    </button>
+  </nav>
+
+  <!-- Loading State -->
+  @if (isLoading()) {
+    <div class="skeleton-wrapper" data-testid="loading-skeleton">
+      <div class="skeleton-header"></div>
+      <div class="skeleton-card"></div>
+      <div class="skeleton-card"></div>
+    </div>
+  }
+
+  <!-- Error State -->
+  @if (isError()) {
+    <div class="error-wrapper" data-testid="error-state">
+      <div class="error-card">
+        <span class="error-icon">✕</span>
+        <div class="error-body">
+          <h3 class="error-title">Unable to process request</h3>
+          <p class="error-message">{{ vm().errorMessage }}</p>
+        </div>
+        <button class="btn-retry" data-testid="retry-btn" (click)="onRetry()">Retry</button>
+      </div>
+    </div>
+  }
+
+  <!-- Success & Paywall View -->
+  @if (isSuccess() || isPaywall()) {
+    <div class="profile-layout">
+      <!-- Main Profile Header -->
+      <header class="profile-header">
+        <div class="header-main">
+          <h1 class="candidate-name" data-testid="candidate-headline">
+            {{ candidate()?.displayName }}
+          </h1>
+          <div class="status-indicator">
+            @if (isUnlocked()) {
+              <span class="badge-unlocked" data-testid="unlocked-badge">✓ Contact Unlocked</span>
+            } @else {
+              <span class="badge-locked" data-testid="locked-badge">🔒 Locked Profile</span>
+            }
+          </div>
+        </div>
+
+        <!-- Quota Meter -->
+        <div class="quota-meter" data-testid="unlock-quota-meter">
+          <span class="meter-icon">⚡</span>
+          <div class="meter-content">
+            <span class="meter-label">Five-Free Unlock Quota:</span>
+            <span class="meter-value" data-testid="quota-status">
+              <strong>{{ freeUsed() }}</strong> of {{ freeLimit() }} used ({{ freeRemaining() }}
+              remaining)
+            </span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Paywall Notice when limit reached -->
+      @if (isPaywall()) {
+        <aside class="paywall-banner" data-testid="paywall-banner">
+          <div class="paywall-content">
+            <span class="paywall-icon">⚠️</span>
+            <div class="paywall-text">
+              <h2 class="paywall-title">Monthly Free Unlock Limit Reached (PAYWALL_REQUIRED)</h2>
+              <p class="paywall-desc">
+                Your organisation has utilized all 5 free candidate reveals this period. Upgrade to
+                a paid subscription plan to unlock full verified candidate contact details.
+              </p>
+            </div>
+          </div>
+          <button class="btn-upgrade" data-testid="upgrade-btn" (click)="onUpgrade()">
+            Upgrade Subscription Plan
+          </button>
+        </aside>
+      }
+
+      <!-- Contact Details Card -->
+      <section class="card contact-card" data-testid="contact-card">
+        <h2 class="card-title">Contact & Communication</h2>
+
+        @if (isUnlocked()) {
+          <div class="contact-details" data-testid="unlocked-details">
+            <div class="contact-item">
+              <span class="contact-label">Phone:</span>
+              <span class="contact-value" data-testid="contact-phone">{{
+                candidate()?.phone
+              }}</span>
+              <a [href]="'tel:' + candidate()?.phone" class="btn-action">Call</a>
+            </div>
+            <div class="contact-item">
+              <span class="contact-label">Email:</span>
+              <span class="contact-value" data-testid="contact-email">{{
+                candidate()?.email
+              }}</span>
+              <a [href]="'mailto:' + candidate()?.email" class="btn-action">Email</a>
+            </div>
+          </div>
+        } @else {
+          <div class="contact-masked-view" data-testid="masked-view">
+            <div class="masked-field">
+              <span class="field-label">Phone:</span>
+              <span class="masked-placeholder" data-testid="masked-phone">••••••••••</span>
+            </div>
+            <div class="masked-field">
+              <span class="field-label">Email:</span>
+              <span class="masked-placeholder" data-testid="masked-email">••••••••••••••••</span>
+            </div>
+
+            <div class="unlock-prompt">
+              <p class="unlock-desc">
+                Unlock this candidate profile to access direct phone, email, and resume attachment.
+              </p>
+              <button
+                class="btn-unlock-cta"
+                data-testid="unlock-profile-btn"
+                [disabled]="isActionPending()"
+                (click)="onUnlockCandidate()"
+              >
+                @if (freeRemaining() > 0) {
+                  Unlock Profile (Uses 1 of {{ freeRemaining() }} Free)
+                } @else {
+                  Unlock Profile (Upgrade Required)
+                }
+              </button>
+            </div>
+          </div>
+        }
+      </section>
+
+      <!-- Candidate Background Overview -->
+      <section class="card overview-card">
+        <h2 class="card-title">Professional Background</h2>
+        <div class="overview-grid">
+          <div class="overview-item">
+            <span class="item-label">Experience:</span>
+            <span class="item-value">{{ candidate()?.experienceYears }} Years</span>
+          </div>
+          <div class="overview-item">
+            <span class="item-label">Education:</span>
+            <span class="item-value">{{ candidate()?.highestEducation }}</span>
+          </div>
+          <div class="overview-item">
+            <span class="item-label">Location:</span>
+            <span class="item-value">{{ candidate()?.currentCity }}</span>
+          </div>
+        </div>
+
+        <div class="skills-box">
+          <span class="skills-label">Skills & Competencies:</span>
+          <div class="skills-tags">
+            @for (skill of candidate()?.skills; track skill) {
+              <span class="skill-tag">{{ skill }}</span>
+            }
+          </div>
+        </div>
+      </section>
+    </div>
+  }
+</div>

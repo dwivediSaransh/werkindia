@@ -1,0 +1,148 @@
+.app-links-job-container {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 16px;
+  font-family: inherit;
+  color: #1f2937;
+}
+
+.skeleton-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px 0;
+}
+
+.skeleton-pulse {
+  background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%);
+  background-size: 200% 100%;
+  animation: pulse 1.5s infinite;
+  border-radius: 8px;
+}
+
+@keyframes pulse {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-bar {
+  height: 40px;
+  width: 70%;
+}
+
+.skeleton-card {
+  height: 120px;
+  width: 100%;
+}
+
+.error-container,
+.closed-state-container {
+  text-align: center;
+  padding: 48px 20px;
+  background: #f9fafb;
+  border-radius: 16px;
+  border: 1px solid #e5e7eb;
+  margin-top: 24px;
+
+  .error-icon,
+  .closed-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+  }
+
+  h1,
+  h2 {
+    font-size: 22px;
+    font-weight: 700;
+    margin: 0 0 8px;
+    color: #111827;
+  }
+
+  .closed-badge {
+    margin-bottom: 12px;
+
+    .badge-expired {
+      background: #fee2e2;
+      color: #b91c1c;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+  }
+
+  .closed-notice {
+    font-size: 15px;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 6px;
+  }
+
+  .closed-subtext {
+    font-size: 14px;
+    color: #6b7280;
+    margin-bottom: 24px;
+  }
+
+  .error-code {
+    font-size: 13px;
+    color: #dc2626;
+    margin-bottom: 8px;
+  }
+
+  .error-message {
+    font-size: 14px;
+    color: #4b5563;
+    margin-bottom: 20px;
+  }
+
+  .error-actions,
+  .closed-actions {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+}
+
+.btn-primary {
+  background: #2563eb;
+  color: #ffffff;
+  padding: 10px 20px;
+  border-radius: 8px;
+  border: none;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-block;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+
+  &:hover:not(:disabled) {
+    background: #1d4ed8;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.btn-secondary {
+  background: #ffffff;
+  color: #374151;
+  border: 1px solid #d1d5db;
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.active-job-view {
+  width: 100%;
+}

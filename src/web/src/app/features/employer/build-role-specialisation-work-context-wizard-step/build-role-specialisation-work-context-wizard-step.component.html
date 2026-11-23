@@ -1,0 +1,137 @@
+<div class="wizard-container">
+  <!-- Loading State -->
+  <div *ngIf="showLoading()" class="wizard-state loading-state">
+    <div class="spinner"></div>
+    <p>Loading role data...</p>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="showError()" class="wizard-state error-state">
+    <div class="error-icon">⚠️</div>
+    <p class="error-message">{{ errorMessage() }}</p>
+    <button class="btn btn-outline" (click)="onRetryFromError()">Retry</button>
+  </div>
+
+  <!-- Wizard State -->
+  <div *ngIf="showWizard()" class="wizard-state wizard-state">
+    <header class="wizard-header">
+      <h1>Role, Specialisation & Work Context</h1>
+      <p class="wizard-description">
+        Select your role, specialisation, and preferred work context to get role-specific template
+        defaults.
+      </p>
+    </header>
+
+    <div class="wizard-progress">
+      <div class="progress-bar">
+        <div class="progress-fill" [style.width.%]="progressPercent()"></div>
+      </div>
+      <div class="progress-text">
+        Step {{ currentStepIndex() + 1 }} of {{ steps().length }}: {{ currentStepLabel() }}
+      </div>
+    </div>
+
+    <nav class="wizard-navigation">
+      <button class="btn btn-outline" (click)="onBackStep()" [disabled]="!canGoBack()">
+        ← Back
+      </button>
+      <button class="btn btn-primary" (click)="onNextStep()" [disabled]="!canGoForward()">
+        Next →
+      </button>
+    </nav>
+
+    <section class="wizard-content">
+      <div class="placeholder">
+        <p>Step content for build-role-specialisation-work-context-wizard-step</p>
+      </div>
+    </section>
+
+    <!-- Role Template Defaults Preview -->
+    <div *ngIf="roleTemplateDefaults() as roleDefaults">
+      <ng-container *ngIf="selectedRoleId() as selectedRoleId">
+        <h3>Role-Based Template Defaults</h3>
+        <p class="preview-description">
+          Based on your role selection, here are the suggested default values for subsequent wizard
+          steps:
+        </p>
+      </ng-container>
+
+      <div class="template-section">
+        <h4>Experience Level</h4>
+        <p>{{ roleDefaults.requirements.experience }}</p>
+      </div>
+
+      <div class="template-section">
+        <h4>Education Requirement</h4>
+        <p>{{ roleDefaults.requirements.education }}</p>
+      </div>
+
+      <div class="template-section">
+        <h4>Language Requirement</h4>
+        <p>{{ roleDefaults.requirements.language }}</p>
+      </div>
+
+      <div class="template-section">
+        <h4>Suggested Skills</h4>
+        <ul class="skills-list">
+          <li *ngFor="let skill of roleDefaults.skills">{{ skill }}</li>
+        </ul>
+        <p *ngIf="roleDefaults.skills.length === 0">No specific skills suggested</p>
+      </div>
+
+      <div class="template-section">
+        <h4>Suggested Credentials</h4>
+        <ul class="credentials-list">
+          <li *ngFor="let cred of roleDefaults.credentials">{{ cred }}</li>
+        </ul>
+        <p *ngIf="roleDefaults.credentials.length === 0">No specific credentials suggested</p>
+      </div>
+
+      <div class="template-section">
+        <h4>Suggested Assets</h4>
+        <ul class="assets-list">
+          <li *ngFor="let asset of roleDefaults.assets">{{ asset }}</li>
+        </ul>
+        <p *ngIf="roleDefaults.assets.length === 0">No specific assets suggested</p>
+      </div>
+
+      <div class="template-section">
+        <h4>Suggested Screening Areas</h4>
+        <ul class="screening-list">
+          <li *ngFor="let screening of roleDefaults.screening">{{ screening }}</li>
+        </ul>
+        <p *ngIf="roleDefaults.screening.length === 0">No specific screening areas suggested</p>
+      </div>
+    </div>
+
+    <footer class="wizard-footer">
+      <button class="btn btn-outline" (click)="onReset()">Reset Selection</button>
+
+      <button
+        class="btn btn-primary"
+        (click)="onSubmit()"
+        [disabled]="
+          submitLoading() ||
+          !selectedRoleId() ||
+          !selectedSpecialisationId() ||
+          !selectedWorkContextId()
+        "
+      >
+        {{ submitLoading() ? 'Submitting...' : 'Continue to Next Step' }}
+      </button>
+    </footer>
+  </div>
+
+  <!-- Success State -->
+  <div *ngIf="showSuccess()" class="wizard-state success-state">
+    <div class="success-icon">✅</div>
+    <h2>Selection Complete!</h2>
+    <p>Your role, specialisation, and work context have been saved.</p>
+    <p class="selection-summary">
+      <strong>Role:</strong> {{ selectedRole()?.name }}<br />
+      <strong>Specialisation:</strong> {{ selectedSpecialisation()?.name }}<br />
+      <strong>Work Context:</strong> {{ selectedWorkContext()?.name }}
+    </p>
+    <button class="btn btn-primary" (click)="onReset()">Make Another Selection</button>
+  </div>
+</div>

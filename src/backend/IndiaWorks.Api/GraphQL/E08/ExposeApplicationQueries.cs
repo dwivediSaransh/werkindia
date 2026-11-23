@@ -10,14 +10,18 @@ using IndiaWorks.Application.Features.E08.Implement;
 namespace IndiaWorks.Api.GraphQL.E08;
 
 [ExtendObjectType(OperationTypeNames.Query)]
-public sealed class CandidateApplicationQueries
+public sealed class CandidateApplicationQueries(IHttpContextAccessor accessor)
 {
     [GraphQLDescription("Evaluates readiness and requirements before submitting a job application.")]
     public async Task<JobApplicationReadinessPayload> PrepareJobApplication(
         PrepareJobApplicationInput input,
         [Service] IJobApplicationReadinessService service,
+        [Service] ICandidateApplicationIdentityStore identity,
         CancellationToken cancellationToken)
     {
+        await RequireOwner(identity, input.CandidateProfileId, cancellationToken);
+        if (await identity.IsBlockedAsync(input.CandidateProfileId, input.JobPostingId, cancellationToken))
+            throw new GraphQLException(ErrorBuilder.New().SetCode("FORBIDDEN").SetMessage("This organisation is blocked.").Build());
         var screeningSubmissions = input.ScreeningAnswers?.Select(a =>
             new ScreeningAnswerSubmission(a.RequirementKey, a.AnswerJson, a.EvaluationStatus)).ToList();
 
@@ -42,17 +46,28 @@ public sealed class CandidateApplicationQueries
 
     [GraphQLDescription("Retrieves candidate's own job applications with status and timestamps.")]
     public async Task<CandidateApplicationsListPayload> MyApplications(
-        Guid candidateProfileId,
+        Guid? candidateProfileId = null,
         int skip = 0,
         int take = 20,
         [Service] ICandidateApplicationRepository repository = default!,
+        [Service] ICandidateApplicationIdentityStore identity = default!,
+        [Service] IndiaWorks.Application.Features.E06.Implement.ICandidateProfileQueryRepository profiles = default!,
         CancellationToken cancellationToken = default)
     {
         if (take is <= 0 or > 100) take = 20;
         if (skip < 0) skip = 0;
 
-        var total = await repository.CountByCandidateProfileIdAsync(candidateProfileId, cancellationToken);
-        var applications = await repository.GetByCandidateProfileIdAsync(candidateProfileId, skip, take, cancellationToken);
+        var caller = IndiaWorks.Api.Security.AuthenticatedCaller.Require(accessor);
+        var profile = await profiles.GetByUserAccountIdAsync(caller, cancellationToken);
+        if (profile is null)
+            return new CandidateApplicationsListPayload { Items = [], TotalCount = 0, Skip = skip, Take = take };
+        if (candidateProfileId.HasValue && candidateProfileId.Value != profile.ProfileId)
+            throw new GraphQLException(ErrorBuilder.New().SetCode("FORBIDDEN").SetMessage("Candidate profile ownership is required.").Build());
+        var ownProfileId = profile.ProfileId;
+        await RequireOwner(identity, ownProfileId, cancellationToken);
+        skip = Math.Max(0, skip); take = Math.Clamp(take, 1, 100);
+        var total = await repository.CountByCandidateProfileIdAsync(ownProfileId, cancellationToken);
+        var applications = await repository.GetByCandidateProfileIdAsync(ownProfileId, skip, take, cancellationToken);
 
         var items = applications.Select(a => new CandidateApplicationSummary
         {
@@ -78,6 +93,7 @@ public sealed class CandidateApplicationQueries
     public async Task<ApplicationDetailTimelinePayload> ApplicationTimeline(
         Guid applicationId,
         [Service] ICandidateApplicationRepository repository,
+        [Service] ICandidateApplicationIdentityStore identity,
         CancellationToken cancellationToken)
     {
         var app = await repository.GetByIdAsync(applicationId, cancellationToken);
@@ -86,6 +102,7 @@ public sealed class CandidateApplicationQueries
             return new ApplicationDetailTimelinePayload { Found = false };
         }
 
+        await RequireOwner(identity, app.CandidateProfileId, cancellationToken);
         var timeline = app.Events.OrderBy(e => e.OccurredAt).Select(e => new ApplicationTimelineEventDto
         {
             Id = e.Id,
@@ -118,5 +135,11 @@ public sealed class CandidateApplicationQueries
             Timeline = timeline,
             RequirementAnswers = answers
         };
+    }
+    private async Task RequireOwner(ICandidateApplicationIdentityStore identity, Guid candidateId, CancellationToken ct)
+    {
+        var caller = IndiaWorks.Api.Security.AuthenticatedCaller.Require(accessor);
+        if (!await identity.OwnsAsync(caller, candidateId, ct))
+            throw new GraphQLException(ErrorBuilder.New().SetCode("FORBIDDEN").SetMessage("Candidate profile ownership is required.").Build());
     }
 }

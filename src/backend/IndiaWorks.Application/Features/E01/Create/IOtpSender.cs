@@ -4,7 +4,8 @@ public sealed record OtpSendRequest(
     Guid AccountId,
     Domain.E01.OtpPurpose Purpose,
     string NormalizedIdentifier,
-    OtpChannel Channel);
+    OtpChannel Channel,
+    string? Code = null);
 
 public enum OtpChannel
 {

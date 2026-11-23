@@ -281,7 +281,7 @@ export class BuildCandidateEducationSkillsAndLanguagesEditorComponent implements
           mutation: UPDATE_STRUCTURED_COLLECTIONS,
           variables: {
             input: {
-              education: educationInput ? { addOrUpdate: [educationInput] } : undefined,
+              educations: educationInput ? { upsert: [educationInput] } : undefined,
             },
           },
         }),
@@ -391,7 +391,7 @@ export class BuildCandidateEducationSkillsAndLanguagesEditorComponent implements
         ? {
             skillId: current.skillId,
             proficiency: current.proficiency,
-            experienceMonths: current.experienceMonths,
+            experienceMonths: current.experienceMonths ?? 0,
             lastUsedDate: current.lastUsedDate,
           }
         : undefined;
@@ -407,7 +407,7 @@ export class BuildCandidateEducationSkillsAndLanguagesEditorComponent implements
           mutation: UPDATE_STRUCTURED_COLLECTIONS,
           variables: {
             input: {
-              skill: skillInput ? { addOrUpdate: [skillInput] } : undefined,
+              skills: skillInput ? { upsert: [skillInput] } : undefined,
             },
           },
         }),
@@ -533,7 +533,7 @@ export class BuildCandidateEducationSkillsAndLanguagesEditorComponent implements
           mutation: UPDATE_STRUCTURED_COLLECTIONS,
           variables: {
             input: {
-              language: languageInput ? { addOrUpdate: [languageInput] } : undefined,
+              languages: languageInput ? { upsert: [languageInput] } : undefined,
             },
           },
         }),

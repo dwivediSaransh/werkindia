@@ -27,6 +27,7 @@ describe('CreateAngularAuthSessionStoreAndTokenInterceptorComponent', () => {
     fixture = TestBed.createComponent(CreateAngularAuthSessionStoreAndTokenInterceptorComponent);
     component = fixture.componentInstance;
     store = TestBed.inject(AuthSessionStore);
+    store.clearSession();
     httpMock = TestBed.inject(HttpTestingController);
   });
 

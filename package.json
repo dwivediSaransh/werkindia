@@ -1,0 +1,7 @@
+{
+  "devDependencies": {
+    "@types/jasmine": "^7.0.0",
+    "jasmine": "^7.0.0",
+    "prettier": "^3.9.9"
+  }
+}

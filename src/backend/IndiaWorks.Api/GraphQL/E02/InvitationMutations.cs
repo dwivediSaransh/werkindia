@@ -16,8 +16,10 @@ public sealed class InvitationMutations
     public async Task<InviteMemberResult> InviteMember(
         InviteMemberInput input,
         [Service] OrganisationMemberInviteService inviteService,
+        [Service] IHttpContextAccessor accessor,
         CancellationToken cancellationToken)
     {
+        IndiaWorks.Api.Security.AuthenticatedCaller.Require(accessor, input.InvitedByUserAccountId);
         if (!Enum.TryParse<OrganisationRole>(input.Role, ignoreCase: true, out var role))
         {
             return InviteMemberResult.Failure("VALIDATION_FAILED",
@@ -40,8 +42,10 @@ public sealed class InvitationMutations
     public async Task<AcceptInvitationResult> AcceptInvitation(
         AcceptInvitationInput input,
         [Service] OrganisationMemberInviteService inviteService,
+        [Service] IHttpContextAccessor accessor,
         CancellationToken cancellationToken)
     {
+        IndiaWorks.Api.Security.AuthenticatedCaller.Require(accessor, input.AcceptedByUserAccountId);
         return await inviteService.AcceptAsync(new AcceptInvitationRequest(
             InvitationId: input.InvitationId,
             AcceptedByUserAccountId: input.AcceptedByUserAccountId), cancellationToken);
@@ -53,8 +57,10 @@ public sealed class InvitationMutations
     public async Task<RevokeInvitationResult> RevokeInvitation(
         RevokeInvitationInput input,
         [Service] OrganisationMemberInviteService inviteService,
+        [Service] IHttpContextAccessor accessor,
         CancellationToken cancellationToken)
     {
+        IndiaWorks.Api.Security.AuthenticatedCaller.Require(accessor, input.RevokedByUserAccountId);
         return await inviteService.RevokeAsync(new RevokeInvitationRequest(
             InvitationId: input.InvitationId,
             RevokedByUserAccountId: input.RevokedByUserAccountId), cancellationToken);

@@ -28,6 +28,14 @@ using IndiaWorks.Domain;
 using IndiaWorks.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
+var employerEmailConfigurationFile = builder.Configuration["IndiaWorks:EmployerEmail:ConfigurationFile"];
+if (!string.IsNullOrWhiteSpace(employerEmailConfigurationFile))
+{
+    if (!System.IO.Path.IsPathFullyQualified(employerEmailConfigurationFile) || !File.Exists(employerEmailConfigurationFile))
+        throw new InvalidOperationException("Employer email configuration file is unavailable.");
+    builder.Configuration.AddJsonFile(employerEmailConfigurationFile, optional: false, reloadOnChange: false);
+}
+
 
 builder.Logging.ClearProviders();
 builder.Logging.AddSimpleConsole(options =>
@@ -52,13 +60,43 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
 });
 builder.Services.AddIndiaWorksApplication();
+var signingKey = builder.Configuration["IndiaWorks:Jwt:SigningKey"];
+if (string.IsNullOrWhiteSpace(signingKey))
+{
+    if (!builder.Environment.IsDevelopment())
+        throw new InvalidOperationException("IndiaWorks JWT signing configuration is required.");
+    signingKey = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+}
+if (Convert.FromBase64String(signingKey).Length < 32)
+    throw new InvalidOperationException("IndiaWorks JWT signing key must contain at least 32 random bytes.");
+builder.Services.AddSingleton(new IndiaWorks.Application.Features.E01.Create.JwtSettings("IndiaWorks", "IndiaWorks", SigningKey: signingKey));
 builder.Services.AddIndiaWorksInfrastructure(builder.Configuration);
+if (builder.Configuration["IndiaWorks:Otp:Provider"] == "SendGrid")
+{
+    if (!builder.Environment.IsProduction() && !builder.Configuration.GetValue("IndiaWorks:Otp:RestrictRecipients", true))
+        throw new InvalidOperationException("Non-production OTP delivery requires a recipient allowlist.");
+    builder.Services.AddHttpClient<IndiaWorks.Application.Features.E01.Create.IOtpSender, SendGridOtpSender>(client => client.Timeout = TimeSpan.FromSeconds(20));
+}
+else if (builder.Environment.IsStaging())
+    builder.Services.AddSingleton<IndiaWorks.Application.Features.E01.Create.IOtpSender, StagingOtpSender>();
+else if (!builder.Environment.IsDevelopment())
+    builder.Services.AddSingleton<IndiaWorks.Application.Features.E01.Create.IOtpSender, IndiaWorks.Application.Features.E01.Create.UnconfiguredOtpSender>();
+builder.Services.AddOptions<IndiaWorks.Infrastructure.Notifications.EmployerEmailOptions>()
+    .Bind(builder.Configuration.GetSection("IndiaWorks:EmployerEmail"))
+    .Validate(o => !o.Enabled || (!string.IsNullOrWhiteSpace(o.ApiKey) && !string.IsNullOrWhiteSpace(o.FromEmail) &&
+        Uri.TryCreate(o.PublicBaseUrl, UriKind.Absolute, out var uri) && uri.Scheme == "https"), "Employer email configuration is incomplete.")
+    .Validate(o => !o.Enabled || builder.Environment.IsProduction() || (o.RestrictRecipients && !string.IsNullOrWhiteSpace(o.AllowedRecipientSha256)), "Non-production employer mail requires an explicit recipient allowlist.")
+    .ValidateOnStart();
+builder.Services.AddHttpClient<IndiaWorks.Application.Features.E09.Implement.IEmployerApplicationEmailSender, IndiaWorks.Infrastructure.Notifications.SendGridEmployerApplicationEmailSender>(client => client.Timeout = TimeSpan.FromSeconds(20));
+builder.Services.AddHostedService<IndiaWorks.Api.Workers.EmployerApplicationEmailWorker>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddProductionSecurity(builder.Configuration, builder.Environment);
 
 builder.Services
     .AddGraphQLServer()
+    .UseField(ProductFieldSecurity.Middleware)
     .AddQueryType<Query>()
+    .AddTypeExtension<EmployerJobQueries>()
     .AddMutationType<Mutation>()
     .AddErrorFilter<GraphQLErrorFilter>()
     .AddType<IndiaWorks.Api.GraphQL.E13.Types.JobModerationQueueConnection>()
@@ -135,8 +173,34 @@ builder.Services
     });
 
 var app = builder.Build();
+if (builder.Configuration.GetValue<bool>("IndiaWorks:SeedPromotionalPricing"))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await IndiaWorks.Infrastructure.Persistence.Seed.PromotionalPricingSeed.ApplyAsync(scope.ServiceProvider.GetRequiredService<IndiaWorks.Infrastructure.Persistence.AppDbContext>());
+    return;
+}
+if (builder.Configuration.GetValue<bool>("IndiaWorks:SeedReferenceData"))
+{
+    if (!app.Environment.IsStaging() && !app.Environment.IsDevelopment())
+        throw new InvalidOperationException("Reference bootstrap is restricted to non-production environments.");
+    await using var scope = app.Services.CreateAsyncScope();
+    var database = scope.ServiceProvider.GetRequiredService<IndiaWorks.Infrastructure.Persistence.AppDbContext>();
+    if (!await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AnyAsync(database.Roles))
+    {
+        var seed = await File.ReadAllTextAsync(System.IO.Path.Combine(AppContext.BaseDirectory, "seed-core-job-families-and-canonical-roles.json"));
+        await IndiaWorks.Infrastructure.Persistence.Seed.CreateVersionedTaxonomySeedImporter.SeedAsync(database, seed);
+    }
+    if (!await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AnyAsync(database.Geographies))
+        await IndiaWorks.Infrastructure.Persistence.Seed.GeographyStarterSeed.SeedAsync(database,
+            await File.ReadAllTextAsync(System.IO.Path.Combine(AppContext.BaseDirectory, "seed-india-geography-starter-dataset-for-development.json")));
+    if (!await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AnyAsync(database.SubscriptionPlans, x => x.Code == "FREE_EVALUATION"))
+        await IndiaWorks.Infrastructure.Persistence.Seed.CreatePlanSeedImporter.SeedAsync(database,
+            await File.ReadAllTextAsync(System.IO.Path.Combine(AppContext.BaseDirectory, "seed-free-evaluation-and-paid-plan-skeletons.json")));
+    return;
+}
 
 app.UseProductionSecurity(app.Environment);
+app.UseMiddleware<AccessTokenMiddleware>();
 
 
 app.MapGet("/", () => Results.Redirect("/health"))
@@ -173,3 +237,4 @@ if (builder.Environment.IsDevelopment())
 app.Run();
 
 public partial class Program { }
+

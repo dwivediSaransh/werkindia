@@ -1,4 +1,11 @@
 <div class="iw-shell">
+  <div class="preview-notice" role="note">
+    <strong>Job board preview</strong
+    ><span
+      >Sample listings and candidate tools are for exploration. Manage your real company and job
+      drafts in the employer workspace.</span
+    ><a routerLink="/employer">Open employer workspace</a>
+  </div>
   <header class="iw-topbar">
     <button
       type="button"
@@ -48,7 +55,7 @@
       <button type="button" class="text-button" (click)="activeModal.set('saved')">
         Saved {{ savedJobIds().length }}
       </button>
-      <button type="button" class="primary-button" (click)="activeModal.set('post-job')">
+      <button type="button" class="primary-button" (click)="openEmployerWorkspace()">
         Post job
       </button>
     </div>
@@ -56,9 +63,17 @@
 
   <main>
     @if (activeTab() === 'portal') {
+      <div class="preview-filter-actions">
+        <p role="status" aria-live="polite">{{ filteredJobs().length }} matching sample roles</p>
+        <button type="button" class="secondary-button" (click)="resetFilters()">
+          Reset all filters
+        </button>
+      </div>
+    }
+    @if (activeTab() === 'portal') {
       <section class="iw-hero" aria-labelledby="portal-title">
         <div class="iw-hero__copy">
-          <p class="eyebrow">Direct employer calls, verified roles, no agency charge</p>
+          <p class="eyebrow">Explore roles, pay ranges, and employer information</p>
           <h1 id="portal-title">
             India’s operational hiring board for fast, trusted workforce deployment.
           </h1>
@@ -68,8 +83,8 @@
           </p>
           <div class="proof-strip">
             <span
-              ><strong>{{ filteredJobs().length }}</strong> active matches</span
-            ><span><strong>24-48h</strong> drive support</span
+              ><strong>{{ filteredJobs().length }}</strong> sample matches</span
+            ><span><strong>Preview</strong> hiring tools</span
             ><span><strong>0</strong> candidate fees</span>
           </div>
         </div>
@@ -195,7 +210,7 @@
             Use the migrated posting flow and ATS board to model bulk hiring, document checks, and
             deployment tracking.
           </p>
-          <button type="button" class="primary-button full" (click)="activeModal.set('post-job')">
+          <button type="button" class="primary-button full" (click)="openEmployerWorkspace()">
             Open posting flow
           </button>
           <button type="button" class="secondary-button full" (click)="activeTab.set('enterprise')">

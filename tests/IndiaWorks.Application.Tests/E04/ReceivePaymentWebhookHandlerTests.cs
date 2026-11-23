@@ -141,5 +141,12 @@ public sealed class ReceivePaymentWebhookHandlerTests
             VerifyCalls++;
             return Task.FromResult(result);
         }
+
+        public Task<CreateAddOnPaymentResult> CreateAddOnPaymentAsync(
+            CreateAddOnPaymentRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            throw new NotSupportedException();
+        }
     }
 }

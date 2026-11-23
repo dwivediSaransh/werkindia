@@ -1594,8 +1594,9 @@ reference_main = main
 import argparse
 import shutil
 from contextlib import closing
-from backlog_lib import eligible_todo_rows, find_active_sprint, json_dump_atomic
+from backlog_lib import eligible_todo_rows, find_execution_sprint, json_dump_atomic
 from execution_packet import core_root, inventory
+from hermes_session_guard import active_gateway_turn, owned_session
 import indiaworks_watchdog_controller as _indiaworks
 from indiaworks_watchdog_controller import decision, recover
 
@@ -1649,20 +1650,8 @@ def _failure_excerpt(text):
 
 def _owned_session(execution):
     """Find only this run's session in the isolated IndiaWorks profile, not siblings."""
-    if not STATE_DB.exists():
-        return None
-    # Source marker is explicit for new executors. Older runs can use usage ID.
-    usage = execution.get('usage_file')
-    sid = json.loads(Path(usage).read_text()).get('session_id') if usage and Path(usage).is_file() else None
-    with closing(sqlite3.connect(STATE_DB.as_uri() + '?mode=ro', uri=True, timeout=2)) as connection:
-        if sid:
-            row = connection.execute('SELECT id,started_at,ended_at FROM sessions WHERE id=?', (sid,)).fetchone()
-        elif execution.get('session_source'):
-            row = connection.execute('SELECT id,started_at,ended_at FROM sessions WHERE source=? AND started_at>=? ORDER BY started_at DESC LIMIT 1',
-                                     (execution['session_source'], execution['started_at'] - 2)).fetchone()
-        else:
-            return None
-        return row
+    row = owned_session(STATE_DB, execution)
+    return (row['id'], row['started_at'], row['ended_at']) if row else None
 
 
 def _profile_worker_present():
@@ -1671,8 +1660,11 @@ def _profile_worker_present():
                "($_.Name -match '^(python|pythonw|hermes)\\.exe$') -and "
                "($_.CommandLine -match '(?:^|\\s)-p\\s+indiaworks(?:\\s|$)') }; "
                "@($p).Count")
-    checked = subprocess.run(['powershell', '-NoProfile', '-Command', command],
-                             capture_output=True, text=True, timeout=15)
+    try:
+        checked = subprocess.run(['powershell', '-NoProfile', '-Command', command],
+                                 capture_output=True, text=True, timeout=25)
+    except subprocess.TimeoutExpired:
+        return False
     if checked.returncode:
         raise RuntimeError('Cannot inspect IndiaWorks profile workers')
     return int(checked.stdout.strip() or '0') > 0
@@ -1784,6 +1776,7 @@ def collect_indiaworks_health(root, args, job, rows, state, now):
     current = root / '.hermes/current-run'
     metadata = current / 'EXECUTOR_STATE.json'
     execution = json.loads(metadata.read_text(encoding='utf-8')) if metadata.exists() else {}
+    prior_session_id = state.get('gateway_session_id') or (state.get('health') or {}).get('session_id')
     if execution.get('story_id'):
         health['current_story_id'] = execution['story_id']
     if execution.get('host'):
@@ -1819,6 +1812,7 @@ def collect_indiaworks_health(root, args, job, rows, state, now):
         session = _owned_session(execution)
         if session:
             health['session_id'] = session[0]
+            state['gateway_session_id'] = session[0]
             health['session_inactive_seconds'] = session_inactive_seconds(session[0])
             health['recent_delivery_signal'] = recent_session_progress_signal(args.job_id, 900, session_id=session[0])
             if health['recent_delivery_signal']:
@@ -1845,6 +1839,17 @@ def collect_indiaworks_health(root, args, job, rows, state, now):
     except (sqlite3.Error, OSError, ValueError) as error:
         flags.append('SESSION_INSPECTION_UNAVAILABLE')
         health['session_inspection_error_type'] = type(error).__name__
+    session_probe = execution or ({'gateway_session_id': prior_session_id} if prior_session_id else {})
+    gateway_turn = active_gateway_turn(STATE_DB, session_probe) if session_probe else None
+    if gateway_turn:
+        state['gateway_session_id'] = gateway_turn['session']['id']
+        health['gateway_turn_active'] = True
+        health['gateway_admission_status'] = gateway_turn['admission']['status']
+        flags.append('GATEWAY_TURN_ACTIVE')
+        health['retry_inhibited'] = (
+            'The previous Hermes gateway turn is still active; wait for terminal admission state '
+            'before retrying this story.'
+        )
     inactive = health.get('session_inactive_seconds')
     health['stalled'] = bool(execution and health['seconds_without_delivery_change'] >= 900 and inactive is not None and inactive >= 900)
     if execution and health['seconds_without_delivery_change'] >= 900:
@@ -1943,7 +1948,7 @@ def collect_indiaworks_health(root, args, job, rows, state, now):
         overdue = now - scheduled.timestamp() > 300
     if overdue and job.get('enabled'):
         flags.append('ORIGINAL_CRON_OVERDUE')
-    active = find_active_sprint(rows)
+    active = find_execution_sprint(rows)
     pending = [r for r in rows if r['Sprint'] == active and r['Status'] == 'IN PROGRESS']
     health['trigger_original'] = bool(overdue and scheduler_live and job.get('enabled') and job.get('state') != 'paused'
         and not (root / '.hermes/run.lock').exists() and not pending and active

@@ -25,6 +25,7 @@ from backlog_lib import (
     blocking_summary_for_sprint,
     eligible_todo_rows,
     find_active_sprint,
+    find_execution_sprint,
     format_blocking_summary,
     read_master,
     row_map,
@@ -45,12 +46,19 @@ def inspect_jobs(hermes_home: Path, job_id: str, watchdog_id: str) -> dict:
         status["alerts"].append("jobs.json not found in Hermes home.")
         return status
 
-    try:
-        data = json.loads(jobs_file.read_text(encoding="utf-8"))
-        jobs = data.get("jobs", [])
-    except Exception as exc:
-        status["alerts"].append(f"Failed to read Hermes jobs.json: {exc}")
+    data = None
+    last_exc = None
+    for attempt in range(4):
+        try:
+            data = json.loads(jobs_file.read_text(encoding="utf-8"))
+            break
+        except Exception as exc:
+            last_exc = exc
+            time.sleep(0.3 * (attempt + 1))
+    if data is None:
+        status["alerts"].append(f"Failed to read Hermes jobs.json: {last_exc}")
         return status
+    jobs = data.get("jobs", [])
 
     for j in jobs:
         if j.get("id") == job_id:
@@ -70,6 +78,12 @@ def inspect_jobs(hermes_home: Path, job_id: str, watchdog_id: str) -> dict:
                 status["alerts"].append(
                     "Runner pinned to problematic promotional model: " + str(j.get("model"))
                 )
+            if j.get("provider") and not j.get("model"):
+                status["alerts"].append(
+                    f"Runner has provider '{j.get('provider')}' specified without a model; Hermes CLI requires both or neither."
+                )
+            if not j.get("enabled") or j.get("state") == "paused":
+                status["alerts"].append("Story runner is DISABLED or PAUSED.")
         elif j.get("id") == watchdog_id:
             status["watchdog"] = {
                 "name": j.get("name"),
@@ -175,11 +189,17 @@ def generate_supervisor_report(
 
     # 1. Backlog audit
     _, rows = read_master(root)
-    active_sprint = find_active_sprint(rows)
+    oldest_incomplete_sprint = find_active_sprint(rows)
+    execution_sprint = find_execution_sprint(rows)
+    active_sprint = execution_sprint or oldest_incomplete_sprint
     all_sprint_rows = [r for r in rows if r["Sprint"] == active_sprint] if active_sprint else []
     done_count = sum(1 for r in all_sprint_rows if r["Status"] == "DONE")
     in_prog_rows = [r for r in all_sprint_rows if r["Status"] == "IN PROGRESS"]
     blocked_rows = [r for r in all_sprint_rows if r["Status"] == "BLOCKED"]
+    blocked_holdovers = [
+        r for r in rows
+        if r["Status"] == "BLOCKED" and r["Sprint"] != active_sprint
+    ]
     todo_rows = [r for r in all_sprint_rows if r["Status"] == "TODO"]
     eligible_todos = eligible_todo_rows(rows, active_sprint) if active_sprint else []
 
@@ -231,6 +251,15 @@ def generate_supervisor_report(
             lines.append("  - **In Progress:** " + ", ".join(f"`{r['Story ID']}`: {r['Title']}" for r in in_prog_rows))
         if blocked_rows:
             lines.append("  - **Blocked:** " + ", ".join(f"`{r['Story ID']}`: {r['Title']}" for r in blocked_rows))
+        if oldest_incomplete_sprint != execution_sprint and execution_sprint:
+            lines.append(
+                f"  - **Blocked rollover:** `{oldest_incomplete_sprint}` remains incomplete; "
+                f"execution continues in `{execution_sprint}`."
+            )
+        if blocked_holdovers:
+            lines.append("  - **Blocked holdovers:** " + ", ".join(
+                f"`{r['Story ID']}` ({r['Sprint']}): {r['Title']}" for r in blocked_holdovers
+            ))
         if eligible_todos:
             lines.append("  - **Next Eligible TODOs:** " + ", ".join(f"`{r['Story ID']}`: {r['Title']}" for r in eligible_todos[:3]))
         elif not in_prog_rows and not blocked_rows and todo_rows:

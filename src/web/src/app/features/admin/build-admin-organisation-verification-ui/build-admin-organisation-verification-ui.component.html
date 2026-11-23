@@ -1,0 +1,171 @@
+<div class="admin-container">
+  <header class="admin-header">
+    <h1>Organisation verification queue</h1>
+    <p class="subtitle">
+      Review verification evidence for an organisation, then approve or reject it with an audit
+      reason.
+    </p>
+  </header>
+
+  <!-- Server/transport error -->
+  <div *ngIf="vm().error" class="alert alert-error" role="alert">
+    <span class="error-code">[{{ vm().errorCode || 'ERROR' }}]</span>
+    <span>{{ vm().error }}</span>
+  </div>
+
+  <!-- Decision success feedback -->
+  <div *ngIf="vm().successMessage" class="alert alert-success" role="status">
+    <span>{{ vm().successMessage }}</span>
+  </div>
+
+  <!-- Loading state -->
+  <div *ngIf="vm().loading" class="loading-state">
+    <div class="spinner" aria-label="Loading organisation verification evidence"></div>
+    <p>Loading organisation verification evidence...</p>
+  </div>
+
+  <!-- Empty state: no organisation selected -->
+  <div *ngIf="!vm().loading && !vm().organisation" class="empty-state">
+    <div class="empty-icon" aria-hidden="true">🕳️</div>
+    <h2>Organisation not found</h2>
+    <p>
+      The organisation verification queue entry could not be loaded. Check the organisation ID and
+      try again.
+    </p>
+  </div>
+
+  <!-- Queue summary + details + decision (data loaded) -->
+  <div *ngIf="!vm().loading && vm().organisation" class="queue-layout">
+    <!-- Queue summary -->
+    <section class="queue-summary">
+      <header class="queue-summary-header">
+        <h2>Verification queue</h2>
+        <span
+          class="badge status-badge status-{{
+            vm().organisation!.verificationStatus.toLowerCase()
+          }}"
+        >
+          {{ organisationVerificationStatusLabel(vm().organisation!.verificationStatus) }}
+        </span>
+      </header>
+      <p class="queue-summary-name">{{ vm().organisation!.legalName }}</p>
+      <p class="muted">Trade name: {{ vm().organisation!.tradeName ?? 'Not provided' }}</p>
+      <p class="muted">Verification status: {{ vm().organisation!.verificationStatus }}</p>
+      <p class="muted">Identifiers reviewed: {{ vm().organisation!.identifiers.length }}</p>
+    </section>
+
+    <!-- Details + decision -->
+    <aside class="details-and-decision">
+      <!-- Organisation details -->
+      <section class="details-card">
+        <h3>Organisation details</h3>
+        <dl class="detail-list">
+          <dt>Legal name</dt>
+          <dd>{{ vm().organisation!.legalName }}</dd>
+          <dt>Trade name</dt>
+          <dd>{{ vm().organisation!.tradeName ?? 'Not provided' }}</dd>
+          <dt>Verification status</dt>
+          <dd>
+            <span
+              class="badge status-badge status-{{
+                vm().organisation!.verificationStatus.toLowerCase()
+              }}"
+            >
+              {{ organisationVerificationStatusLabel(vm().organisation!.verificationStatus) }}
+            </span>
+          </dd>
+          <dt>Commercial fingerprint</dt>
+          <dd>
+            {{
+              vm().organisation!.commercialFingerprint.hasFingerprint ? 'Computed' : 'Not computed'
+            }}
+          </dd>
+          <dt *ngIf="vm().organisation!.commercialFingerprint.hasFingerprint">
+            Verified identifier count
+          </dt>
+          <dd *ngIf="vm().organisation!.commercialFingerprint.hasFingerprint">
+            {{ vm().organisation!.commercialFingerprint.verifiedIdentifierCount }}
+          </dd>
+        </dl>
+      </section>
+
+      <!-- Masked identifiers -->
+      <section class="identifiers-card">
+        <h3>Verification evidence</h3>
+        <p class="muted">Identifiers are shown masked — the underlying values are never exposed.</p>
+        <ul *ngIf="vm().organisation!.identifiers.length" class="identifiers-list">
+          <li *ngFor="let identifier of vm().organisation!.identifiers">
+            <span class="identifier-type">{{ identifier.identifierType }}</span>
+            <span class="identifier-value">{{ identifier.maskedDisplay ?? 'Not masked' }}</span>
+            <span class="muted">{{ identifier.verificationStatus }}</span>
+            <span class="muted">
+              {{ identifier.verifiedAt ?? identifier.createdAt }}
+            </span>
+          </li>
+        </ul>
+        <p *ngIf="!vm().organisation!.identifiers.length" class="muted">
+          No verification evidence on file.
+        </p>
+      </section>
+
+      <!-- Decision -->
+      <section class="decision-panel">
+        <header class="panel-header">
+          <h2>Decision</h2>
+          <button type="button" class="btn btn-outline btn-sm" (click)="onCancelDecision()">
+            Cancel
+          </button>
+        </header>
+
+        <p class="decision-node-summary">
+          Organisations awaiting verification:
+          {{ vm().organisation!.legalName }}
+        </p>
+
+        <div class="form-group">
+          <label for="decision">Decision</label>
+          <select id="decision" [(ngModel)]="decision" class="form-control">
+            <option value="Approve">Approve</option>
+            <option value="Reject">Reject</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="decisionReason">Audit reason <span class="required">*</span></label>
+          <textarea
+            id="decisionReason"
+            [(ngModel)]="decisionReason"
+            rows="3"
+            placeholder="Explain the decision for the audit log."
+            class="form-control"
+          ></textarea>
+          <p class="hint">The audit log records this reason with the admin action.</p>
+        </div>
+
+        <div class="decision-actions">
+          <button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="vm().submitting"
+            (click)="onTakeApprove()"
+          >
+            {{ vm().submitting ? 'Submitting...' : 'Approve' }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            [disabled]="vm().submitting || !canSubmit()"
+            (click)="onTakeReject()"
+          >
+            {{ vm().submitting ? 'Submitting...' : 'Reject' }}
+          </button>
+        </div>
+
+        <div *ngIf="vm().submitError" class="alert alert-error" role="alert">
+          <span class="error-code">[{{ vm().submitErrorCode || 'ERROR' }}]</span>
+          <span>{{ vm().submitError }}</span>
+        </div>
+      </section>
+    </aside>
+  </div>
+</div>

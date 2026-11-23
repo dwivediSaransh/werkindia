@@ -1,0 +1,281 @@
+<div
+  class="wizard-container"
+  [class.loading]="showLoading()"
+  [class.wizard]="showWizard()"
+  [class.submitting]="showSubmitting()"
+  [class.success]="showSuccess()"
+  [class.error]="showError()"
+>
+  @if (showLoading()) {
+    <div class="loading-spinner" role="status" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>Loading schedule and contact policy options...</p>
+    </div>
+  } @else if (showForm()) {
+    <form (ngSubmit)="onSubmit()" novalidate>
+      <div class="wizard-header">
+        <h2>Schedule &amp; Contact Policy</h2>
+        <div
+          class="progress-bar"
+          role="progressbar"
+          [attr.aria-valuenow]="progressPercent()"
+          aria-valuemin="0"
+          aria-valuemax="100"
+        >
+          <div class="progress-fill" [style.width.%]="progressPercent()"></div>
+        </div>
+        <p>Step {{ currentStepIndex() + 1 }} of {{ steps().length }}: {{ currentStepLabel() }}</p>
+      </div>
+
+      <div class="wizard-steps" role="navigation" aria-label="Schedule wizard progress">
+        @for (step of steps(); track step.id) {
+          <button
+            type="button"
+            class="wizard-step"
+            [class.active]="step.id === currentStep()"
+            [class.completed]="step.order - 1 < currentStepIndex()"
+            [disabled]="step.order - 1 > currentStepIndex()"
+            (click)="onStepClick(step.id)"
+            data-testid="step-button"
+          >
+            <span class="step-number">{{ step.order }}</span>
+            <span class="step-label">{{ step.label }}</span>
+          </button>
+        }
+      </div>
+
+      <div class="wizard-content">
+        @switch (currentStep()) {
+          @case ('timing') {
+            <div class="timing-section">
+              <fieldset>
+                <legend>How is this job scheduled?</legend>
+                @for (option of timingOptions(); track option.id) {
+                  <label class="option-row" [class.selected]="selectedTimingId() === option.id">
+                    <input
+                      type="radio"
+                      name="shiftTiming"
+                      [value]="option.id"
+                      [checked]="selectedTimingId() === option.id"
+                      (change)="onTimingSelect(option.id)"
+                      data-testid="timing-option"
+                    />
+                    <span class="option-copy">
+                      <strong>{{ option.name }}</strong>
+                      <small>{{ option.description }}</small>
+                    </span>
+                  </label>
+                }
+              </fieldset>
+
+              @if (requiresShiftTimes()) {
+                <div class="shift-times">
+                  <div class="field">
+                    <label for="shift-start">Shift start time</label>
+                    <input
+                      id="shift-start"
+                      type="time"
+                      [value]="shiftStartTime()"
+                      (input)="onShiftStartChange($any($event.target).value)"
+                      data-testid="shift-start"
+                    />
+                  </div>
+                  <div class="field">
+                    <label for="shift-end">Shift end time</label>
+                    <input
+                      id="shift-end"
+                      type="time"
+                      [value]="shiftEndTime()"
+                      (input)="onShiftEndChange($any($event.target).value)"
+                      data-testid="shift-end"
+                    />
+                  </div>
+                </div>
+              }
+            </div>
+          }
+
+          @case ('weekdays') {
+            <div class="weekdays-section">
+              <fieldset>
+                <legend>Which days does the candidate work?</legend>
+                <div class="weekday-grid">
+                  @for (option of weekdayOptions(); track option.id) {
+                    <button
+                      type="button"
+                      class="weekday"
+                      [class.selected]="isWeekdaySelected(option.id)"
+                      [attr.aria-pressed]="isWeekdaySelected(option.id)"
+                      (click)="onWeekdayToggle(option.id)"
+                      [attr.data-testid]="'weekday-' + option.id"
+                    >
+                      <span class="weekday-abbr">{{ option.abbreviation }}</span>
+                      <span class="visually-hidden">{{ option.name }}</span>
+                    </button>
+                  }
+                </div>
+              </fieldset>
+              <p class="selection-summary" data-testid="weekday-summary">
+                {{ selectedWeekdayIds().length }} weekday(s) selected
+              </p>
+            </div>
+          }
+
+          @case ('contact-policy') {
+            <div class="contact-section">
+              <fieldset>
+                <legend>How may the employer contact the candidate?</legend>
+                @for (option of channelOptions(); track option.id) {
+                  <label class="option-row" [class.selected]="isChannelSelected(option.id)">
+                    <input
+                      type="checkbox"
+                      [checked]="isChannelSelected(option.id)"
+                      (change)="onChannelToggle(option.id)"
+                      [attr.data-testid]="'channel-' + option.id"
+                    />
+                    <span class="option-copy">
+                      <strong>{{ option.name }}</strong>
+                      <small>{{ option.description }}</small>
+                    </span>
+                  </label>
+                }
+              </fieldset>
+
+              <fieldset>
+                <legend>Contact window</legend>
+                @for (option of windowOptions(); track option.id) {
+                  <label class="option-row" [class.selected]="selectedWindowId() === option.id">
+                    <input
+                      type="radio"
+                      name="contactWindow"
+                      [value]="option.id"
+                      [checked]="selectedWindowId() === option.id"
+                      (change)="onWindowSelect(option.id)"
+                      [attr.data-testid]="'window-' + option.id"
+                    />
+                    <span class="option-copy">
+                      <strong>{{ option.name }}</strong>
+                      <small>{{ option.description }}</small>
+                    </span>
+                  </label>
+                }
+              </fieldset>
+
+              @if (isCustomWindow()) {
+                <div class="window-times">
+                  <div class="field">
+                    <label for="window-start">Contact window start</label>
+                    <input
+                      id="window-start"
+                      type="time"
+                      [value]="customWindowStart()"
+                      (input)="onCustomWindowStartChange($any($event.target).value)"
+                      data-testid="window-start"
+                    />
+                  </div>
+                  <div class="field">
+                    <label for="window-end">Contact window end</label>
+                    <input
+                      id="window-end"
+                      type="time"
+                      [value]="customWindowEnd()"
+                      (input)="onCustomWindowEndChange($any($event.target).value)"
+                      data-testid="window-end"
+                    />
+                  </div>
+                </div>
+              }
+
+              <div class="field">
+                <label for="max-contacts">Maximum contact attempts per week</label>
+                <input
+                  id="max-contacts"
+                  type="number"
+                  min="1"
+                  max="10"
+                  [value]="maxContactsPerWeek()"
+                  (input)="onMaxContactsChange($any($event.target).value)"
+                  data-testid="max-contacts"
+                />
+              </div>
+
+              <p class="selection-summary" data-testid="contact-summary">
+                {{ contactWindowSummary() }}
+              </p>
+            </div>
+          }
+        }
+      </div>
+
+      @if (validationErrorMessage(); as validationMessage) {
+        <p class="validation-error" role="alert" data-testid="validation-error">
+          {{ validationMessage }}
+          <span class="error-code">[{{ validationErrorCode() }}]</span>
+        </p>
+      }
+
+      @if (submitLoading()) {
+        <p class="submitting-note" role="status" aria-live="polite" data-testid="submitting-note">
+          Saving schedule and contact policy...
+        </p>
+      }
+
+      <div class="wizard-actions">
+        <button
+          type="button"
+          class="btn-back"
+          (click)="onBackStep()"
+          [disabled]="!canGoBack() || submitLoading()"
+          data-testid="back-step"
+        >
+          Back
+        </button>
+        <button
+          type="button"
+          class="btn-next"
+          (click)="onNextStep()"
+          [disabled]="!canGoForward() || submitLoading()"
+          data-testid="next-step"
+        >
+          Next Step
+        </button>
+        <button
+          type="submit"
+          class="btn-submit"
+          [disabled]="submitLoading()"
+          data-testid="submit-step"
+        >
+          {{ submitLoading() ? 'Saving...' : 'Save & Continue' }}
+        </button>
+      </div>
+    </form>
+  } @else if (showSuccess()) {
+    <div class="success-state" role="status" data-testid="success-state">
+      <div class="success-icon" aria-hidden="true">✓</div>
+      <h3>Schedule and contact policy saved</h3>
+      <p>Shift timing, weekdays and candidate contact rules have been recorded for this job.</p>
+      @if (lastResult(); as result) {
+        <p class="result-summary" data-testid="result-summary">
+          {{ result.windowStartTime }}-{{ result.windowEndTime }} · up to
+          {{ result.maxContactsPerWeek }} contacts/week
+        </p>
+      }
+      <button type="button" class="btn-reset" (click)="onReset()" data-testid="reset-step">
+        Edit Again
+      </button>
+    </div>
+  } @else if (showError()) {
+    <div class="error-state" role="alert" data-testid="error-state">
+      <div class="error-icon" aria-hidden="true">✕</div>
+      <h3>Something went wrong</h3>
+      <p class="error-message">{{ errorMessage() }}</p>
+      <p class="error-code" data-testid="error-code">{{ errorCode() }}</p>
+      <button type="button" class="btn-retry" (click)="onRetryFromError()" data-testid="retry-step">
+        Try Again
+      </button>
+      <button type="button" class="btn-reset" (click)="onReset()" data-testid="reset-step">
+        Reset Form
+      </button>
+    </div>
+  }
+</div>

@@ -1,0 +1,426 @@
+/* Screening and Interview Wizard Step Styles */
+
+.wizard-container {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px;
+  font-family: inherit;
+}
+
+/* ── Loading ───────────────────────────────────────────────────────────── */
+
+.loading-spinner {
+  text-align: center;
+  padding: 40px;
+}
+
+.spinner {
+  border: 4px solid rgba(0, 0, 0, 0.1);
+  border-left-color: #007bff;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 16px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── Header / progress ─────────────────────────────────────────────────── */
+
+.wizard-header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.wizard-header h2 {
+  color: #2c3e50;
+  margin-bottom: 8px;
+}
+
+.progress-bar {
+  background-color: #ecf0f1;
+  border-radius: 4px;
+  height: 8px;
+  overflow: hidden;
+  margin: 8px 0;
+}
+
+.progress-fill {
+  background-color: #007bff;
+  height: 100%;
+  transition: width 0.3s ease;
+}
+
+.wizard-header p {
+  color: #7f8c8d;
+  font-size: 14px;
+  margin: 0;
+}
+
+/* ── Step rail ─────────────────────────────────────────────────────────── */
+
+.wizard-steps {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.wizard-step {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 8px;
+  border: 1px solid #dfe6e9;
+  border-radius: 8px;
+  background-color: #fff;
+  color: #2c3e50;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.wizard-step:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.wizard-step .step-number {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background-color: #bdc3c7;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.wizard-step.active {
+  border-color: #007bff;
+  background-color: #f0f7ff;
+}
+
+.wizard-step.active .step-number {
+  background-color: #007bff;
+}
+
+.wizard-step.completed .step-number {
+  background-color: #27ae60;
+}
+
+.wizard-step .step-label {
+  text-align: center;
+  line-height: 1.2;
+}
+
+/* ── Step content ──────────────────────────────────────────────────────── */
+
+.wizard-content {
+  margin-bottom: 20px;
+}
+
+.section-intro {
+  color: #7f8c8d;
+  font-size: 14px;
+  margin: 0 0 16px;
+}
+
+.empty-state {
+  color: #7f8c8d;
+  background-color: #f7fafc;
+  border: 1px dashed #dfe6e9;
+  border-radius: 8px;
+  padding: 20px;
+  text-align: center;
+  margin: 0 0 16px;
+}
+
+fieldset {
+  border: 1px solid #dfe6e9;
+  border-radius: 8px;
+  padding: 16px;
+  margin: 0 0 16px;
+}
+
+legend {
+  font-weight: 600;
+  color: #2c3e50;
+  padding: 0 6px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.field label {
+  font-weight: 500;
+  color: #2c3e50;
+  font-size: 14px;
+}
+
+.field input,
+.field select {
+  padding: 10px 12px;
+  border: 1px solid #bdc3c7;
+  border-radius: 4px;
+  font-size: 16px;
+  background-color: #fff;
+}
+
+.field input:focus,
+.field select:focus {
+  outline: none;
+  border-color: #007bff;
+  box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  align-items: end;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: #2c3e50;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.checkbox-row input {
+  width: 20px;
+  height: 20px;
+  accent-color: #007bff;
+}
+
+/* ── Question / window cards ───────────────────────────────────────────── */
+
+.question-card,
+.window-card {
+  background-color: #fff;
+}
+
+.question-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.btn-add {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1px dashed #007bff;
+  border-radius: 6px;
+  background-color: #f0f7ff;
+  color: #007bff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-add:disabled {
+  border-color: #bdc3c7;
+  background-color: #f7fafc;
+  color: #95a5a6;
+  cursor: not-allowed;
+}
+
+.btn-icon {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid #dfe6e9;
+  border-radius: 4px;
+  background-color: #fff;
+  color: #2c3e50;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.btn-icon:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-icon.danger {
+  border-color: #e74c3c;
+  color: #c0392b;
+}
+
+.selection-summary {
+  color: #7f8c8d;
+  font-size: 14px;
+  margin: 12px 0 0;
+}
+
+/* ── Validation / error states ─────────────────────────────────────────── */
+
+.validation-error {
+  color: #c0392b;
+  background-color: #fdecea;
+  border: 1px solid #e74c3c;
+  border-radius: 6px;
+  padding: 12px;
+  font-size: 14px;
+  margin-bottom: 16px;
+}
+
+.validation-error .error-code {
+  font-family: monospace;
+  margin-left: 6px;
+}
+
+.submitting-note {
+  color: #7f8c8d;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+
+/* ── Actions ───────────────────────────────────────────────────────────── */
+
+.wizard-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.btn-back,
+.btn-next,
+.btn-submit,
+.btn-retry,
+.btn-reset {
+  min-height: 44px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 4px;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.btn-back {
+  background-color: #95a5a6;
+  color: #fff;
+}
+
+.btn-next {
+  background-color: #34495e;
+  color: #fff;
+}
+
+.btn-submit {
+  background-color: #007bff;
+  color: #fff;
+}
+
+.btn-retry {
+  background-color: #f39c12;
+  color: #fff;
+}
+
+.btn-reset {
+  background-color: #95a5a6;
+  color: #fff;
+}
+
+.btn-back:disabled,
+.btn-next:disabled,
+.btn-submit:disabled {
+  background-color: #bdc3c7;
+  cursor: not-allowed;
+}
+
+/* ── Terminal states ───────────────────────────────────────────────────── */
+
+.success-state,
+.error-state {
+  text-align: center;
+  padding: 40px 20px;
+  border-radius: 8px;
+}
+
+.success-state {
+  background-color: #eafaf1;
+  border: 1px solid #27ae60;
+}
+
+.error-state {
+  background-color: #fdecea;
+  border: 1px solid #e74c3c;
+}
+
+.success-icon,
+.error-icon {
+  font-size: 40px;
+  display: block;
+  margin-bottom: 12px;
+}
+
+.success-icon {
+  color: #27ae60;
+}
+
+.error-icon {
+  color: #e74c3c;
+}
+
+.success-state h3,
+.error-state h3 {
+  color: #2c3e50;
+  margin: 0 0 12px;
+}
+
+.result-summary {
+  font-family: monospace;
+  color: #2c3e50;
+}
+
+.error-code {
+  font-family: monospace;
+  color: #c0392b;
+  margin-bottom: 16px;
+}
+
+/* ── Responsive (employer step stays usable on small screens) ──────────── */
+
+@media (max-width: 480px) {
+  .wizard-container {
+    padding: 12px;
+  }
+
+  .wizard-steps {
+    flex-direction: column;
+  }
+
+  .field-row {
+    grid-template-columns: 1fr;
+  }
+
+  .wizard-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .btn-back,
+  .btn-next,
+  .btn-submit {
+    width: 100%;
+  }
+}

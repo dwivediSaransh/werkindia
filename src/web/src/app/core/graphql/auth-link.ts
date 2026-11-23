@@ -10,6 +10,6 @@ export function authLink(): ApolloLink {
     if (!token) {
       return {};
     }
-    return { headers: { Authorization: 'Bearer ' + token } };
+    return { headers: { 'X-IndiaWorks-Authorization': 'Bearer ' + token } };
   });
 }

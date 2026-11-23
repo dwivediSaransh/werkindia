@@ -1,0 +1,84 @@
+<div class="saved-jobs-page" role="main">
+  <!-- Action Feedback Toast Banner -->
+  <div *ngIf="toastMessage()" class="toast-banner" role="status" aria-live="polite">
+    <span>{{ toastMessage() }}</span>
+  </div>
+
+  <header class="page-header">
+    <h1 class="page-title">My Saved Jobs</h1>
+    <p class="page-subtitle">Track and manage jobs you bookmarked for later</p>
+  </header>
+
+  <!-- Loading State Skeleton -->
+  <div *ngIf="vm() === 'loading'" class="skeleton-container" data-testid="loading-skeleton">
+    <div class="skeleton-card skeleton-pulse"></div>
+    <div class="skeleton-card skeleton-pulse"></div>
+    <div class="skeleton-card skeleton-pulse"></div>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="vm() === 'error'" class="error-container" data-testid="error-state" role="alert">
+    <div class="error-icon">⚠️</div>
+    <h2>Unable to Load Saved Jobs</h2>
+    <p class="error-code" *ngIf="errorCode()">
+      Error code: <code>{{ errorCode() }}</code>
+    </p>
+    <p class="error-message">
+      {{ errorMessage() || 'An error occurred while fetching your saved jobs.' }}
+    </p>
+    <button type="button" class="btn btn-secondary retry-btn" (click)="retry()">Try Again</button>
+  </div>
+
+  <!-- Empty State -->
+  <div *ngIf="vm() === 'empty'" class="empty-container" data-testid="empty-state">
+    <div class="empty-icon">🔖</div>
+    <h2>No Saved Jobs Yet</h2>
+    <p>Jobs you save from search results or job pages will appear here for easy access.</p>
+    <a routerLink="/jobs" class="btn btn-primary browse-btn">Explore Jobs</a>
+  </div>
+
+  <!-- Success State: List of Saved Jobs -->
+  <div *ngIf="vm() === 'success'" class="jobs-list" data-testid="saved-jobs-list">
+    <div *ngFor="let job of savedJobs()" class="saved-job-card" [attr.data-job-id]="job.id">
+      <div class="card-content">
+        <div class="card-header">
+          <h2 class="card-title">{{ job.title }}</h2>
+          <button
+            type="button"
+            class="btn-save-toggle"
+            [class.saved]="job.isSaved"
+            (click)="toggleSave(job)"
+            [disabled]="submittingJobId() === job.id"
+            [attr.aria-label]="job.isSaved ? 'Unsave job' : 'Save job'"
+            data-testid="toggle-save-btn"
+          >
+            <span>{{ job.isSaved ? '★ Saved' : '☆ Save' }}</span>
+          </button>
+        </div>
+
+        <div class="card-meta">
+          <span class="company-name">{{ job.organisationName }}</span>
+          <span *ngIf="job.location" class="meta-separator">•</span>
+          <span *ngIf="job.location" class="location">{{ job.location }}</span>
+        </div>
+
+        <div class="card-details">
+          <span *ngIf="job.pay" class="badge badge-pay">{{ job.pay }}</span>
+          <span *ngIf="job.savedAt" class="saved-time"
+            >Saved {{ job.savedAt | date: 'mediumDate' }}</span
+          >
+        </div>
+
+        <div class="card-actions">
+          <a
+            [routerLink]="['/job', job.id]"
+            class="btn btn-view-detail"
+            data-testid="view-detail-link"
+          >
+            View Job
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

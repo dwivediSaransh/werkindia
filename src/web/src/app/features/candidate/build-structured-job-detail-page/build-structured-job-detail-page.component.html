@@ -1,0 +1,208 @@
+<div class="job-detail-page" role="main">
+  <!-- Feedback Alert Banner -->
+  <div *ngIf="actionMessage()" class="action-banner" role="status" aria-live="polite">
+    <span>{{ actionMessage() }}</span>
+  </div>
+
+  <!-- Loading State Skeleton -->
+  <div *ngIf="vm() === 'loading'" class="skeleton-container" data-testid="loading-skeleton">
+    <div class="skeleton-header skeleton-pulse"></div>
+    <div class="skeleton-badge skeleton-pulse"></div>
+    <div class="skeleton-card skeleton-pulse"></div>
+    <div class="skeleton-card skeleton-pulse"></div>
+    <div class="skeleton-cta skeleton-pulse"></div>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="vm() === 'error'" class="error-container" data-testid="error-state" role="alert">
+    <div class="error-icon">⚠️</div>
+    <h2 class="error-title">Unable to Load Job Details</h2>
+    <p class="error-code" *ngIf="errorCode()">
+      Error code: <code>{{ errorCode() }}</code>
+    </p>
+    <p class="error-message">
+      {{ errorMessage() || 'Something went wrong while fetching job information.' }}
+    </p>
+    <button type="button" class="btn btn-secondary retry-btn" (click)="retry()">Try Again</button>
+  </div>
+
+  <!-- Empty State -->
+  <div *ngIf="vm() === 'empty'" class="empty-container" data-testid="empty-state">
+    <div class="empty-icon">🔍</div>
+    <h2>Job Not Found</h2>
+    <p>This job listing may have expired or is no longer accepting applications.</p>
+    <a routerLink="/jobs" class="btn btn-primary back-link">Browse Other Jobs</a>
+  </div>
+
+  <!-- Success / Detail View -->
+  <ng-container *ngIf="vm() === 'success' && job()">
+    <!-- Header Section -->
+    <header class="detail-header">
+      <div class="header-badges">
+        <span *ngIf="job()!.urgency === 'URGENT'" class="badge badge-urgent">Urgent Hiring</span>
+        <span class="badge badge-workmode">{{ job()!.workMode }}</span>
+        <span class="badge badge-engagement">{{ job()!.engagementMode }}</span>
+        <span *ngIf="job()!.shiftType" class="badge badge-shift">{{ job()!.shiftType }}</span>
+      </div>
+
+      <h1 class="job-title" data-testid="job-title">{{ job()!.title }}</h1>
+      <div class="company-row">
+        <span class="company-name" data-testid="org-name">{{ job()!.organisationName }}</span>
+        <span *ngIf="job()!.primaryCity" class="location-dot">•</span>
+        <span *ngIf="job()!.primaryCity" class="job-location">
+          {{ job()!.primaryCity
+          }}<span *ngIf="job()!.primaryState">, {{ job()!.primaryState }}</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Match & Warnings Section -->
+    <section *ngIf="job()!.match" class="match-section" data-testid="match-section">
+      <div class="match-score-card">
+        <div class="score-pill">
+          <span class="score-value">{{ job()!.match!.score || 85 }}%</span>
+          <span class="score-label">Match Score</span>
+        </div>
+        <div class="match-status">
+          <strong>Status: </strong>
+          <span class="status-tag">{{ job()!.match!.status }}</span>
+        </div>
+      </div>
+
+      <!-- Match Warnings -->
+      <div
+        *ngIf="job()!.match!.warnings && job()!.match!.warnings!.length > 0"
+        class="match-warnings-container"
+        data-testid="match-warnings"
+      >
+        <div class="warning-title">
+          <span class="warning-icon">⚠️</span>
+          <strong>Role Match Warnings</strong>
+        </div>
+        <ul class="warning-list">
+          <li *ngFor="let warning of job()!.match!.warnings" class="warning-item">
+            {{ warning }}
+          </li>
+        </ul>
+      </div>
+
+      <!-- Match Reasons -->
+      <div
+        *ngIf="job()!.match!.reasons && job()!.match!.reasons!.length > 0"
+        class="match-reasons-container"
+      >
+        <div class="reasons-title"><strong>Why this fits you:</strong></div>
+        <div class="reasons-chips">
+          <span *ngFor="let reason of job()!.match!.reasons" class="reason-chip">
+            ✓ {{ reason }}
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Compensation Section -->
+    <section class="detail-section salary-section" data-testid="compensation-section">
+      <h2 class="section-title">Compensation</h2>
+      <div class="salary-highlight">
+        <span class="salary-amount">{{
+          formatSalary(job()!.minSalary, job()!.maxSalary, job()!.currency)
+        }}</span>
+      </div>
+    </section>
+
+    <!-- Requirements & Experience Section -->
+    <section class="detail-section requirements-section" data-testid="requirements-section">
+      <h2 class="section-title">Requirements & Qualifications</h2>
+      <div class="req-grid">
+        <div class="req-item">
+          <span class="req-label">Experience</span>
+          <span class="req-value">{{
+            formatExperience(
+              job()!.minExperienceMonths,
+              job()!.maxExperienceMonths,
+              job()!.fresherFriendly
+            )
+          }}</span>
+        </div>
+        <div class="req-item" *ngIf="job()!.shiftType">
+          <span class="req-label">Shift</span>
+          <span class="req-value">{{ job()!.shiftType }}</span>
+        </div>
+        <div class="req-item" *ngIf="job()!.fresherFriendly">
+          <span class="req-label">Freshers</span>
+          <span class="req-value badge-fresher">Freshers Encouraged</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Role Description & Context Section -->
+    <section class="detail-section description-section" data-testid="description-section">
+      <h2 class="section-title">Job Overview</h2>
+      <p class="description-text">
+        {{ job()!.descriptionSnippet || 'No detailed description provided for this job.' }}
+      </p>
+
+      <div *ngIf="job()!.workContext" class="work-context-box">
+        <h3 class="subsection-title">Work Context</h3>
+        <p class="context-text">{{ job()!.workContext }}</p>
+      </div>
+    </section>
+
+    <!-- Sticky Apply & Contact CTA Footer (Mobile-First) -->
+    <footer class="sticky-cta-bar" data-testid="sticky-cta">
+      <button
+        type="button"
+        class="btn btn-save"
+        (click)="onToggleSave()"
+        [disabled]="submitting() || vm() === 'loading'"
+        data-testid="save-btn"
+        [attr.aria-pressed]="isSaved()"
+      >
+        <span>{{ isSaved() ? '★ Saved' : '☆ Save' }}</span>
+      </button>
+
+      <button
+        *ngIf="job()!.hasWhatsAppContact"
+        type="button"
+        class="btn btn-whatsapp"
+        (click)="onWhatsApp()"
+        [disabled]="submitting() || vm() === 'loading'"
+        data-testid="whatsapp-btn"
+      >
+        <span>💬 WhatsApp</span>
+      </button>
+
+      <button
+        *ngIf="job()!.hasImmediateCall"
+        type="button"
+        class="btn btn-call"
+        (click)="onCall()"
+        [disabled]="submitting() || vm() === 'loading'"
+        data-testid="call-btn"
+      >
+        <span>📞 Call</span>
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-primary btn-apply"
+        (click)="onApply()"
+        [disabled]="submitting() || vm() === 'loading'"
+        data-testid="apply-btn"
+      >
+        <span>{{ submitting() ? 'Submitting...' : 'Apply Now' }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-share"
+        (click)="onShare()"
+        [disabled]="submitting() || vm() === 'loading'"
+        data-testid="share-btn"
+        title="Share Job"
+      >
+        <span>🔗</span>
+      </button>
+    </footer>
+  </ng-container>
+</div>

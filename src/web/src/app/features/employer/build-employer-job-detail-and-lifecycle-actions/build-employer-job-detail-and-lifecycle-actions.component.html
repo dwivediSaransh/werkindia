@@ -1,0 +1,210 @@
+<div class="job-detail-container">
+  <!-- Back Navigation -->
+  <nav class="job-detail-nav">
+    <button type="button" class="btn btn-sm btn-outline" (click)="onBack()">← Back to Jobs</button>
+  </nav>
+
+  <!-- Notification Banner -->
+  <div *ngIf="successMessage()" class="alert alert-success" role="status">
+    <span>{{ successMessage() }}</span>
+  </div>
+
+  <div *ngIf="showError()" class="alert alert-danger" role="alert">
+    <div>
+      <strong>{{ errorTitle() }}</strong>
+      <span> {{ errorMessage() }}</span>
+    </div>
+    <button type="button" class="btn btn-sm btn-outline" (click)="loadJobDetail()">Retry</button>
+  </div>
+
+  <!-- Loading Skeleton -->
+  <div
+    *ngIf="isLoading()"
+    class="skeleton-detail"
+    aria-label="Loading job details"
+    aria-busy="true"
+  >
+    <div class="skeleton-line title"></div>
+    <div class="skeleton-line badge"></div>
+    <div class="skeleton-line block"></div>
+  </div>
+
+  <!-- Job Content -->
+  <div *ngIf="!isLoading() && job()" class="structured-job">
+    <!-- Header with Title, Status & Lifecycle Actions -->
+    <header class="job-detail-header">
+      <div class="header-left">
+        <div class="title-row">
+          <h1>{{ job()?.title }}</h1>
+
+          <!-- Status Badge -->
+          <span [class]="'badge ' + getStatusBadgeClass(job()!.status)">
+            {{ job()?.status }}
+          </span>
+
+          <!-- Plan Badge -->
+          <span *ngIf="job()?.planIndicator" class="badge badge-plan">
+            {{ job()?.planIndicator }}
+          </span>
+
+          <!-- Promotion Badge -->
+          <span *ngIf="job()?.isPromoted" class="badge badge-promotion">
+            ⚡ {{ job()?.promotionLabel || 'Promoted' }}
+          </span>
+        </div>
+
+        <div class="meta-row">
+          <div class="meta-item">
+            <span class="meta-label">Vacancies:</span>
+            <span class="meta-value">{{ job()?.vacancyCount }}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Applications:</span>
+            <span class="meta-value">{{ job()?.applicantCount }}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Engagement:</span>
+            <span class="meta-value">{{ job()?.engagementMode }}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Created:</span>
+            <span class="meta-value">{{ job()?.createdAt | date: 'mediumDate' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lifecycle Action Buttons -->
+      <div class="lifecycle-actions" aria-label="Job lifecycle actions">
+        <!-- Publish Action (Allowed when DRAFT) -->
+        <button
+          *ngIf="canPublish()"
+          type="button"
+          class="btn btn-primary"
+          [disabled]="isActionPending()"
+          (click)="onPublish()"
+          aria-label="Publish job posting"
+        >
+          Publish Job
+        </button>
+
+        <!-- Pause Action (Allowed when PUBLISHED) -->
+        <button
+          *ngIf="canPause()"
+          type="button"
+          class="btn btn-warning"
+          [disabled]="isActionPending()"
+          (click)="onPause()"
+          aria-label="Pause job posting"
+        >
+          Pause Job
+        </button>
+
+        <!-- Resume Action (Allowed when PAUSED) -->
+        <button
+          *ngIf="canResume()"
+          type="button"
+          class="btn btn-primary"
+          [disabled]="isActionPending()"
+          (click)="onResume()"
+          aria-label="Resume job posting"
+        >
+          Resume Job
+        </button>
+
+        <!-- Close Action (Allowed when PUBLISHED or PAUSED) -->
+        <button
+          *ngIf="canClose()"
+          type="button"
+          class="btn btn-danger"
+          [disabled]="isActionPending()"
+          (click)="onClose()"
+          aria-label="Close job posting"
+        >
+          Close Job
+        </button>
+
+        <!-- Promote Action (Allowed when PUBLISHED) -->
+        <button
+          *ngIf="canPromote()"
+          type="button"
+          class="btn btn-outline"
+          [disabled]="isActionPending()"
+          (click)="onPromote()"
+          aria-label="Promote job posting"
+        >
+          ⚡ Promote
+        </button>
+
+        <!-- Edit Draft Action (Allowed when DRAFT) -->
+        <button
+          *ngIf="canEdit()"
+          type="button"
+          class="btn btn-outline"
+          [disabled]="isActionPending()"
+          (click)="onEditDraft()"
+          aria-label="Edit job draft"
+        >
+          Edit Draft
+        </button>
+      </div>
+    </header>
+
+    <!-- Structured Content Body -->
+    <div class="structured-content">
+      <!-- Description Section -->
+      <section class="section-card">
+        <h2>Job Description</h2>
+        <p class="description-text">{{ job()?.description }}</p>
+      </section>
+
+      <!-- Role Taxonomy Section -->
+      <section class="section-card">
+        <h2>Role & Hierarchy</h2>
+        <div class="info-grid">
+          <div class="info-group">
+            <span class="info-label">Role</span>
+            <span class="info-value">{{ job()?.role?.name || 'Standard' }}</span>
+          </div>
+          <div class="info-group">
+            <span class="info-label">Specialisation</span>
+            <span class="info-value">{{ job()?.specialisation?.name || 'None' }}</span>
+          </div>
+          <div class="info-group">
+            <span class="info-label">Work Context</span>
+            <span class="info-value">{{ job()?.workContext?.name || 'Standard' }}</span>
+          </div>
+          <div class="info-group">
+            <span class="info-label">Urgency</span>
+            <span class="info-value">{{ job()?.urgency }}</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Locations & Compensation Section -->
+      <section class="section-card">
+        <h2>Location & Compensation</h2>
+        <div class="info-grid">
+          <div class="info-group">
+            <span class="info-label">Primary Location</span>
+            <span class="info-value">
+              {{ job()?.locations?.[0]?.city || 'Pan-India' }},
+              {{ job()?.locations?.[0]?.state || '' }}
+            </span>
+          </div>
+          <div class="info-group">
+            <span class="info-label">Salary Range</span>
+            <span class="info-value">
+              <span *ngIf="job()?.compensation?.minSalary">
+                ₹{{ job()?.compensation?.minSalary | number }} - ₹{{
+                  job()?.compensation?.maxSalary | number
+                }}
+                / {{ job()?.compensation?.payFrequency || 'month' }}
+              </span>
+              <span *ngIf="!job()?.compensation?.minSalary">As per industry standards</span>
+            </span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>

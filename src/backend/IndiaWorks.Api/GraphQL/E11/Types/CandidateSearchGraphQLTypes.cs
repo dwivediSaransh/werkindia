@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using IndiaWorks.Api.GraphQL.E10.Types;
+using IndiaWorks.Domain.E11;
 
 namespace IndiaWorks.Api.GraphQL.E11.Types;
 
@@ -21,6 +22,25 @@ public sealed record CandidateSearchInput(
     IReadOnlyList<Guid>? CredentialTypeIds = null,
     string? Sort = null,
     Guid? CallerUserAccountId = null);
+
+public sealed record JobCandidateMatchesInput(
+    Guid OrganisationId,
+    Guid JobPostingId,
+    int First = 20,
+    string? After = null,
+    CandidateSearchSort Sort = CandidateSearchSort.Experience);
+
+public sealed record CandidateMatchExplanationGql(
+    Guid CandidateProfileId,
+    int MatchScore,
+    bool ExperienceMet,
+    bool LocationMet,
+    IReadOnlyList<string> MatchedSkills,
+    string Summary);
+
+public sealed record JobCandidateMatchesItemGql(
+    MaskedCandidateCard Candidate,
+    CandidateMatchExplanationGql Explanation);
 
 public sealed class MaskedCandidateCard
 {
@@ -46,4 +66,18 @@ public sealed class CandidateSearchConnection
     public IReadOnlyList<CandidateSearchEdge> Edges { get; set; } = Array.Empty<CandidateSearchEdge>();
     public PageInfoDto PageInfo { get; set; } = default!;
     public int TotalCount { get; set; }
+}
+
+public sealed class JobCandidateMatchesEdge
+{
+    public string Cursor { get; set; } = default!;
+    public JobCandidateMatchesItemGql Node { get; set; } = default!;
+}
+
+public sealed class JobCandidateMatchesConnection
+{
+    public IReadOnlyList<JobCandidateMatchesEdge> Edges { get; set; } = Array.Empty<JobCandidateMatchesEdge>();
+    public PageInfoDto PageInfo { get; set; } = default!;
+    public int TotalCount { get; set; }
+    public string JobTitle { get; set; } = default!;
 }

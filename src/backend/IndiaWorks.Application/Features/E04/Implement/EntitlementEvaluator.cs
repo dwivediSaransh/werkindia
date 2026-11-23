@@ -1,4 +1,5 @@
 using IndiaWorks.Domain.E04;
+using IndiaWorks.Application.Features.E14.Implement;
 using Microsoft.Extensions.Logging;
 
 namespace IndiaWorks.Application.Features.E04.Implement;
@@ -11,7 +12,8 @@ namespace IndiaWorks.Application.Features.E04.Implement;
 /// </summary>
 public sealed class EntitlementEvaluator(
     IEntitlementEvaluatorRepository repository,
-    ILogger<EntitlementEvaluator> logger)
+    ILogger<EntitlementEvaluator> logger,
+    IOperationalMetrics? metrics = null)
 {
     public async Task<EntitlementEvaluationResult> EvaluateAsync(
         EvaluateEntitlementRequest request,
@@ -21,6 +23,7 @@ public sealed class EntitlementEvaluator(
         if (request.OrganisationId == Guid.Empty)
         {
             logger.LogWarning("Entitlement evaluation rejected: OrganisationId is empty.");
+            metrics?.RecordEntitlementDenial();
             return EntitlementEvaluationResult.Denied("VALIDATION_FAILED", "OrganisationId must not be empty.");
         }
 
@@ -48,6 +51,7 @@ public sealed class EntitlementEvaluator(
             logger.LogWarning(
                 "Entitlement evaluation denied for organisation {OrganisationId}: no active subscription",
                 request.OrganisationId);
+            metrics?.RecordEntitlementDenial();
             return EntitlementEvaluationResult.Denied("FORBIDDEN", "No active subscription.");
         }
 
@@ -57,6 +61,7 @@ public sealed class EntitlementEvaluator(
                 "Entitlement evaluation denied for organisation {OrganisationId}: subscription status {Status}",
                 request.OrganisationId,
                 subscription.Status);
+            metrics?.RecordEntitlementDenial();
             return EntitlementEvaluationResult.Denied("FORBIDDEN", "Subscription is not active.");
         }
 
@@ -72,6 +77,7 @@ public sealed class EntitlementEvaluator(
                 "Entitlement evaluation denied for organisation {OrganisationId}: entitlement {EntitlementCode} not enabled on plan",
                 request.OrganisationId,
                 code);
+            metrics?.RecordEntitlementDenial();
             return EntitlementEvaluationResult.Denied("FORBIDDEN", "Entitlement not enabled on current plan.");
         }
 
@@ -83,6 +89,7 @@ public sealed class EntitlementEvaluator(
                 "Entitlement evaluation denied for organisation {OrganisationId}: entitlement definition {EntitlementCode} not found",
                 request.OrganisationId,
                 code);
+            metrics?.RecordEntitlementDenial();
             return EntitlementEvaluationResult.Denied("FORBIDDEN", "Entitlement definition not found.");
         }
 

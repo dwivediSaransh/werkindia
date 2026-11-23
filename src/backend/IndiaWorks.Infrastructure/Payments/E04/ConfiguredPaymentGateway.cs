@@ -61,6 +61,19 @@ public sealed class ConfiguredPaymentGateway(IConfiguration configuration) : IPa
             : Failed("PAYMENT_WEBHOOK_SIGNATURE_INVALID", "Webhook signature is invalid."));
     }
 
+    public Task<CreateAddOnPaymentResult> CreateAddOnPaymentAsync(
+        CreateAddOnPaymentRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        // Stub implementation: add-on payment provider not configured.
+        return Task.FromResult(new CreateAddOnPaymentResult
+        {
+            Success = false,
+            ErrorCode = "PAYMENT_PROVIDER_NOT_CONFIGURED",
+            ErrorMessage = "Add-on payment provider is not configured."
+        });
+    }
+
     private static VerifyWebhookResult Failed(string code, string message)
     {
         return new VerifyWebhookResult

@@ -1,0 +1,181 @@
+<div class="promote-job-container">
+  <!-- Back Navigation -->
+  <nav class="promote-job-nav">
+    <button type="button" class="btn btn-sm btn-outline" (click)="onBack()">← Back to Job</button>
+  </nav>
+
+  <!-- Notification Banner -->
+  <div *ngIf="successMessage()" class="alert alert-success" role="status">
+    <span>{{ successMessage() }}</span>
+  </div>
+
+  <div *ngIf="showError()" class="alert alert-danger" role="alert">
+    <div>
+      <strong>{{ errorTitle() }}</strong>
+      <span> {{ errorMessage() }}</span>
+    </div>
+    <button type="button" class="btn btn-sm btn-outline" (click)="loadPromotionData()">
+      Retry
+    </button>
+  </div>
+
+  <!-- Loading Skeleton -->
+  <div
+    *ngIf="isLoading()"
+    class="skeleton-promote"
+    aria-label="Loading promotion options"
+    aria-busy="true"
+  >
+    <div class="skeleton-line title"></div>
+    <div class="skeleton-line subtitle"></div>
+    <div class="skeleton-grid">
+      <div class="skeleton-card"></div>
+      <div class="skeleton-card"></div>
+      <div class="skeleton-card"></div>
+    </div>
+    <div class="skeleton-summary"></div>
+  </div>
+
+  <!-- Main Content View -->
+  <div *ngIf="!isLoading()" class="promote-content">
+    <!-- Header with Job Details and Current Promotion Status -->
+    <header class="promote-job-header">
+      <div class="job-meta">
+        <h1>Promote Job: {{ job()?.title || 'Job Posting' }}</h1>
+        <div class="badges-row">
+          <span class="badge badge-status">{{ job()?.status || 'UNKNOWN' }}</span>
+          <span *ngIf="hasActiveCampaign()" class="badge badge-promoted">
+            ⚡ {{ job()?.promotionLabel || activeCampaign()?.status || 'Active Campaign' }}
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Active Campaign Card -->
+    <section
+      *ngIf="hasActiveCampaign()"
+      class="active-campaign-card"
+      aria-label="Active campaign status"
+    >
+      <div class="campaign-header">
+        <span class="campaign-badge">Active Campaign</span>
+        <h3>This job is currently promoted</h3>
+      </div>
+      <p class="campaign-desc">
+        Your job posting is receiving boosted search placement and elevated visibility in candidate
+        recommendations.
+      </p>
+      <div class="campaign-details" *ngIf="activeCampaign()">
+        <div class="campaign-item">
+          <span class="campaign-label">Start Date:</span>
+          <span class="campaign-value">{{ activeCampaign()?.startsAt | date: 'mediumDate' }}</span>
+        </div>
+        <div class="campaign-item">
+          <span class="campaign-label">End Date:</span>
+          <span class="campaign-value">{{ activeCampaign()?.endsAt | date: 'mediumDate' }}</span>
+        </div>
+        <div class="campaign-item">
+          <span class="campaign-label">Status:</span>
+          <span class="campaign-value">{{ activeCampaign()?.status }}</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Choose Product & Duration Section -->
+    <section class="products-section">
+      <h2>Choose Promotion Tier & Duration</h2>
+      <p class="section-subtitle">
+        Select the promotion tier and duration that fits your hiring urgency. Boost applies within
+        platform limits.
+      </p>
+
+      <div class="products-grid" role="radiogroup" aria-label="Available promotion products">
+        <div
+          *ngFor="let product of products()"
+          class="product-card"
+          [class.selected]="product.id === selectedProductId()"
+          (click)="selectProduct(product.id)"
+          tabindex="0"
+          role="radio"
+          [attr.aria-checked]="product.id === selectedProductId()"
+          (keydown.enter)="selectProduct(product.id)"
+          (keydown.space)="selectProduct(product.id)"
+        >
+          <div class="card-radio-indicator">
+            <span class="radio-circle" [class.checked]="product.id === selectedProductId()"></span>
+          </div>
+          <div class="card-body">
+            <div class="tier-header">
+              <span class="tier-name">{{
+                product.name || product.placementType + ' Promotion'
+              }}</span>
+              <span class="tier-placement badge">{{ product.placementType }}</span>
+            </div>
+            <div class="tier-duration">
+              <span class="duration-number">{{ product.duration }}</span>
+              <span class="duration-unit">Days</span>
+            </div>
+            <div class="tier-boost">
+              <span class="boost-label">Max Boost:</span>
+              <span class="boost-value">+{{ product.boundedMaxBoost || product.maxBoost }}%</span>
+            </div>
+            <div class="tier-cost">
+              <span class="cost-number">{{ product.creditCost }}</span>
+              <span class="cost-unit">Credits</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Order Summary & Action -->
+    <section class="summary-section">
+      <div class="summary-card">
+        <h3>Promotion Summary</h3>
+        <div *ngIf="selectedProduct()" class="summary-details">
+          <div class="summary-row">
+            <span class="label">Product:</span>
+            <span class="value">{{
+              selectedProduct()?.name || selectedProduct()?.placementType
+            }}</span>
+          </div>
+          <div class="summary-row">
+            <span class="label">Campaign Duration:</span>
+            <span class="value">{{ selectedProduct()?.duration }} Days</span>
+          </div>
+          <div class="summary-row">
+            <span class="label">Max Search Boost:</span>
+            <span class="value"
+              >+{{ selectedProduct()?.boundedMaxBoost || selectedProduct()?.maxBoost }}%</span
+            >
+          </div>
+          <hr class="summary-divider" />
+          <div class="summary-row total-row">
+            <span class="label">Credit Cost:</span>
+            <span class="value total-cost">{{ selectedProduct()?.creditCost }} Credits</span>
+          </div>
+        </div>
+
+        <div *ngIf="!selectedProduct()" class="no-selection">
+          <p>Please select a promotion product above to see the cost summary.</p>
+        </div>
+
+        <div class="action-footer">
+          <button
+            type="button"
+            class="btn btn-primary btn-lg btn-promote"
+            [disabled]="!canPromote()"
+            (click)="onPromoteJob()"
+            aria-label="Activate job promotion"
+          >
+            <span *ngIf="!isActionPending()">Activate Promotion</span>
+            <span *ngIf="isActionPending()">Activating Promotion...</span>
+          </button>
+          <p *ngIf="job()?.status !== 'PUBLISHED'" class="eligibility-notice">
+            * Only published jobs can be promoted. Publish this job before activating promotion.
+          </p>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>

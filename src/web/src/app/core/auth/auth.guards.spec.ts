@@ -29,6 +29,7 @@ describe('authGuard', () => {
       imports: [RouterTestingModule],
     });
     store = TestBed.inject(AuthSessionStore);
+    store.clearSession();
     router = TestBed.inject(Router);
     vi.spyOn(router, 'createUrlTree').mockReturnValue({} as UrlTree);
   });
@@ -81,6 +82,7 @@ describe('personaGuard', () => {
       imports: [RouterTestingModule],
     });
     store = TestBed.inject(AuthSessionStore);
+    store.clearSession();
     router = TestBed.inject(Router);
     vi.spyOn(router, 'createUrlTree').mockReturnValue({} as UrlTree);
   });

@@ -1,55 +1,47 @@
 <div class="iw-employer">
-  <header class="iw-topbar">
-    <button type="button" class="iw-brand">
-      <span class="iw-brand__mark">IW</span>
-      <span><strong>IndiaWorks</strong><small>Employer workspace</small></span>
-    </button>
-    <nav class="iw-nav" aria-label="Primary">
-      <button type="button" [class.is-active]="activeTab() === 'jobs'">Jobs</button>
-      <button type="button" [class.is-active]="activeTab() === 'applicants'">Applicants</button>
-      <button type="button" [class.is-active]="activeTab() === 'settings'">Settings</button>
-    </nav>
-  </header>
-
   <main>
-    @if (vm() === 'loading') {
-      <section class="page-section">
-        <p class="eyebrow">Loading employer workspace</p>
-        <div class="skeleton"></div>
-      </section>
-    } @else if (vm() === 'empty') {
-      <section class="page-section">
-        <p class="eyebrow">No jobs yet</p>
-        <h1>Your job board is empty.</h1>
-        <p>Post your first direct-hiring role to start receiving candidate applications.</p>
-        <button class="primary-button">Post a job</button>
-      </section>
-    } @else {
-      <section class="page-section">
-        <p class="eyebrow">Employer dashboard</p>
-        <h1>Manage your hiring operations.</h1>
-        <p>
-          Employer job authoring, applicant review, and recruiting CRM flows connect to the backend
-          once the owning stories are implemented.
-        </p>
-        <div class="metric-grid">
-          <article>
-            <span>Active jobs</span>
-            <strong>0</strong>
-            <small>draft or published</small>
-          </article>
-          <article>
-            <span>Applicants</span>
-            <strong>0</strong>
-            <small>across all roles</small>
-          </article>
-        </div>
-      </section>
-    }
+    <section class="page-section" aria-labelledby="workspace-title">
+      <p class="eyebrow">Your hiring workspace</p>
+      <h1 id="workspace-title">Build your team with confidence.</h1>
+      <p class="intro">
+        Keep your company information, job drafts and hiring activity in one place.
+      </p>
+      <div class="workspace-actions">
+        <button class="primary-button" routerLink="/employer/create-job">Post a job</button>
+        <button class="secondary-button" routerLink="/employer/jobs">View jobs</button>
+      </div>
+      <div class="workspace-cards">
+        <article>
+          <span class="card-number" aria-hidden="true">01</span>
+          <h2>Company profile</h2>
+          <p>
+            Create or select the organisation you are hiring for. Review your role and verification
+            status.
+          </p>
+          <button class="text-link" routerLink="/employer/organisation-setup">
+            Set up organisation <span aria-hidden="true">→</span>
+          </button>
+        </article>
+        <article>
+          <span class="card-number" aria-hidden="true">02</span>
+          <h2>Create a job draft</h2>
+          <p>Choose a role, describe the opportunity and preview it before saving.</p>
+          <a class="text-link" routerLink="/employer/create-job"
+            >Start a draft <span aria-hidden="true">→</span></a
+          >
+        </article>
+        <article>
+          <span class="card-number" aria-hidden="true">03</span>
+          <h2>Manage your jobs</h2>
+          <p>
+            Find your saved roles and filter them by status. Drafts are saved for your team to
+            review.
+          </p>
+          <a class="text-link" routerLink="/employer/jobs"
+            >Open job list <span aria-hidden="true">→</span></a
+          >
+        </article>
+      </div>
+    </section>
   </main>
-
-  <footer class="iw-footer">
-    <strong>IndiaWorks Employer OS</strong
-    ><span>Direct hiring, verified employers, observable recruiting.</span>
-  </footer>
 </div>

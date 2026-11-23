@@ -7,7 +7,7 @@ import {
   OnInit,
   OnDestroy,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AuthService, RequestOtpRequest, VerifyOtpRequest } from '../../../core/auth/auth.service';
 import { AuthSessionStore } from '../../../core/auth/auth-session.store';
@@ -44,6 +44,8 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 })
 export class EmployerOtpLoginComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
+  readonly persona: 'Employer' | 'Candidate' =
+    inject(ActivatedRoute).snapshot.data['persona'] === 'Candidate' ? 'Candidate' : 'Employer';
   private readonly authService = inject(AuthService);
   private readonly store = inject(AuthSessionStore);
 
@@ -143,7 +145,10 @@ export class EmployerOtpLoginComponent implements OnInit, OnDestroy {
           state: 'otp',
           identifierType: type,
           otpState: 'sent',
-          message: `OTP sent to ${maskedTarget}`,
+          message:
+            response.deliveryMode === 'private-staging'
+              ? `A test code is available in the private staging outbox for ${maskedTarget}.`
+              : `OTP sent to ${maskedTarget}`,
           resendDisabled: true,
           resendCountdownSeconds: RESEND_COOLDOWN_SECONDS,
           canSubmitIdentifier: true,
@@ -161,7 +166,7 @@ export class EmployerOtpLoginComponent implements OnInit, OnDestroy {
   }
 
   onOtpSubmit(): void {
-    if (!this.otpCode.trim()) {
+    if (!/^\d{6}$/.test(this.otpCode)) {
       this.vm.update((v) => ({
         ...v,
         otpError: 'Enter the 6-digit OTP code.',
@@ -176,6 +181,7 @@ export class EmployerOtpLoginComponent implements OnInit, OnDestroy {
       challengeId: this.challengeId,
       code: this.otpCode.trim(),
       normalizedIdentifier: this.normalizedIdentifier,
+      persona: this.persona,
     };
 
     this.authService.verifyOtp(request).subscribe({
@@ -183,11 +189,11 @@ export class EmployerOtpLoginComponent implements OnInit, OnDestroy {
         this.clearCountdown();
         this.store.setSession({
           accessToken: response.accessToken,
-          refreshTokenHash: '',
+          refreshTokenHash: response.refreshTokenHash ?? '',
           userId: response.accountId,
           deviceId: response.deviceId,
-          sessionId: response.deviceId,
-          persona: 'Employer',
+          sessionId: response.sessionId ?? response.deviceId,
+          persona: this.persona,
           expiresOn: new Date(response.expiresOn),
         });
         this.vm.set({
@@ -205,7 +211,6 @@ export class EmployerOtpLoginComponent implements OnInit, OnDestroy {
         setTimeout(() => this.redirectToEmployer(), 1500);
       },
       error: (err) => {
-        this.clearCountdown();
         this.mapError(err, 'otp');
       },
     });
@@ -237,7 +242,10 @@ export class EmployerOtpLoginComponent implements OnInit, OnDestroy {
           ...v,
           state: 'otp',
           otpState: 'sent',
-          message: `OTP sent to ${maskedTarget}`,
+          message:
+            response.deliveryMode === 'private-staging'
+              ? `A test code is available in the private staging outbox for ${maskedTarget}.`
+              : `OTP sent to ${maskedTarget}`,
           resendDisabled: true,
           resendCountdownSeconds: RESEND_COOLDOWN_SECONDS,
           otpError: undefined,
@@ -245,7 +253,6 @@ export class EmployerOtpLoginComponent implements OnInit, OnDestroy {
         this.startCountdown();
       },
       error: (err) => {
-        this.clearCountdown();
         this.mapError(err, 'otp');
       },
     });
@@ -309,7 +316,7 @@ export class EmployerOtpLoginComponent implements OnInit, OnDestroy {
 
     this.vm.update((v) => ({
       ...v,
-      state: 'error',
+      state: source,
       errorCode: code,
       message,
       canSubmitIdentifier: source === 'identifier',
@@ -333,6 +340,8 @@ export class EmployerOtpLoginComponent implements OnInit, OnDestroy {
 
   private mapErrorMessage(code: string, source: 'identifier' | 'otp'): string {
     const messages: Record<string, string> = {
+      OTP_PROVIDER_NOT_CONFIGURED:
+        'Email or SMS delivery is not configured. Contact support to complete sign-in.',
       VALIDATION_FAILED:
         source === 'identifier'
           ? 'Invalid request. Please check your mobile number or email address.'
@@ -401,6 +410,6 @@ export class EmployerOtpLoginComponent implements OnInit, OnDestroy {
   }
 
   private redirectToEmployer(): void {
-    this.router.navigate(['/employer']);
+    this.router.navigate([this.persona === 'Candidate' ? '/candidate/jobs' : '/employer']);
   }
 }

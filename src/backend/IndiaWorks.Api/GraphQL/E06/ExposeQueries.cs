@@ -44,30 +44,6 @@ public sealed class ExposeQueries
     }
 
     private Guid ResolveCallerUserId(Guid? explicitUserId)
-    {
-        if (explicitUserId.HasValue && explicitUserId.Value != Guid.Empty)
-        {
-            return explicitUserId.Value;
-        }
+        => IndiaWorks.Api.Security.AuthenticatedCaller.Require(_httpContextAccessor, explicitUserId);
 
-        var httpContext = _httpContextAccessor.HttpContext;
-        if (httpContext?.User?.Identity?.IsAuthenticated == true)
-        {
-            var claim = httpContext.User.FindFirst("sub")
-                     ?? httpContext.User.FindFirst("UserId")
-                     ?? httpContext.User.FindFirst(ClaimTypes.NameIdentifier);
-            if (claim != null && Guid.TryParse(claim.Value, out var id))
-            {
-                return id;
-            }
-        }
-
-        if (httpContext?.Request.Headers.TryGetValue("X-User-Id", out var headerVal) == true &&
-            Guid.TryParse(headerVal.FirstOrDefault(), out var headerId))
-        {
-            return headerId;
-        }
-
-        return Guid.Empty;
-    }
 }
