@@ -25,8 +25,13 @@ module.exports=async function verifyPublication({graph,post,token,accountId,orga
  if(process.env.INDIAWORKS_VERIFY_APPLICATION_EMAIL==='true') await require('./verify-application-email.cjs')({graph,post,token,candidateToken,accountId,organisationId,jobId,sql});
  const search=async()=> (await graph('{jobSearch(input:{first:100}){items{jobPostingId title minSalary maxSalary primaryCity roleName}}}',{},token)).jobSearch.items;
  let items=await search();let found=items.find(j=>j.jobPostingId===jobId);assert.ok(found,'Published job must appear immediately');assert.equal(found.minSalary,22000);assert.ok(found.primaryCity);assert.ok(found.roleName);
+ const detailQuery='query($id:UUID!){jobDetail(id:$id){id jobPostingId description title publicShareUrl minSalary maxSalary}}';
+ const detail=(await graph(detailQuery,{id:jobId},candidateToken ?? token)).jobDetail;
+ assert.equal(detail.jobPostingId,jobId);assert.ok(detail.description.length>0);assert.equal(detail.minSalary,22000);
+ assert.equal(detail.publicShareUrl,'/candidate/job/'+jobId);
+ const byProjection=(await graph(detailQuery,{id:detail.id},token)).jobDetail;assert.equal(byProjection.jobPostingId,jobId);
  const immutable=await graph(save,{i:terms},token);assert.equal(immutable.saveJobTerms.errorCode,'INVALID_STATE_TRANSITION');
- const paused=await graph('mutation($i:JobLifecycleInput!){pauseJob(input:$i){isSuccess errorCode}}',{i:input},token);assert.equal(paused.pauseJob.isSuccess,true);assert.equal((await search()).some(j=>j.jobPostingId===jobId),false);
+ const paused=await graph('mutation($i:JobLifecycleInput!){pauseJob(input:$i){isSuccess errorCode}}',{i:input},token);assert.equal(paused.pauseJob.isSuccess,true);assert.equal((await search()).some(j=>j.jobPostingId===jobId),false);assert.equal((await graph(detailQuery,{id:jobId},token)).jobDetail,null,'Paused jobs must not expose details');
  const resumed=await graph('mutation($i:JobLifecycleInput!){resumeJob(input:$i){isSuccess errorCode}}',{i:input},token);assert.equal(resumed.resumeJob.isSuccess,true);assert.equal((await search()).filter(j=>j.jobPostingId===jobId).length,1);
  const spoofed=await post('/graphql',{query:publish,variables:{i:{...input,callerUserAccountId:require('node:crypto').randomUUID()}}},token);
  assert.equal(spoofed.body.errors?.[0]?.extensions?.code,'FORBIDDEN');
@@ -39,5 +44,6 @@ module.exports=async function verifyPublication({graph,post,token,accountId,orga
   assert.equal(attempt.publishJob.errorCode,'PAYMENT_REQUIRED','The second distinct free job must require payment');
  }
  const closed=await graph('mutation($i:JobLifecycleInput!){closeJob(input:$i){isSuccess errorCode}}',{i:input},token);assert.equal(closed.closeJob.isSuccess,true);assert.equal((await search()).some(j=>j.jobPostingId===jobId),false);
+ assert.equal((await graph(detailQuery,{id:jobId},token)).jobDetail,null,'Closed jobs must not expose details');
  console.log('PASS authenticated terms, free-plan activation, duplicate activation rejection, salary validation, publish/search atomicity, canonical city/pay/role, draft privacy and pause/resume/close visibility.');
 };

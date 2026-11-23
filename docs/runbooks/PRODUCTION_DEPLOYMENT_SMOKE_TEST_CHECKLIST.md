@@ -1,5 +1,26 @@
 # IndiaWorks Production Deployment and Smoke-Test Checklist
 
+## Job seeker detail-page repair — verified 23 November 2026
+
+User-reported defect: the live card's View details action expanded only a search snippet, while `/candidate/job/:id` rendered an input-only placeholder with no route query. Both the title and View details now use semantic links to the real route. The route uses a typed, schema-generated `JobSeekerJobDetail` query, cancels stale requests, and distinguishes loading, failed/retry and unavailable jobs. The full canonical description is returned separately from the search snippet. The response supplies `jobPostingId` separately from the projection ID; applying always uses the canonical ID. The API's share path now matches `/candidate/job/:id`.
+
+The page shows employer, pay and actual pay period, location, work arrangement/type, experience in months/years, education/course, role, shift, openings and posting/expiry dates where configured. Missing values are explicit; no fabricated match score, saved status, salary or successful action is shown. Additional bonus/incentive labels appear only when supplied by the projection. The persistent apply button focuses/scrolls to the existing real application form, preserving its consent, validation, duplicate suppression and server-side availability checks. Employer text is interpolated as text, not rendered as HTML. A safety note warns against recruiter fees and sharing authentication/payment secrets.
+
+Verification:
+
+- `dotnet build IndiaWorks.slnx -c Release --no-restore`: passed, zero warnings/errors.
+- `dotnet test tests/IndiaWorks.IntegrationTests -c Release --no-restore --filter FullyQualifiedName~JobSeekerDetailTests`: 5 passed, exercising the HTTP GraphQL schema, full description beyond 300 characters, canonical/projection IDs, share URL, missing job and published/draft/paused/closed/expired availability.
+- `cd src/web; npm run codegen`: regenerated from the exported running backend schema, no hand-edited generated types.
+- `cd src/web; npm test -- --watch=false`: 637 passed in 76 files, including six real route-state tests for loading, full details/canonical application identity, missing data, retry, malformed IDs and stale-request cancellation.
+- `cd src/web; npm run build` and `npm run lint`: passed; existing bundle/style budget warnings remain.
+- `INDIAWORKS_VERIFY_PUBLICATION=true INDIAWORKS_VERIFY_APPLICATION_EMAIL=true INDIAWORKS_UX_ARTIFACTS=C:/Deploy/indiaworks-20261122/job-details-evidence node scripts/verify-registration.cjs C:/Deploy/indiaworks-20261122/job-details-release/api C:/Projects/IndiaWorks/src/web/dist/indiaworks-web`: exited 0 against disposable SQL and a real browser. Verified title-link and details-link navigation, complete long description including its final paragraph, direct reload, mobile width, actual application validation/submission, Back to jobs, synthetic network failure/retry, and unavailable-job state without an application form. API checks also reject details after pause/close. Disposable database removed by the harness.
+- Visually inspected `C:/Deploy/indiaworks-20261122/job-details-evidence/job-detail-mobile.png` at 390px. Live public GraphQL returned the canonical ID/full description/correct route, missing ID returned null, detail/health endpoints returned 200. Adjacent sites remained healthy. Redacted proof: `job-details-public-proof.json`.
+
+Deployment: `C:/IndiaWorksStaging/job-details-20261123`, archive SHA-256 `3E588996C2B6D7E8D35F71A554D5A5C0CD3DC9BCE6B047455600B154D24A42AD`. Receipt: `C:/IndiaWorksStaging/job-details-deployment.json`. API/web/worker are Running. No database schema/configuration changes were needed. Existing Admin/payment/mail settings remain in the protected runtime file. Previous wrappers: `backups/pre-job-details-api-20261123.xml` and `pre-job-details-web-20261123.xml`. Rollback restores wrappers and prior API executable firewall paths. The shared migration firewall block remains enabled.
+
+Scope limit: the reported route/card bug is repaired; the broader IW8-162 contact/match sections and comprehensive requirements/benefits/interview contracts still need their own acceptance verification. Story statuses are preserved, including IW8-162 TODO. This staging repair does not change the production NO GO decision or payment/webhook gaps.
+
+
 ## Billing and restricted Admin continuation — 23 November 2026
 
 Resumed **Deploy IndiaWorks for E2E testing** from checkpoint `30d4a83`, preserving its unfinished changes. API/web release: `C:/IndiaWorksStaging/billing-admin-20261123`. Archive SHA-256: `A12F5130786E60EDA6FE8086F7E16491EF6C85528975D59A636C345938D4333D`. API uses its published executable with HTTPS-only outbound rules; the shared migration firewall block remains enabled. API/web/worker are Running; worker was stopped for migration and resumed. IIS/TLS and other hosted sites were unchanged.

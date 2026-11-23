@@ -188,6 +188,17 @@ public sealed class JobSearchQueries
             return new JobDetailView
             {
                 Id = projection.Id,
+                JobPostingId = canonical.Id,
+                Description = canonical.Description,
+                RoleName = projection.RoleName,
+                PayFrequency = projection.PayFrequency?.ToString(),
+                MinEducationLevelCode = projection.MinEducationLevelCode,
+                CourseCode = projection.CourseCode,
+                VacancyCount = canonical.VacancyCount,
+                PostedAt = canonical.PostedAt,
+                ExpiresAt = canonical.ExpiresAt,
+                HasBonus = projection.HasBonus,
+                HasIncentive = projection.HasIncentive,
                 Title = projection.Title,
                 OrganisationName = projection.OrganisationName,
                 DescriptionSnippet = projection.DescriptionSnippet,
@@ -208,7 +219,7 @@ public sealed class JobSearchQueries
                 HasWhatsAppContact = projection.HasWhatsAppContact,
                 IsSaved = false,
                 AvailableActions = actions,
-                PublicShareUrl = $"/candidate/jobs/{projection.JobPostingId}",
+                PublicShareUrl = $"/candidate/job/{canonical.Id}",
                 Match = new CandidateJobMatch
                 {
                     Status = "NOT_EVALUATED",

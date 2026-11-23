@@ -1,0 +1,30 @@
+query JobSeekerJobDetail($id: UUID!) {
+  jobDetail(id: $id) {
+    id
+    jobPostingId
+    title
+    organisationName
+    description
+    roleName
+    primaryCity
+    primaryState
+    minSalary
+    maxSalary
+    currency
+    payFrequency
+    workMode
+    engagementMode
+    shiftType
+    workContext
+    minExperienceMonths
+    maxExperienceMonths
+    fresherFriendly
+    minEducationLevelCode
+    courseCode
+    vacancyCount
+    postedAt
+    expiresAt
+    hasBonus
+    hasIncentive
+  }
+}

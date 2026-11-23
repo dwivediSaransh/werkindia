@@ -6,6 +6,17 @@ namespace IndiaWorks.Api.GraphQL.E07.Types;
 public sealed class JobDetailView
 {
     public Guid Id { get; init; }
+    public Guid JobPostingId { get; init; }
+    public string Description { get; init; } = "";
+    public string? RoleName { get; init; }
+    public string? PayFrequency { get; init; }
+    public string? MinEducationLevelCode { get; init; }
+    public string? CourseCode { get; init; }
+    public int? VacancyCount { get; init; }
+    public DateTime? PostedAt { get; init; }
+    public DateTime? ExpiresAt { get; init; }
+    public bool HasBonus { get; init; }
+    public bool HasIncentive { get; init; }
     public string Title { get; init; } = default!;
     public string OrganisationName { get; init; } = default!;
     public string? DescriptionSnippet { get; init; }

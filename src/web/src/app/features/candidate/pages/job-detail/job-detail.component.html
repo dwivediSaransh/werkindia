@@ -1,35 +1,171 @@
-@if (vm() === 'loading') {
-  <div class="job-detail job-detail--loading">
-    <p class="eyebrow">Loading job detail</p>
-    <div class="skeleton"></div>
-  </div>
-} @else if (vm() === 'error') {
-  <div class="job-detail">
-    <p class="eyebrow">Job not available</p>
-    <h1>This job is no longer open.</h1>
-    <p>The role may have been filled, paused, or removed by the employer.</p>
-    <a class="secondary-button" href="/jobs">Back to jobs</a>
-  </div>
-} @else if (job) {
-  <article class="job-detail">
-    <header class="job-detail__header">
-      <p class="eyebrow">{{ job.company }}</p>
-      <h1>{{ job.title }}</h1>
-      <p class="job-detail__pay">{{ job.pay }}</p>
-    </header>
-    <section class="job-detail__body">
-      <p>
-        Job detail content comes from the GraphQL job query once IW8-010 connects the frontend to
-        the API.
-      </p>
-      <p>
-        This placeholder demonstrates the candidate job detail route and loading/error/success
-        states.
-      </p>
+<header class="page-bar">
+  <a routerLink="/candidate/jobs" class="brand">IndiaWorks</a
+  ><a routerLink="/candidate/jobs">Back to jobs</a>
+</header>
+<main>
+  @if (vm() === 'loading') {
+    <section class="panel state" role="status" aria-live="polite">
+      <p class="eyebrow">Your next opportunity</p>
+      <h1>Loading job details…</h1>
+      <div class="skeleton" aria-hidden="true"></div>
     </section>
-    <footer class="job-detail__actions">
-      <a class="primary-button" href="/jobs">Apply now</a>
-      <a class="secondary-button" href="/jobs">Save for later</a>
-    </footer>
-  </article>
-}
+  } @else if (vm() === 'error') {
+    <section class="panel state" role="alert">
+      <h1>We couldn’t load this job</h1>
+      <p>Please check your connection and try again.</p>
+      <button type="button" class="primary" (click)="retry()">Try again</button>
+    </section>
+  } @else if (vm() === 'empty') {
+    <section class="panel state">
+      <p class="eyebrow">Job unavailable</p>
+      <h1>This opportunity is no longer available</h1>
+      <p>The employer may have paused or closed this job, or the link may be incorrect.</p>
+      <a class="primary" routerLink="/candidate/jobs">Browse current jobs</a>
+    </section>
+  } @else if (job(); as job) {
+    <article>
+      <header class="panel hero">
+        <p class="eyebrow">{{ job.organisationName }}</p>
+        <h1>{{ job.title }}</h1>
+        <p class="location">
+          {{ job.primaryCity || 'Location not specified'
+          }}{{ job.primaryState ? ', ' + job.primaryState : '' }}
+        </p>
+        <div class="tags">
+          <span>{{ label(job.workMode) }}</span
+          ><span>{{ label(job.engagementMode) }}</span>
+          @if (job.fresherFriendly) {
+            <span>Freshers welcome</span>
+          }
+        </div>
+        <p class="pay">{{ salary(job) }}</p>
+        <div class="dates">
+          @if (job.postedAt) {
+            <span>Posted {{ job.postedAt | date: 'd MMM y' }}</span>
+          }
+          @if (job.expiresAt) {
+            <span>Apply by {{ job.expiresAt | date: 'd MMM y' }}</span>
+          }
+        </div>
+      </header>
+      <div class="detail-grid">
+        <div class="sections">
+          <section class="panel" aria-labelledby="overview-heading">
+            <h2 id="overview-heading">About this role</h2>
+            <p class="description">
+              {{ job.description || 'The employer has not added a description yet.' }}
+            </p>
+          </section>
+          <section class="panel" aria-labelledby="requirements-heading">
+            <h2 id="requirements-heading">What you’ll need</h2>
+            <dl>
+              <div>
+                <dt>Experience</dt>
+                <dd>{{ experience(job) }}</dd>
+              </div>
+              <div>
+                <dt>Education</dt>
+                <dd>
+                  {{
+                    job.minEducationLevelCode
+                      ? label(job.minEducationLevelCode)
+                      : 'Not specified by the employer'
+                  }}
+                </dd>
+              </div>
+              @if (job.courseCode) {
+                <div>
+                  <dt>Course or qualification</dt>
+                  <dd>{{ label(job.courseCode) }}</dd>
+                </div>
+              }
+              @if (job.roleName) {
+                <div>
+                  <dt>Role</dt>
+                  <dd>{{ job.roleName }}</dd>
+                </div>
+              }
+            </dl>
+          </section>
+          <section class="panel" aria-labelledby="work-heading">
+            <h2 id="work-heading">Your working day</h2>
+            <dl>
+              <div>
+                <dt>Work arrangement</dt>
+                <dd>{{ label(job.workMode) }}</dd>
+              </div>
+              <div>
+                <dt>Employment type</dt>
+                <dd>{{ label(job.engagementMode) }}</dd>
+              </div>
+              <div>
+                <dt>Shift</dt>
+                <dd>
+                  {{
+                    job.shiftType ? label(job.shiftType) : 'Confirm shift timings with the employer'
+                  }}
+                </dd>
+              </div>
+              @if (job.vacancyCount != null) {
+                <div>
+                  <dt>Open positions</dt>
+                  <dd>{{ job.vacancyCount }}</dd>
+                </div>
+              }
+            </dl>
+            @if (job.workContext) {
+              <p>{{ job.workContext }}</p>
+            }
+          </section>
+          @if (job.hasBonus || job.hasIncentive) {
+            <section class="panel">
+              <h2>Additional pay</h2>
+              <ul>
+                @if (job.hasBonus) {
+                  <li>Bonus offered</li>
+                }
+                @if (job.hasIncentive) {
+                  <li>Incentives offered</li>
+                }
+              </ul>
+              <p>Ask the employer about eligibility and amounts.</p>
+            </section>
+          }
+          <section
+            id="job-application"
+            #application
+            tabindex="-1"
+            class="panel application"
+            aria-labelledby="apply-heading"
+          >
+            <h2 id="apply-heading">Interested in this opportunity?</h2>
+            <iw-apply-to-job [jobId]="job.jobPostingId" [jobTitle]="job.title" />
+          </section>
+        </div>
+        <aside class="panel guidance">
+          <p class="eyebrow">Before you apply</p>
+          <h2>Make an informed choice</h2>
+          <p>
+            Check the pay, location and experience above. If a detail is missing, confirm it with
+            the employer before accepting an offer.
+          </p>
+          <div class="safety">
+            <h3>Keep your job search safe</h3>
+            <p>
+              Never pay a recruiter to apply or secure a job. Never share your OTP, bank PIN or
+              payment password.
+            </p>
+          </div>
+          <a routerLink="/candidate/jobs">Explore more opportunities</a>
+        </aside>
+      </div>
+      <footer class="apply-bar">
+        <div>
+          <strong>{{ salary(job) }}</strong
+          ><span>{{ job.organisationName }}</span>
+        </div>
+        <button type="button" class="primary" (click)="focusApplication()">Apply to job</button>
+      </footer>
+    </article>
+  }
+</main>

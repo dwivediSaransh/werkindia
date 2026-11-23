@@ -209,6 +209,41 @@ export type GeographyHierarchyQuery = {
   }>;
 };
 
+export type JobSeekerJobDetailQueryVariables = Exact<{
+  id: string;
+}>;
+
+export type JobSeekerJobDetailQuery = {
+  jobDetail: {
+    id: string;
+    jobPostingId: string;
+    title: string;
+    organisationName: string;
+    description: string;
+    roleName: string | null;
+    primaryCity: string | null;
+    primaryState: string | null;
+    minSalary: number | null;
+    maxSalary: number | null;
+    currency: string;
+    payFrequency: string | null;
+    workMode: string;
+    engagementMode: string;
+    shiftType: string | null;
+    workContext: string | null;
+    minExperienceMonths: number | null;
+    maxExperienceMonths: number | null;
+    fresherFriendly: boolean;
+    minEducationLevelCode: string | null;
+    courseCode: string | null;
+    vacancyCount: number | null;
+    postedAt: string | null;
+    expiresAt: string | null;
+    hasBonus: boolean;
+    hasIncentive: boolean;
+  } | null;
+};
+
 export type CandidateAccessStatusQueryVariables = Exact<{
   organisationId: string;
 }>;
@@ -766,6 +801,73 @@ export const GeographyHierarchyDocument = {
     },
   ],
 } as unknown as DocumentNode<GeographyHierarchyQuery, GeographyHierarchyQueryVariables>;
+export const JobSeekerJobDetailDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'JobSeekerJobDetail' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'jobDetail' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'id' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'jobPostingId' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'title' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'organisationName' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'description' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'roleName' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'primaryCity' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'primaryState' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'minSalary' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'maxSalary' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'currency' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'payFrequency' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'workMode' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'engagementMode' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'shiftType' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'workContext' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'minExperienceMonths' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'maxExperienceMonths' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'fresherFriendly' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'minEducationLevelCode' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'courseCode' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'vacancyCount' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'postedAt' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'expiresAt' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'hasBonus' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'hasIncentive' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<JobSeekerJobDetailQuery, JobSeekerJobDetailQueryVariables>;
 export const CandidateAccessStatusDocument = {
   kind: 'Document',
   definitions: [

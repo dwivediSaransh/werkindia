@@ -838,6 +838,17 @@ type JobCandidateMatchesItemGql {
 
 type JobDetailView {
   id: UUID!
+  jobPostingId: UUID!
+  description: String!
+  roleName: String
+  payFrequency: String
+  minEducationLevelCode: String
+  courseCode: String
+  vacancyCount: Int
+  postedAt: DateTime
+  expiresAt: DateTime
+  hasBonus: Boolean!
+  hasIncentive: Boolean!
   title: String!
   organisationName: String!
   descriptionSnippet: String
@@ -1479,6 +1490,7 @@ type SubscriptionCheckoutResult {
   checkoutUrl: String
   errorCode: String
   message: String
+  providerSessionId: String
 }
 
 type TaxonomyVersionSummary {
@@ -2284,6 +2296,7 @@ enum Urgency {
 enum UserSessionPersona {
   CANDIDATE
   EMPLOYER
+  ADMIN
 }
 
 enum VerificationStatus {

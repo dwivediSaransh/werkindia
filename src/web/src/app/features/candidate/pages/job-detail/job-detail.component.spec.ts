@@ -1,52 +1,123 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { Apollo } from 'apollo-angular';
+import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { JobDetailComponent } from './job-detail.component';
+import { JobDetailService, JobSeekerDetail } from './job-detail.service';
 
-describe('JobDetailComponent', () => {
-  let component: JobDetailComponent;
-  let fixture: ComponentFixture<JobDetailComponent>;
-
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
+const id = '11111111-1111-4111-8111-111111111111';
+const otherId = '22222222-2222-4222-8222-222222222222';
+const detail: JobSeekerDetail = {
+  id: otherId,
+  jobPostingId: id,
+  title: 'Delivery driver',
+  organisationName: 'Example employer',
+  description: 'A complete employer description.\nSecond paragraph with responsibilities.',
+  primaryCity: 'Mumbai',
+  primaryState: 'Maharashtra',
+  currency: 'INR',
+  minSalary: 22000,
+  maxSalary: 28000,
+  payFrequency: 'Monthly',
+  workMode: 'Onsite',
+  engagementMode: 'FullTime',
+  fresherFriendly: false,
+  minExperienceMonths: 6,
+  maxExperienceMonths: 18,
+  shiftType: null,
+  workContext: null,
+  minEducationLevelCode: null,
+  courseCode: null,
+  roleName: 'Driver',
+  vacancyCount: 2,
+  postedAt: null,
+  expiresAt: null,
+  hasBonus: false,
+  hasIncentive: false,
+};
+describe('Candidate job detail route', () => {
+  let params: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
+  let load: ReturnType<typeof vi.fn>;
+  beforeEach(() => {
+    params = new BehaviorSubject(convertToParamMap({ id }));
+    load = vi.fn().mockReturnValue(of(detail));
+    TestBed.configureTestingModule({
       imports: [JobDetailComponent],
-    }).compileComponents();
-    fixture = TestBed.createComponent(JobDetailComponent);
-    component = fixture.componentInstance;
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { paramMap: params } },
+        { provide: JobDetailService, useValue: { load } },
+        { provide: Apollo, useValue: {} },
+      ],
+    });
   });
-
-  it('should create', () => {
-    fixture.detectChanges();
-    expect(component).toBeTruthy();
+  it('loads the route ID and renders full details with the canonical application ID', () => {
+    const f = TestBed.createComponent(JobDetailComponent);
+    f.detectChanges();
+    expect(load).toHaveBeenCalledWith(id);
+    const text = f.nativeElement.textContent;
+    expect(text).toContain(detail.description);
+    expect(text).toContain('Mumbai');
+    expect(text).toContain('22,000');
+    expect(text).toContain('6 months – 18 months');
+    expect(f.nativeElement.querySelector('#applicant-name-' + id)).toBeTruthy();
+    expect(f.nativeElement.querySelector('.apply-bar button').textContent).toContain(
+      'Apply to job',
+    );
   });
-
-  it('should start in loading state', () => {
-    fixture.detectChanges();
-    expect(component.vm()).toBe('loading');
-    expect(component.loading()).toBe(true);
+  it('keeps a loading state until the request completes', () => {
+    const response = new Subject<JobSeekerDetail | null>();
+    load.mockReturnValue(response);
+    const f = TestBed.createComponent(JobDetailComponent);
+    f.detectChanges();
+    expect(f.componentInstance.vm()).toBe('loading');
+    expect(f.nativeElement.querySelector('[role="status"]')).toBeTruthy();
+    response.next(detail);
+    f.detectChanges();
+    expect(f.componentInstance.vm()).toBe('success');
   });
-
-  it('should transition to error when no job input is provided', async () => {
-    fixture.detectChanges();
-    await new Promise((resolve) => setTimeout(resolve, 700));
-    fixture.detectChanges();
-    expect(component.vm()).toBe('error');
-    expect(component.loading()).toBe(false);
+  it('distinguishes unavailable jobs from connection failures and offers retry', () => {
+    load.mockReturnValueOnce(throwError(() => new Error('offline'))).mockReturnValueOnce(of(null));
+    const f = TestBed.createComponent(JobDetailComponent);
+    f.detectChanges();
+    expect(f.componentInstance.vm()).toBe('error');
+    f.nativeElement.querySelector('button').click();
+    f.detectChanges();
+    expect(f.componentInstance.vm()).toBe('empty');
+    expect(f.nativeElement.querySelector('iw-apply-to-job')).toBeNull();
   });
-
-  it('should transition to success when job input is provided', async () => {
-    component.job = {
-      title: 'Cab Driver',
-      company: 'Tata EV Logistics',
-      pay: 'Rs 22,000 - Rs 32,000 / mo',
-    };
-    fixture.detectChanges();
-    await new Promise((resolve) => setTimeout(resolve, 700));
-    fixture.detectChanges();
-    expect(component.vm()).toBe('success');
-    expect(component.loading()).toBe(false);
+  it('rejects malformed links without making an API request', () => {
+    params.next(convertToParamMap({ id: 'bad-link' }));
+    const f = TestBed.createComponent(JobDetailComponent);
+    f.detectChanges();
+    expect(load).not.toHaveBeenCalled();
+    expect(f.componentInstance.vm()).toBe('empty');
   });
-
-  it('should prevent double submission during loading', () => {
-    fixture.detectChanges();
-    expect(component.loading()).toBe(true);
+  it('cancels an older request when navigation changes the job ID', () => {
+    const old = new Subject<JobSeekerDetail | null>();
+    load.mockReturnValueOnce(old).mockReturnValueOnce(of({ ...detail, title: 'New job' }));
+    const f = TestBed.createComponent(JobDetailComponent);
+    f.detectChanges();
+    params.next(convertToParamMap({ id: otherId }));
+    old.next(detail);
+    f.detectChanges();
+    expect(f.componentInstance.job()?.title).toBe('New job');
+  });
+  it('does not invent pay, experience or benefits when the employer omitted them', () => {
+    load.mockReturnValue(
+      of({
+        ...detail,
+        minSalary: null,
+        maxSalary: null,
+        minExperienceMonths: null,
+        maxExperienceMonths: null,
+      }),
+    );
+    const f = TestBed.createComponent(JobDetailComponent);
+    f.detectChanges();
+    expect(f.nativeElement.textContent).toContain('Pay not disclosed');
+    expect(f.nativeElement.textContent).toContain('Not specified by the employer');
+    expect(f.nativeElement.textContent).not.toContain('Additional pay');
   });
 });

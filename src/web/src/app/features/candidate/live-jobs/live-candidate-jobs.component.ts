@@ -65,7 +65,6 @@ export class LiveCandidateJobsComponent {
   readonly total = signal(0);
   readonly hasNext = signal(false);
   readonly applying = signal<string | null>(null);
-  readonly expanded = signal<string | null>(null);
   query = '';
   sort = 'NEWEST';
   private cursor: string | null = null;
