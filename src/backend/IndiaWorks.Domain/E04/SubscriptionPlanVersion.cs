@@ -17,16 +17,17 @@ public sealed class SubscriptionPlanVersion
 
     private SubscriptionPlanVersion() { }
 
-    public static SubscriptionPlanVersion Create(Guid planId, BillingInterval interval, string currency, decimal? amount = null, int? trialDays = null)
+    public static SubscriptionPlanVersion Create(Guid planId, BillingInterval interval, string currency, decimal? amount = null, int? trialDays = null, Guid? versionId = null)
     {
         if (planId == Guid.Empty)
             throw new ArgumentException("PlanId must not be empty.", nameof(planId));
 
         ArgumentException.ThrowIfNullOrWhiteSpace(currency);
+        if (versionId == Guid.Empty) throw new ArgumentException("VersionId must not be empty.", nameof(versionId));
 
         return new SubscriptionPlanVersion
         {
-            Id = Guid.NewGuid(),
+            Id = versionId ?? Guid.NewGuid(),
             PlanId = planId,
             Interval = interval,
             Currency = currency.Trim().ToUpperInvariant(),

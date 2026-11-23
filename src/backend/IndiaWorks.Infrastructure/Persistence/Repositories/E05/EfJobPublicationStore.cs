@@ -47,7 +47,7 @@ public sealed class EfJobPublicationStore(AppDbContext db) : IJobPublicationStor
         var plan = await db.SubscriptionPlans.SingleOrDefaultAsync(x => x.Code == "FREE_EVALUATION" && x.IsActive, ct);
         if (plan is null) return false;
         var version = await db.SubscriptionPlanVersions.Where(x => x.PlanId == plan.Id && x.Interval == BillingInterval.Monthly).OrderByDescending(x => x.CreatedAt).FirstOrDefaultAsync(ct);
-        if (version is null) return false;
+        if (version is null || version.Amount != 0m || version.TrialDays is not > 0) return false;
         var now = DateTime.UtcNow;
         db.OrganisationSubscriptions.Add(OrganisationSubscription.Create(organisationId, version.Id, now, now.AddMonths(1)));
         return true;

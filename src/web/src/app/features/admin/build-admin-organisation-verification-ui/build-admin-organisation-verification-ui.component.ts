@@ -113,7 +113,7 @@ export const ORGANISATION_VERIFICATION_ERROR_MAP: Record<string, ErrorMapping> =
 // ---------------------------------------------------------------------------
 
 export const ORGANISATION_VERIFICATION_EVIDENCE = gql`
-  query OrganisationVerificationEvidenceQuery($organisationId: ID!) {
+  query OrganisationVerificationEvidenceQuery($organisationId: UUID!) {
     organisationVerificationEvidence(organisationId: $organisationId) {
       organisationId
       legalName

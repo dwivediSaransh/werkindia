@@ -65,6 +65,9 @@ public static class DependencyInjection
         services.AddScoped<IEntitlementUsageEventRepository, EfEntitlementUsageEventRepository>();
         services.AddScoped<IBillingWebhookInboxRepository, EfBillingWebhookInboxRepository>();
         services.AddScoped<IPaymentGateway, ConfiguredPaymentGateway>();
+        services.AddScoped<IndiaWorks.Application.Features.E04.Create.ISubscriptionCheckoutStore, EfSubscriptionCheckoutStore>();
+        services.AddScoped<IndiaWorks.Application.Features.E04.Create.SubscriptionCheckoutService>();
+        services.AddScoped<IndiaWorks.Application.Features.E13.Create.IAdminAuditStore, IndiaWorks.Infrastructure.Persistence.Repositories.E13.EfAdminAuditStore>();
         services.AddScoped<ISubscriptionPlanRepository, EfSubscriptionPlanRepository>();
         services.AddScoped<IOrganisationSubscriptionRepository, EfOrganisationSubscriptionRepository>();
         services.AddScoped<IJobPostingRepository, EfJobPostingRepository>();

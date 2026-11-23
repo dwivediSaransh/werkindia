@@ -1,7 +1,14 @@
 const assert=require('node:assert/strict');
-module.exports=async function verifyPublication({graph,post,token,accountId,organisationId,jobId,candidateToken,sql}) {
+module.exports=async function verifyPublication({graph,post,token,accountId,organisationId,jobId,candidateToken,foreignToken,sql}) {
  const references=await graph('{geographies(type:CITY){id name}}',{},token);
  assert.ok(references.geographies.length>0,'Canonical city seed must exist');
+ const plans=await graph('{getPlans{id code monthlyAmount currency}}',{},token);
+ assert.equal(plans.getPlans.find(p=>p.code==='STARTER').monthlyAmount,99,'Monthly checkout price must come from the database');
+ const checkoutMutation='mutation($i:CreateCheckoutSessionInputTypeInput!){createCheckoutSession(input:$i){success checkoutUrl}}';
+ const otherTenant=await post('/graphql',{query:checkoutMutation,variables:{i:{organisationId,planCode:'STARTER'}}},foreignToken);
+ assert.equal(otherTenant.body.errors?.[0]?.extensions?.code,'FORBIDDEN','Another signed employer cannot create checkout for this tenant');
+ const unconfigured=await post('/graphql',{query:checkoutMutation,variables:{i:{organisationId,planCode:'STARTER'}}},token);
+ assert.equal(unconfigured.body.errors?.[0]?.extensions?.code,'PAYMENT_PROVIDER_NOT_CONFIGURED','Missing provider must fail closed');
  const input={jobPostingId:jobId,organisationId,callerUserAccountId:accountId};
  const terms={...input,geographyId:references.geographies[0].id,monthlySalaryMin:22000,monthlySalaryMax:28000};
  const save='mutation($i:JobTermsRequestInput!){saveJobTerms(input:$i){isSuccess errorCode}}';

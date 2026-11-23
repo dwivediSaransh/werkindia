@@ -20,6 +20,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
 
     private readonly WebApplicationFactory<Program> _factory;
     private readonly HttpClient _client;
+    private readonly RecordingAuditStore _audit = new();
     private readonly FakeCandidateProfileQueryRepository _queryRepo = new();
     private readonly FakeCandidateBasicsWriteRepository _basicsRepo = new();
     private readonly FakeCandidateStructuredCollectionsWriteRepository _collectionsRepo = new();
@@ -38,6 +39,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
             });
             builder.ConfigureServices(services =>
             {
+                services.AddSingleton<IndiaWorks.Application.Features.E13.Create.IAdminAuditStore>(_audit);
                 services.AddSingleton<ICandidateProfileQueryRepository>(_queryRepo);
                 services.AddSingleton<ICandidateBasicsWriteRepository>(_basicsRepo);
                 services.AddSingleton<ICandidateStructuredCollectionsWriteRepository>(_collectionsRepo);
@@ -226,6 +228,12 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         var response = await _client.PostAsJsonAsync("/graphql", new { query = "query { jobModerationQueue { totalCount } }" });
         var content = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("FORBIDDEN", content.GetProperty("errors")[0].GetProperty("extensions").GetProperty("code").GetString());
+    }
+
+    private sealed class RecordingAuditStore : IndiaWorks.Application.Features.E13.Create.IAdminAuditStore
+    {
+        public readonly List<IndiaWorks.Application.Features.E13.Create.AdminAuditRecord> Records = [];
+        public Task RecordAsync(IndiaWorks.Application.Features.E13.Create.AdminAuditRecord record, CancellationToken cancellationToken = default) { Records.Add(record); return Task.CompletedTask; }
     }
 
     private sealed class FakeCandidateProfileQueryRepository : ICandidateProfileQueryRepository

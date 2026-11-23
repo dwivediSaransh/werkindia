@@ -117,7 +117,7 @@ module.exports = async function verifyEmployerJourney(options) {
       await page.locator('[id="city-' + jobId + '"]').selectOption({index:1});
       await page.locator('[id="salary-min-' + jobId + '"]').fill('22000');
       await page.locator('[id="salary-max-' + jobId + '"]').fill('28000');
-      await page.getByRole('button', { name: 'Activate free evaluation', exact: true }).click();
+      await page.getByRole('button', { name: 'Activate first free job', exact: true }).click();
       await page.getByText('Free evaluation activated. Job-slot limits apply.', {exact:true}).waitFor();
       await page.getByRole('button', { name: 'Publish job', exact: true }).click();
       await page.getByRole('button', { name: 'All jobs filter', exact: true }).click();

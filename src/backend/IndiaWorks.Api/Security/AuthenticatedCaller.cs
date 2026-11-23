@@ -8,6 +8,8 @@ public static class AuthenticatedCaller
     public static Guid RequireAdmin(IHttpContextAccessor accessor, Guid? supplied = null)
     {
         var caller = Require(accessor, supplied);
+        if (accessor.HttpContext?.User.FindFirst("persona")?.Value != "Admin")
+            throw new GraphQLException(ErrorBuilder.New().SetCode("FORBIDDEN").SetMessage("Platform administrator access is required.").Build());
         var configuration = accessor.HttpContext!.RequestServices.GetRequiredService<IConfiguration>();
         var allowed = configuration.GetSection("IndiaWorks:Security:PlatformAdminUserIds").Get<string[]>() ?? [];
         if (!allowed.Any(value => Guid.TryParse(value, out var id) && id == caller))

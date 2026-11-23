@@ -16,6 +16,15 @@ export interface AuthSession {
 
 @Injectable({ providedIn: 'root' })
 export class AuthSessionStore {
+  private readonly identityListeners = new Set<() => void>();
+  onIdentityChange(listener: () => void): () => void {
+    this.identityListeners.add(listener);
+    return () => this.identityListeners.delete(listener);
+  }
+  private clearIdentityCaches(): void {
+    for (const listener of this.identityListeners) listener();
+  }
+
   constructor() {
     if (typeof sessionStorage === 'undefined') return;
     try {
@@ -58,6 +67,8 @@ export class AuthSessionStore {
   });
 
   setSession(session: AuthSession): void {
+    if (session.userId !== this.userId() || session.persona !== this.persona())
+      this.clearIdentityCaches();
     this._accessToken.set(session.accessToken);
     this._refreshTokenHash.set(session.refreshTokenHash);
     this._userId.set(session.userId);
@@ -69,6 +80,7 @@ export class AuthSessionStore {
   }
 
   clearSession(): void {
+    this.clearIdentityCaches();
     this._accessToken.set(null);
     this._refreshTokenHash.set(null);
     this._userId.set(null);
@@ -80,6 +92,11 @@ export class AuthSessionStore {
   }
 
   updateSession(partial: Partial<AuthSession>): void {
+    if (
+      (partial.userId !== undefined && partial.userId !== this.userId()) ||
+      (partial.persona !== undefined && partial.persona !== this.persona())
+    )
+      this.clearIdentityCaches();
     if (partial.accessToken !== undefined) this._accessToken.set(partial.accessToken);
     if (partial.refreshTokenHash !== undefined)
       this._refreshTokenHash.set(partial.refreshTokenHash);

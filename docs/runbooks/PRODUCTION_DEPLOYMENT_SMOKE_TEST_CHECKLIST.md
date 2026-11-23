@@ -1,5 +1,26 @@
 # IndiaWorks Production Deployment and Smoke-Test Checklist
 
+## Billing and restricted Admin continuation — 23 November 2026
+
+Resumed **Deploy IndiaWorks for E2E testing** from checkpoint `30d4a83`, preserving its unfinished changes. API/web release: `C:/IndiaWorksStaging/billing-admin-20261123`. Archive SHA-256: `A12F5130786E60EDA6FE8086F7E16491EF6C85528975D59A636C345938D4333D`. API uses its published executable with HTTPS-only outbound rules; the shared migration firewall block remains enabled. API/web/worker are Running; worker was stopped for migration and resumed. IIS/TLS and other hosted sites were unchanged.
+
+The existing protected runtime configuration explicitly contains the previously authorized Razorpay live credentials and one operator-managed Admin account, resolved from the existing verified personal candidate identity. No raw identity values or credentials are in source or receipts. Admin sign-in: `/admin/otp-login`. A signed Admin persona and explicit allowlist are both required; ordinary Candidate/Employer sessions cannot gain privilege through tenant membership. Fresh Admin OTP, rejected self-provisioning, ordinary-session denial and durable SQL audit passed against a disposable database. The deployed route returns 200 and anonymous Admin GraphQL returns `UNAUTHENTICATED`; deployed inbox login remains a user acceptance check.
+
+Migrations `20261123040752_IW8_073_DurablePaymentCheckout` and `20261123045521_IW8_248_DurableAdminAudit` are applied; staging now has 78 migrations. A COPY_ONLY/CHECKSUM backup and RESTORE VERIFYONLY passed before migration: `C:/IndiaWorksStaging/backups/pre-billing-admin-20261123.bak`. Previous wrappers/config are retained with `pre-billing-admin-*-20261123` names. Rollback restores wrappers/config and executable firewall paths while retaining additive schema and payment/audit history; the deployment script implements that rollback.
+
+Real provider checkout creation passed at the server database quote of INR 99/month. One open checkout and zero paid checkouts exist. Redacted proof: `C:/IndiaWorksStaging/billing-checkout-proof.json`. No live payment was captured. A dedicated signing secret is protected; provider webhook registration/delivery is NOT verified. The billing page independently confirms captured payment; redirects cannot grant a plan. Add-on checkout/cancellation and annual/add-on prices remain incomplete.
+
+Verified commands and outcomes:
+
+- Backend build passed with zero warnings/errors; domain 706 passed; application 768 passed; Angular 636 passed in 76 files. Web build/lint passed, with existing bundle/style budget warnings.
+- `INDIAWORKS_VERIFY_PUBLICATION=true INDIAWORKS_VERIFY_APPLICATION_EMAIL=true INDIAWORKS_VERIFY_ADMIN=true node scripts/verify-registration.cjs C:/Deploy/indiaworks-20261122/resume-release/api` passed registration, tenant isolation, pricing/free-posting limits, publication/search lifecycle, duplicate application suppression, email queue and Admin OTP/audit checks. The complete migration script applied twice.
+- The same command without the Admin flag and with `C:/Projects/IndiaWorks/src/web/dist/indiaworks-web` as the browser artifact argument passed the complete browser publication/application journey. Admin runs separately to respect OTP rate limits. The final browser rerun exited 0 after repairing a teardown proxy error.
+- Refresh/sign-out exposed EF LINQ using unmapped `IsExpired`; deployed code now filters on mapped `ExpiresOn` instead.
+- Public trusted HTTPS returned 200 for `/`, `/ready`, `/health`, `/admin/otp-login`, `/employer/billing`. Public Starter catalogue price is INR 99. VisionScan readiness, Coefficiant and GenZ returned 200.
+
+Evidence: `C:/Deploy/indiaworks-20261122/resume-*.log`; server receipt: `C:/IndiaWorksStaging/billing-admin-deployment.json`. Full release remains NO GO: legacy E13/profile fixtures still need signed identities and updated authorization assertions, and real payment fulfillment/webhook delivery remain unverified. See `FINAL_RELEASE_GO_NO_GO_CHECKLIST.md`. These partial release checks do not mark any story DONE.
+
+
 ## Candidate application → employer email — verified 22 November 2026
 
 **Result: PASSED, including real provider delivery.** The requested candidate signed in through the ordinary email OTP UI, applied to `Driving Associate - Staging E2E Test`, entered a clearly labelled staging test profile name and confirmed sharing that application with the employer. The employer signed in and saw exactly one application on the driving job. Two additional submissions reused the same application. SQL verification found exactly one application, one durable employer notification and one accepted notification. The published job and application remain saved.

@@ -1,16 +1,20 @@
 query GetPlans {
   getPlans {
+    monthlyAmount
+    yearlyAmount
+    currency
+    freeTrialDays
     id
-    Code
-    Name
-    Description
-    IsActive
-    CreatedAt
+    code
+    name
+    description
+    isActive
+    createdAt
   }
 }
 
-query GetSubscription($organisationId: ID!) {
-  getSubscription(organisationId: $organisationId) {
+query GetSubscription($organisationId: UUID!) {
+  getSubscription: subscription(organisationId: $organisationId) {
     id
     planId
     planCode
@@ -23,15 +27,15 @@ query GetSubscription($organisationId: ID!) {
   }
 }
 
-query GetUsage($organisationId: ID!) {
-  getUsage(organisationId: $organisationId) {
+query GetUsage($organisationId: UUID!) {
+  getUsage: usage(organisationId: $organisationId) {
     freeCandidateUnlockLimit
     freeCandidateUnlockUsed
     freeCandidateUnlockRemaining
   }
 }
 
-mutation CreateCheckoutSession($input: CreateCheckoutSessionInputType!) {
+mutation CreateCheckoutSession($input: CreateCheckoutSessionInputTypeInput!) {
   createCheckoutSession(input: $input) {
     checkoutUrl
     sessionId
@@ -42,7 +46,7 @@ mutation CreateCheckoutSession($input: CreateCheckoutSessionInputType!) {
   }
 }
 
-mutation ChangePlan($input: ChangePlanInputType!) {
+mutation ChangePlan($input: ChangePlanInputTypeInput!) {
   changePlan(input: $input) {
     id
     planId
@@ -56,6 +60,6 @@ mutation ChangePlan($input: ChangePlanInputType!) {
   }
 }
 
-mutation CancelSubscription($organisationId: ID!) {
+mutation CancelSubscription($organisationId: UUID!) {
   cancelSubscription(organisationId: $organisationId)
 }

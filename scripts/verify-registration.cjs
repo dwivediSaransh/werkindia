@@ -112,6 +112,10 @@ function code() {
     assert.equal(created.createJobDraft.isSuccess, true);
     const jobs = await graph('query($id:UUID!){myJobs(organisationId:$id){id title status}}', { id: input.organisationId }, token);
     assert.equal(jobs.myJobs[0].id, created.createJobDraft.jobPostingId);
+    const jwtSegment=value=>Buffer.from(JSON.stringify(value)).toString('base64url');
+    const foreignPayload=jwtSegment({sub:crypto.randomUUID().replaceAll('-',''),sid:crypto.randomUUID().replaceAll('-',''),persona:'Employer',iss:'IndiaWorks',aud:'IndiaWorks',exp:Math.floor(Date.now()/1000)+300});
+    const foreignUnsigned=jwtSegment({alg:'HS256',typ:'JWT'})+'.'+foreignPayload;
+    const foreignToken=foreignUnsigned+'.'+crypto.createHmac('sha256',Buffer.from(environment.IndiaWorks__Jwt__SigningKey,'base64')).update(foreignUnsigned).digest('base64url');
     let candidateToken;
     if (process.env.INDIAWORKS_VERIFY_APPLICATION_EMAIL === 'true') {
       const candidateRequest=await post('/api/auth/otp/request',{accountId:crypto.randomUUID(),normalizedIdentifier:identifier,purpose:'Login',channel:'Email'});
@@ -119,7 +123,7 @@ function code() {
       const candidateSession=await post('/api/auth/otp/verify',{challengeId:candidateRequest.body.challengeId,code:code(),normalizedIdentifier:identifier,persona:'Candidate'});
       assert.equal(candidateSession.status,200);candidateToken=candidateSession.body.accessToken;
     }
-    if (process.env.INDIAWORKS_VERIFY_PUBLICATION === 'true') await require('./verify-publication.cjs')({graph,post,token,accountId:verified.body.accountId,organisationId:input.organisationId,jobId:created.createJobDraft.jobPostingId,candidateToken,sql:query=>sql('USE ['+database+']; '+query)});
+    if (process.env.INDIAWORKS_VERIFY_PUBLICATION === 'true') await require('./verify-publication.cjs')({graph,post,token,accountId:verified.body.accountId,organisationId:input.organisationId,jobId:created.createJobDraft.jobPostingId,candidateToken,foreignToken,sql:query=>sql('USE ['+database+']; '+query)});
     const again = await post('/api/auth/otp/request', { accountId: crypto.randomUUID(), normalizedIdentifier: identifier.toUpperCase(), purpose: 'Login', channel: 'Email' });
     assert.equal(again.status, 200);
     const relogin = await post('/api/auth/otp/verify', { challengeId: again.body.challengeId, code: code(), normalizedIdentifier: identifier, persona: 'Employer' });
@@ -137,7 +141,11 @@ function code() {
             outgoing.writeHead(response.statusCode, response.headers);
             response.pipe(outgoing);
           });
-          proxy.on('error', () => { outgoing.writeHead(502); outgoing.end(); });
+          proxy.on('error', () => {
+            if (outgoing.destroyed || outgoing.writableEnded) return;
+            if (!outgoing.headersSent) outgoing.writeHead(502);
+            outgoing.end();
+          });
           incoming.pipe(proxy);
         } else reqHandler(incoming, outgoing, () => { outgoing.writeHead(404); outgoing.end(); });
       });
@@ -153,6 +161,29 @@ function code() {
         assert.equal(browser.accountId, verified.body.accountId);
         console.log('PASS browser login, employer profile creation, job creation and persistence after reload.');
       } finally { await new Promise(resolve => gateway.close(resolve)); }
+    }
+    if (process.env.INDIAWORKS_VERIFY_ADMIN === 'true') {
+      const attempted=await post('/api/auth/otp/request',{accountId:crypto.randomUUID(),normalizedIdentifier:identifier,purpose:'Login',channel:'Email'});
+      assert.equal(attempted.status,200);
+      const refused=await post('/api/auth/otp/verify',{challengeId:attempted.body.challengeId,code:code(),normalizedIdentifier:identifier,persona:'Admin'});
+      assert.equal(refused.status,401);
+      assert.equal(refused.body.code,'FORBIDDEN','An unprovisioned verified account cannot become Admin');
+      assert.ok(!refused.body.accessToken);
+      api.kill();await new Promise(resolve=>api.once('exit',resolve));
+      environment.IndiaWorks__Security__PlatformAdminUserIds__0=verified.body.accountId;
+      api=spawn('dotnet',['IndiaWorks.Api.dll'],{cwd:apiDirectory,env:environment,stdio:['ignore','pipe','pipe']});
+      api.stdout.on('data',data=>diagnostics+=data);api.stderr.on('data',data=>diagnostics+=data);
+      let adminReady=false;for(let index=0;index<120;index++){try{if((await fetch(origin+'/ready')).ok){adminReady=true;break}}catch{}await setTimeout(250)}
+      assert.ok(adminReady,'Admin-configured API must become ready');
+      const adminRequest=await post('/api/auth/otp/request',{accountId:crypto.randomUUID(),normalizedIdentifier:identifier,purpose:'Login',channel:'Email'});
+      assert.equal(adminRequest.status,200);
+      const admin=await post('/api/auth/otp/verify',{challengeId:adminRequest.body.challengeId,code:code(),normalizedIdentifier:identifier,persona:'Admin'});
+      assert.equal(admin.status,200,'Provisioned account can sign in with verified OTP');
+      const queue=await graph('{jobModerationQueue{totalCount}}',{},admin.body.accessToken);assert.equal(typeof queue.jobModerationQueue.totalCount,'number');
+      const ordinary=await post('/graphql',{query:'{jobModerationQueue{totalCount}}'},token);
+      assert.equal(ordinary.body.errors?.[0]?.extensions?.code,'FORBIDDEN','Even an allowlisted account needs its Admin session');
+      sql("USE ["+database+"]; IF (SELECT COUNT(*) FROM AdminAuditEntries WHERE ActorUserAccountId='"+verified.body.accountId+"') < 3 THROW 51000,'Admin attempts and outcomes must persist',1;");
+      console.log('PASS provisioned Admin OTP sign-in, denied self-provisioning, required Admin session and durable operation/denial audit evidence.');
     }
     console.log('PASS registration, identifier binding, wrong code, replay, session issuance, organisation profile, role bootstrap, job persistence, caller rejection and repeat login.');
   } catch (error) {

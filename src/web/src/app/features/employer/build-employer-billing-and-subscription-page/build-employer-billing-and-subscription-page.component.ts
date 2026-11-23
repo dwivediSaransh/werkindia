@@ -1,6 +1,7 @@
 import { Component, ChangeDetectionStrategy, inject, signal, computed } from '@angular/core';
 import { Router } from '@angular/router';
-import { Apollo } from 'apollo-angular';
+import { AuthSessionStore } from '../../../core/auth/auth-session.store';
+import { Apollo, gql } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { DocumentNode } from 'graphql';
 import { DatePipe } from '@angular/common';
@@ -37,6 +38,10 @@ interface Plan {
   description: string | null;
   isActive: boolean;
   createdAt: string;
+  monthlyAmount?: number | null;
+  yearlyAmount?: number | null;
+  currency?: string;
+  freeTrialDays?: number | null;
 }
 
 interface Subscription {
@@ -86,6 +91,8 @@ const DEFAULT_VIEW_MODEL: ViewModel = {
 })
 export class BuildEmployerBillingAndSubscriptionPageComponent {
   private readonly apollo = inject(Apollo);
+  private readonly session = inject(AuthSessionStore);
+  readonly pendingCheckout = signal<string | null>(null);
   private readonly router = inject(Router);
 
   readonly vm = signal<ViewModel>(DEFAULT_VIEW_MODEL);
@@ -112,6 +119,19 @@ export class BuildEmployerBillingAndSubscriptionPageComponent {
   }
 
   loadData(): Promise<void> {
+    const organisation = this.getOrganisationId();
+    if (!organisation) {
+      this.vm.update((v) => ({
+        ...v,
+        state: 'error',
+        errorMessage: 'Choose your employer organisation before opening billing.',
+      }));
+      return Promise.resolve();
+    }
+    if (typeof sessionStorage !== 'undefined')
+      this.pendingCheckout.set(
+        sessionStorage.getItem('indiaworks_pending_checkout:' + organisation),
+      );
     this.vm.update((v) => ({ ...v, state: 'loading', errorMessage: null }));
 
     // Load plans, subscription, and usage in parallel
@@ -140,6 +160,10 @@ export class BuildEmployerBillingAndSubscriptionPageComponent {
     ])
       .then(([plansResult, subscriptionResult, usageResult]) => {
         const plans = (plansResult.data?.getPlans ?? []).map((p: any) => ({
+          monthlyAmount: p.monthlyAmount == null ? null : Number(p.monthlyAmount),
+          yearlyAmount: p.yearlyAmount == null ? null : Number(p.yearlyAmount),
+          currency: p.currency ?? 'INR',
+          freeTrialDays: p.freeTrialDays,
           id: p.id,
           code: p.code ?? p.Code,
           name: p.name ?? p.Name,
@@ -190,18 +214,14 @@ export class BuildEmployerBillingAndSubscriptionPageComponent {
   }
 
   private getOrganisationId(): string {
-    // In a real app, this would come from auth state.
-    // For now, we'll return a placeholder or try to get from localStorage.
+    if (typeof localStorage === 'undefined') return '';
     try {
-      const session = localStorage.getItem('indiaworks_session');
-      if (session) {
-        const parsed = JSON.parse(session);
-        return parsed.organisationId ?? parsed.organisation_id ?? 'demo-org';
-      }
+      const saved = JSON.parse(localStorage.getItem('indiaworks_session') ?? '{}');
+      if (saved.userId !== this.session.userId() || !saved.organisationId) return '';
+      return saved.organisationId;
     } catch {
-      // ignore
+      return '';
     }
-    return 'demo-org';
   }
 
   async onUpgradeToPlan(planId: string): Promise<void> {
@@ -235,8 +255,13 @@ export class BuildEmployerBillingAndSubscriptionPageComponent {
       }
 
       this.vm.update((v) => ({ ...v, loadingAction: false }));
-      // Redirect to the checkout URL
-      window.location.href = result.checkoutUrl;
+      const url = new URL(result.checkoutUrl);
+      if (url.protocol !== 'https:' || url.hostname !== 'rzp.io')
+        throw new Error('Unexpected checkout destination.');
+      const checkoutId = result.sessionId;
+      this.pendingCheckout.set(checkoutId);
+      sessionStorage.setItem('indiaworks_pending_checkout:' + this.getOrganisationId(), checkoutId);
+      window.location.href = url.href;
     } catch (err: any) {
       console.error('Error upgrading plan:', err);
       this.vm.update((v) => ({
@@ -248,51 +273,59 @@ export class BuildEmployerBillingAndSubscriptionPageComponent {
   }
 
   async onChangePlan(): Promise<void> {
-    if (this.vm().loadingAction) return;
-
+    const plan = this.plans().find((p) => p.monthlyAmount != null && p.monthlyAmount > 0);
+    if (!plan) {
+      this.vm.update((v) => ({ ...v, errorMessage: 'No paid plan is currently available.' }));
+      return;
+    }
+    await this.onUpgradeToPlan(plan.id);
+  }
+  formatPrice(amount?: number | null): string {
+    return amount == null
+      ? 'Not currently available'
+      : new Intl.NumberFormat('en-IN', {
+          style: 'currency',
+          currency: 'INR',
+          maximumFractionDigits: 2,
+        }).format(amount);
+  }
+  async confirmPayment(): Promise<void> {
+    if (!this.pendingCheckout() || this.isActionLoading()) return;
     this.vm.update((v) => ({ ...v, loadingAction: true, errorMessage: null }));
-
     try {
-      const newPlanId = this.getAlternativePlanId();
-      if (!newPlanId) {
-        throw new Error('No alternative plan available');
-      }
-
-      const { data, error } = await firstValueFrom(
-        this.apollo.mutate<ChangePlanMutation, ChangePlanMutationVariables>({
-          mutation: ChangePlanDocument,
+      const result = await firstValueFrom(
+        this.apollo.mutate<{
+          confirmCheckout: { success: boolean; message?: string; errorCode?: string };
+        }>({
+          mutation: gql`
+            mutation ConfirmCheckout($organisationId: UUID!, $checkoutId: UUID!) {
+              confirmCheckout(organisationId: $organisationId, checkoutId: $checkoutId) {
+                success
+                message
+                errorCode
+              }
+            }
+          `,
           variables: {
-            input: {
-              organisationId: this.getOrganisationId(),
-              newPlanId: newPlanId,
-            },
+            organisationId: this.getOrganisationId(),
+            checkoutId: this.pendingCheckout(),
           },
-          fetchPolicy: 'network-only',
         }),
       );
-
-      if (error) {
-        throw error;
-      }
-
-      const result = data?.changePlan;
-      if (!result) {
-        throw new Error('Unexpected response from server');
-      }
-
-      // Reload data to reflect the change
+      if (!result.data?.confirmCheckout.success)
+        throw new Error(
+          result.data?.confirmCheckout.message ?? 'Payment has not been confirmed yet.',
+        );
+      sessionStorage.removeItem('indiaworks_pending_checkout:' + this.getOrganisationId());
+      this.pendingCheckout.set(null);
       await this.loadData();
-      this.vm.update((v) => ({ ...v, loadingAction: false }));
-
-      // Show a success message (in a real app, we'd use a toast or similar)
-      alert('Subscription plan changed successfully.');
-    } catch (err: any) {
-      console.error('Error changing plan:', err);
+    } catch (error) {
       this.vm.update((v) => ({
         ...v,
-        loadingAction: false,
-        errorMessage: err.message || 'An unexpected error occurred. Please try again.',
+        errorMessage: error instanceof Error ? error.message : 'Unable to verify payment.',
       }));
+    } finally {
+      this.vm.update((v) => ({ ...v, loadingAction: false }));
     }
   }
 

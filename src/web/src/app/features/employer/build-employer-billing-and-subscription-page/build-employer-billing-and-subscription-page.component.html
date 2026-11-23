@@ -1,4 +1,17 @@
 <div class="container py-4">
+  <h1>Plans and billing</h1>
+  <p>Your first job is free for one month. Additional postings require a paid plan.</p>
+  @if (pendingCheckout()) {
+    <div role="status">
+      <p>After completing checkout, return here to verify your payment.</p>
+      <button type="button" (click)="confirmPayment()" [disabled]="isActionLoading()">
+        Verify payment
+      </button>
+    </div>
+  }
+  @if (showSuccess() && errorMessage()) {
+    <p role="alert">{{ errorMessage() }}</p>
+  }
   @if (showLoading()) {
     <div class="text-center py-5">
       <div class="spinner-border text-primary" role="status">
@@ -29,9 +42,20 @@
                     <div>
                       <h6 class="mb-1">{{ plan.name }}</h6>
                       <p class="mb-1 text-muted small">{{ plan.description }}</p>
-                      <small class="text-muted"
-                        >Created: {{ plan.createdAt | date: 'mediumDate' }}</small
-                      >
+                      <p>
+                        {{ formatPrice(plan.monthlyAmount)
+                        }}{{
+                          plan.monthlyAmount != null && plan.monthlyAmount > 0
+                            ? ' for one month'
+                            : ''
+                        }}
+                      </p>
+                      @if (plan.freeTrialDays) {
+                        <p>One free job posting for the introductory month.</p>
+                      }
+                      @if (plan.monthlyAmount != null && plan.monthlyAmount > 0) {
+                        <small>Renew manually. No automatic charges.</small>
+                      }
                     </div>
                     @let sub = subscription();
                     @if (sub && sub.planId === plan.id) {
@@ -41,7 +65,11 @@
                         type="button"
                         class="btn btn-outline-primary btn-sm"
                         (click)="onUpgradeToPlan(plan.id)"
-                        [disabled]="isActionLoading()"
+                        [disabled]="
+                          isActionLoading() ||
+                          plan.monthlyAmount == null ||
+                          plan.monthlyAmount === 0
+                        "
                       >
                         Select Plan
                       </button>

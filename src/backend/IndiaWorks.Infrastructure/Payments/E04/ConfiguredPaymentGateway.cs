@@ -6,18 +6,15 @@ using Microsoft.Extensions.Configuration;
 
 namespace IndiaWorks.Infrastructure.Payments.E04;
 
-public sealed class ConfiguredPaymentGateway(IConfiguration configuration) : IPaymentGateway
+public sealed class ConfiguredPaymentGateway(IConfiguration configuration, SubscriptionCheckoutService? checkoutService = null) : IPaymentGateway
 {
-    public Task<CreateCheckoutSessionResult> CreateCheckoutSessionAsync(
+    public async Task<CreateCheckoutSessionResult> CreateCheckoutSessionAsync(
         CreateCheckoutSessionRequest request,
         CancellationToken cancellationToken = default)
     {
-        return Task.FromResult(new CreateCheckoutSessionResult
-        {
-            Success = false,
-            ErrorCode = "PAYMENT_PROVIDER_NOT_CONFIGURED",
-            ErrorMessage = "Checkout provider is not configured."
-        });
+        if (checkoutService is null) return new() { Success = false, ErrorCode = "PAYMENT_PROVIDER_NOT_CONFIGURED", ErrorMessage = "Checkout is not configured." };
+        var result = await checkoutService.StartAsync(request.OrganisationId, request.SubscriptionId, cancellationToken);
+        return new() { Success = result.Success, SessionId = result.CheckoutId?.ToString() ?? "", ProviderSessionId = result.ProviderSessionId ?? "", CheckoutUrl = result.CheckoutUrl ?? "", ErrorCode = result.ErrorCode ?? "", ErrorMessage = result.Message ?? "" };
     }
 
     public Task<CancelCheckoutSessionResult> CancelCheckoutSessionAsync(

@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { RouterTestingModule } from '@angular/router/testing';
+import { AuthSessionStore } from '../../../core/auth/auth-session.store';
 import { Router } from '@angular/router';
 import { ApolloTestingModule, ApolloTestingController } from 'apollo-angular/testing';
 import { BuildEmployerBillingAndSubscriptionPageComponent } from './build-employer-billing-and-subscription-page.component';
@@ -86,6 +87,22 @@ describe('BuildEmployerBillingAndSubscriptionPageComponent', () => {
     }).compileComponents();
     fixture = TestBed.createComponent(BuildEmployerBillingAndSubscriptionPageComponent);
     component = fixture.componentInstance;
+    TestBed.inject(AuthSessionStore).setSession({
+      accessToken: 'synthetic-token',
+      refreshTokenHash: null,
+      userId: '11111111-1111-1111-1111-111111111111',
+      deviceId: '22222222-2222-2222-2222-222222222222',
+      sessionId: '33333333-3333-3333-3333-333333333333',
+      persona: 'Employer',
+      expiresOn: new Date(Date.now() + 3600000),
+    });
+    workerStorage.setItem(
+      'indiaworks_session',
+      JSON.stringify({
+        userId: '11111111-1111-1111-1111-111111111111',
+        organisationId: '44444444-4444-4444-4444-444444444444',
+      }),
+    );
     apolloTesting = TestBed.inject(ApolloTestingController);
     router = TestBed.inject(Router);
     vi.spyOn(router, 'navigate').mockResolvedValue(true);
@@ -128,6 +145,10 @@ describe('BuildEmployerBillingAndSubscriptionPageComponent', () => {
               name: 'Monthly Plan',
               description: 'Monthly subscription',
               isActive: true,
+              monthlyAmount: 99,
+              yearlyAmount: null,
+              currency: 'INR',
+              freeTrialDays: null,
               createdAt: '2024-01-01T00:00:00Z',
             },
             {
@@ -141,6 +162,10 @@ describe('BuildEmployerBillingAndSubscriptionPageComponent', () => {
               name: 'Yearly Plan',
               description: 'Yearly subscription',
               isActive: true,
+              monthlyAmount: 99,
+              yearlyAmount: null,
+              currency: 'INR',
+              freeTrialDays: null,
               createdAt: '2024-01-01T00:00:00Z',
             },
           ],
@@ -224,6 +249,10 @@ describe('BuildEmployerBillingAndSubscriptionPageComponent', () => {
               name: 'Monthly Plan',
               description: 'Monthly subscription',
               isActive: true,
+              monthlyAmount: 99,
+              yearlyAmount: null,
+              currency: 'INR',
+              freeTrialDays: null,
               createdAt: '2024-01-01T00:00:00Z',
             },
           ],
@@ -241,7 +270,7 @@ describe('BuildEmployerBillingAndSubscriptionPageComponent', () => {
       checkoutObs.flush({
         data: {
           createCheckoutSession: {
-            checkoutUrl: 'https://checkout.example.com/session_123',
+            checkoutUrl: 'https://rzp.io/rzp/synthetic',
             sessionId: 'sess_123',
             providerSessionId: 'prov_123',
             success: true,
@@ -286,6 +315,10 @@ describe('BuildEmployerBillingAndSubscriptionPageComponent', () => {
               name: 'Monthly Plan',
               description: 'Monthly subscription',
               isActive: true,
+              monthlyAmount: 99,
+              yearlyAmount: null,
+              currency: 'INR',
+              freeTrialDays: null,
               createdAt: '2024-01-01T00:00:00Z',
             },
             {
@@ -299,6 +332,10 @@ describe('BuildEmployerBillingAndSubscriptionPageComponent', () => {
               name: 'Yearly Plan',
               description: 'Yearly subscription',
               isActive: true,
+              monthlyAmount: 99,
+              yearlyAmount: null,
+              currency: 'INR',
+              freeTrialDays: null,
               createdAt: '2024-01-01T00:00:00Z',
             },
           ],
@@ -324,80 +361,25 @@ describe('BuildEmployerBillingAndSubscriptionPageComponent', () => {
       fixture.detectChanges();
     });
 
-    it('changes plan and reloads data', async () => {
-      const changePlanPromise = component.onChangePlan();
-      const changePlanObs = apolloTesting.expectOne('ChangePlan');
-      changePlanObs.flush({
+    it('starts checkout without changing subscription before capture is confirmed', async () => {
+      const original = component.vm().subscription;
+      const pending = component.onChangePlan();
+      const checkout = apolloTesting.expectOne('CreateCheckoutSession');
+      checkout.flush({
         data: {
-          changePlan: {
-            id: 'sub-1',
-            planId: 'plan-2',
-            planCode: 'YEARLY',
-            planName: 'Yearly Plan',
-            status: 'Active',
-            currentPeriodStart: '2024-02-01T00:00:00Z',
-            currentPeriodEnd: '2025-01-31T23:59:59Z',
-            cancelAtPeriodEnd: false,
-            createdAt: '2024-02-01T00:00:00Z',
+          createCheckoutSession: {
+            checkoutUrl: 'https://rzp.io/rzp/synthetic',
+            sessionId: 'synthetic-checkout',
+            providerSessionId: 'synthetic-checkout',
+            success: true,
+            errorCode: null,
+            errorMessage: null,
           },
         },
       });
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      const plansReloadObs = apolloTesting.expectOne('GetPlans');
-      const subscriptionReloadObs = apolloTesting.expectOne('GetSubscription');
-      const usageReloadObs = apolloTesting.expectOne('GetUsage');
-      plansReloadObs.flush({
-        data: {
-          getPlans: [
-            {
-              id: 'plan-1',
-              Code: 'MONTHLY',
-              Name: 'Monthly Plan',
-              Description: 'Monthly subscription',
-              IsActive: true,
-              CreatedAt: '2024-01-01T00:00:00Z',
-              code: 'MONTHLY',
-              name: 'Monthly Plan',
-              description: 'Monthly subscription',
-              isActive: true,
-              createdAt: '2024-01-01T00:00:00Z',
-            },
-            {
-              id: 'plan-2',
-              Code: 'YEARLY',
-              Name: 'Yearly Plan',
-              Description: 'Yearly subscription',
-              IsActive: true,
-              CreatedAt: '2024-01-01T00:00:00Z',
-              code: 'YEARLY',
-              name: 'Yearly Plan',
-              description: 'Yearly subscription',
-              isActive: true,
-              createdAt: '2024-01-01T00:00:00Z',
-            },
-          ],
-        },
-      });
-      subscriptionReloadObs.flush({
-        data: {
-          getSubscription: {
-            id: 'sub-1',
-            planId: 'plan-2',
-            planCode: 'YEARLY',
-            planName: 'Yearly Plan',
-            status: 'Active',
-            currentPeriodStart: '2024-02-01T00:00:00Z',
-            currentPeriodEnd: '2025-01-31T23:59:59Z',
-            cancelAtPeriodEnd: false,
-            createdAt: '2024-02-01T00:00:00Z',
-          },
-        },
-      });
-      usageReloadObs.flush({ data: { getUsage: null } });
-      await changePlanPromise;
-      expect(component.vm().loadingAction).toBe(false);
-      expect(component.vm().subscription?.planId).toBe('plan-2');
-      expect(component.vm().subscription?.planName).toBe('Yearly Plan');
+      await pending;
+      expect(component.vm().subscription).toEqual(original);
+      expect(component.pendingCheckout()).toBe('synthetic-checkout');
     });
   });
 

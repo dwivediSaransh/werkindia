@@ -64,10 +64,10 @@ describe('authGuard', () => {
     );
   });
 
-  it('redirects unauthenticated admin route to /candidate/otp-login', () => {
+  it('redirects unauthenticated admin route to /admin/otp-login', () => {
     runAuthGuard('/admin/users');
     expect(router.createUrlTree).toHaveBeenCalledWith(
-      ['/candidate/otp-login'],
+      ['/admin/otp-login'],
       expect.objectContaining({ queryParams: { returnUrl: '/admin/users' } }),
     );
   });

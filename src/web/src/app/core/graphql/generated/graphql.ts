@@ -5,20 +5,20 @@ type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 export type Incremental<T> =
   T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
 import { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/core';
-export type ChangePlanInputType = {
-  newPlanId: string | number;
-  organisationId: string | number;
+export type ChangePlanInputTypeInput = {
+  newPlanId: string;
+  organisationId: string;
 };
 
-export type CreateCheckoutSessionInputType = {
+export type CreateCheckoutSessionInputTypeInput = {
   cancelUrl?: string | null | undefined;
-  organisationId: string | number;
+  organisationId: string;
   planCode: string;
   successUrl?: string | null | undefined;
 };
 
 export type CreateOrganisationInput = {
-  creatorUserAccountId: unknown;
+  creatorUserAccountId: string;
   employeeBand?: string | null | undefined;
   legalName: string;
   nic2025Code?: string | null | undefined;
@@ -29,31 +29,37 @@ export type CreateOrganisationInput = {
 
 export type EmployerSectorInput = 'Government' | 'Household' | 'Ngo' | 'Private' | 'Psu';
 
-export type GeographyType = 'City' | 'Country' | 'District' | 'Locality' | 'Pin' | 'State';
+export type GeographyType = 'CITY' | 'COUNTRY' | 'DISTRICT' | 'LOCALITY' | 'PIN' | 'STATE';
 
 export type InviteMemberInput = {
-  expiresAt: unknown;
-  invitedByUserAccountId: unknown;
-  inviteeIdentifierHash: Array<number>;
+  expiresAt: string;
+  invitedByUserAccountId: string;
+  inviteeIdentifierHash: Array<unknown>;
   inviteeIdentifierType: string;
-  organisationId: unknown;
+  organisationId: string;
   role: string;
-  tokenHash: Array<number>;
+  tokenHash: Array<unknown>;
 };
 
 export type RevokeInvitationInput = {
-  invitationId: unknown;
-  revokedByUserAccountId: unknown;
+  invitationId: string;
+  revokedByUserAccountId: string;
 };
 
 export type SubscriptionStatusType =
-  'Active' | 'Canceled' | 'Incomplete' | 'IncompleteExpired' | 'PastDue' | 'Suspended' | 'Trialing';
+  | 'ACTIVE'
+  | 'CANCELED'
+  | 'INCOMPLETE'
+  | 'INCOMPLETE_EXPIRED'
+  | 'PAST_DUE'
+  | 'SUSPENDED'
+  | 'TRIALING';
 
 export type UnlockCandidateProfileInput = {
-  callerUserId: string | number;
-  candidateProfileId: string | number;
+  callerUserId: string;
+  candidateProfileId: string;
   idempotencyKey?: string | null | undefined;
-  organisationId: string | number;
+  organisationId: string;
 };
 
 export type GetVersionQueryVariables = Exact<{ [key: string]: never }>;
@@ -64,72 +70,72 @@ export type JobFamiliesQueryVariables = Exact<{ [key: string]: never }>;
 
 export type JobFamiliesQuery = {
   jobFamilies: Array<{
-    id: unknown;
+    id: number;
     code: string;
     name: string;
     parentCode: string | null;
     parentName: string | null;
-    taxonomyVersionId: unknown;
-    taxonomyVersion: string;
+    taxonomyVersionId: number;
+    taxonomyVersion: string | null;
     isActive: boolean;
-    createdAt: unknown;
+    createdAt: string | null;
   }>;
 };
 
 export type RolesQueryVariables = Exact<{
-  jobFamilyId?: unknown;
+  jobFamilyId?: number | null | undefined;
 }>;
 
 export type RolesQuery = {
   roles: Array<{
-    id: unknown;
+    id: number;
     canonicalName: string;
     slug: string;
-    jobFamilyId: unknown;
-    jobFamilyCode: string;
-    jobFamilyName: string;
-    taxonomyVersionId: unknown;
-    taxonomyVersion: string;
+    jobFamilyId: number;
+    jobFamilyCode: string | null;
+    jobFamilyName: string | null;
+    taxonomyVersionId: number;
+    taxonomyVersion: string | null;
     isActive: boolean;
-    validFrom: unknown;
-    validTo: unknown;
-    createdAt: unknown;
+    validFrom: string | null;
+    validTo: string | null;
+    createdAt: string | null;
   }>;
 };
 
 export type SpecialisationsQueryVariables = Exact<{
-  roleId?: unknown;
+  roleId?: number | null | undefined;
 }>;
 
 export type SpecialisationsQuery = {
   specialisations: Array<{
-    id: unknown;
-    roleId: unknown;
-    roleCanonicalName: string;
-    roleSlug: string;
+    id: number;
+    roleId: number;
+    roleCanonicalName: string | null;
+    roleSlug: string | null;
     name: string;
     code: string;
     parentCode: string | null;
     parentName: string | null;
     isActive: boolean;
-    createdAt: unknown;
+    createdAt: string | null;
   }>;
 };
 
 export type WorkContextsQueryVariables = Exact<{
-  roleId?: unknown;
+  roleId?: number | null | undefined;
 }>;
 
 export type WorkContextsQuery = {
   workContexts: Array<{
-    id: unknown;
-    roleId: unknown;
-    roleCanonicalName: string;
-    roleSlug: string;
+    id: number;
+    roleId: number;
+    roleCanonicalName: string | null;
+    roleSlug: string | null;
     code: string;
     name: string;
     isActive: boolean;
-    createdAt: unknown;
+    createdAt: string | null;
   }>;
 };
 
@@ -137,16 +143,16 @@ export type SkillsQueryVariables = Exact<{ [key: string]: never }>;
 
 export type SkillsQuery = {
   skills: Array<{
-    id: unknown;
+    id: number;
     code: string;
     name: string;
     description: string | null;
     parentCode: string | null;
     parentName: string | null;
-    taxonomyVersionId: unknown;
-    taxonomyVersion: string;
+    taxonomyVersionId: number;
+    taxonomyVersion: string | null;
     isActive: boolean;
-    createdAt: unknown;
+    createdAt: string | null;
   }>;
 };
 
@@ -154,12 +160,12 @@ export type TaxonomyVersionsQueryVariables = Exact<{ [key: string]: never }>;
 
 export type TaxonomyVersionsQuery = {
   taxonomyVersions: Array<{
-    id: unknown;
+    id: number;
     semanticVersion: string;
     status: string;
     releaseNotes: string | null;
-    effectiveFrom: unknown;
-    createdAt: unknown;
+    effectiveFrom: string | null;
+    createdAt: string | null;
   }>;
 };
 
@@ -179,7 +185,7 @@ export type GeographiesQuery = {
     parentName: string | null;
     latitude: number | null;
     longitude: number | null;
-    createdAt: unknown;
+    createdAt: string | null;
   }>;
 };
 
@@ -199,23 +205,16 @@ export type GeographyHierarchyQuery = {
     parentName: string | null;
     latitude: number | null;
     longitude: number | null;
-    createdAt: unknown;
+    createdAt: string | null;
   }>;
 };
 
 export type CandidateAccessStatusQueryVariables = Exact<{
-  organisationId: string | number;
+  organisationId: string;
 }>;
 
 export type CandidateAccessStatusQuery = {
-  candidateAccessStatus: {
-    freeLimit: number;
-    freeUsed: number;
-    freeRemaining: number;
-    freeAllowanceExhausted: boolean;
-    paidAccessActive: boolean;
-    paywallActive: boolean;
-  } | null;
+  candidateAccessStatus: { freeLimit: number; freeUsed: number; freeRemaining: number };
 };
 
 export type UnlockCandidateProfileMutationVariables = Exact<{
@@ -224,37 +223,36 @@ export type UnlockCandidateProfileMutationVariables = Exact<{
 
 export type UnlockCandidateProfileMutation = {
   unlockCandidateProfile: {
-    decision: string;
-    source: string | null;
-    paywallCode: string | null;
-    paywallMessage: string | null;
-    upgradePlanCodes: Array<string>;
-    accessStatus: {
-      freeLimit: number;
-      freeUsed: number;
-      freeRemaining: number;
-      freeAllowanceExhausted: boolean;
-      paidAccessActive: boolean;
-      paywallActive: boolean;
-    };
-  } | null;
+    success: boolean;
+    accessSource: string;
+    freeLimit: number;
+    freeUsed: number;
+    freeRemaining: number;
+    paywallRequired: boolean;
+    errorCode: string | null;
+    errorMessage: string | null;
+  };
 };
 
 export type GetPlansQueryVariables = Exact<{ [key: string]: never }>;
 
 export type GetPlansQuery = {
   getPlans: Array<{
+    monthlyAmount: number | null;
+    yearlyAmount: number | null;
+    currency: string;
+    freeTrialDays: number | null;
     id: string;
-    Code: string;
-    Name: string;
-    Description: string | null;
-    IsActive: boolean;
-    CreatedAt: unknown;
+    code: string;
+    name: string;
+    description: string | null;
+    isActive: boolean;
+    createdAt: string;
   }>;
 };
 
 export type GetSubscriptionQueryVariables = Exact<{
-  organisationId: string | number;
+  organisationId: string;
 }>;
 
 export type GetSubscriptionQuery = {
@@ -264,15 +262,15 @@ export type GetSubscriptionQuery = {
     planCode: string;
     planName: string;
     status: SubscriptionStatusType;
-    currentPeriodStart: unknown;
-    currentPeriodEnd: unknown;
+    currentPeriodStart: string;
+    currentPeriodEnd: string;
     cancelAtPeriodEnd: boolean;
-    createdAt: unknown;
+    createdAt: string;
   } | null;
 };
 
 export type GetUsageQueryVariables = Exact<{
-  organisationId: string | number;
+  organisationId: string;
 }>;
 
 export type GetUsageQuery = {
@@ -280,18 +278,18 @@ export type GetUsageQuery = {
     freeCandidateUnlockLimit: number;
     freeCandidateUnlockUsed: number;
     freeCandidateUnlockRemaining: number;
-  } | null;
+  };
 };
 
 export type CreateCheckoutSessionMutationVariables = Exact<{
-  input: CreateCheckoutSessionInputType;
+  input: CreateCheckoutSessionInputTypeInput;
 }>;
 
 export type CreateCheckoutSessionMutation = {
   createCheckoutSession: {
     checkoutUrl: string;
     sessionId: string;
-    providerSessionId: string | null;
+    providerSessionId: string;
     success: boolean;
     errorCode: string | null;
     errorMessage: string | null;
@@ -299,7 +297,7 @@ export type CreateCheckoutSessionMutation = {
 };
 
 export type ChangePlanMutationVariables = Exact<{
-  input: ChangePlanInputType;
+  input: ChangePlanInputTypeInput;
 }>;
 
 export type ChangePlanMutation = {
@@ -309,15 +307,15 @@ export type ChangePlanMutation = {
     planCode: string;
     planName: string;
     status: SubscriptionStatusType;
-    currentPeriodStart: unknown;
-    currentPeriodEnd: unknown;
+    currentPeriodStart: string;
+    currentPeriodEnd: string;
     cancelAtPeriodEnd: boolean;
-    createdAt: unknown;
+    createdAt: string;
   };
 };
 
 export type CancelSubscriptionMutationVariables = Exact<{
-  organisationId: string | number;
+  organisationId: string;
 }>;
 
 export type CancelSubscriptionMutation = { cancelSubscription: boolean };
@@ -333,9 +331,9 @@ export type MyOrganisationsQuery = {
     employeeBand: string | null;
     organisationType: string | null;
     nic2025Code: string | null;
-    verificationStatus: string;
-    createdAt: unknown;
-    role: string;
+    verificationStatus: string | null;
+    createdAt: string | null;
+    role: string | null;
   }>;
 };
 
@@ -346,13 +344,13 @@ export type CreateOrganisationMutationVariables = Exact<{
 export type CreateOrganisationMutation = {
   createOrganisation: {
     isActive: boolean;
-    organisationId: string | null;
+    organisationId: string;
     legalName: string | null;
     tradeName: string | null;
     sector: string | null;
     employeeBand: string | null;
     role: string | null;
-    createdAt: unknown;
+    createdAt: string | null;
     errorCode: string | null;
     errorMessage: string | null;
   };
@@ -372,8 +370,8 @@ export type InviteMemberMutation = {
 };
 
 export type PendingInvitationsQueryVariables = Exact<{
-  organisationId: unknown;
-  callerUserAccountId: unknown;
+  organisationId: string;
+  callerUserAccountId: string;
 }>;
 
 export type PendingInvitationsQuery = {
@@ -384,8 +382,8 @@ export type PendingInvitationsQuery = {
     inviteeIdentifierType: string;
     role: string;
     status: string;
-    expiresAt: unknown;
-    createdAt: unknown;
+    expiresAt: string;
+    createdAt: string;
   }>;
 };
 
@@ -781,7 +779,7 @@ export const CandidateAccessStatusDocument = {
           variable: { kind: 'Variable', name: { kind: 'Name', value: 'organisationId' } },
           type: {
             kind: 'NonNullType',
-            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
           },
         },
       ],
@@ -790,7 +788,8 @@ export const CandidateAccessStatusDocument = {
         selections: [
           {
             kind: 'Field',
-            name: { kind: 'Name', value: 'candidateAccessStatus' },
+            alias: { kind: 'Name', value: 'candidateAccessStatus' },
+            name: { kind: 'Name', value: 'usage' },
             arguments: [
               {
                 kind: 'Argument',
@@ -801,12 +800,21 @@ export const CandidateAccessStatusDocument = {
             selectionSet: {
               kind: 'SelectionSet',
               selections: [
-                { kind: 'Field', name: { kind: 'Name', value: 'freeLimit' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'freeUsed' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'freeRemaining' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'freeAllowanceExhausted' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'paidAccessActive' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'paywallActive' } },
+                {
+                  kind: 'Field',
+                  alias: { kind: 'Name', value: 'freeLimit' },
+                  name: { kind: 'Name', value: 'freeCandidateUnlockLimit' },
+                },
+                {
+                  kind: 'Field',
+                  alias: { kind: 'Name', value: 'freeUsed' },
+                  name: { kind: 'Name', value: 'freeCandidateUnlockUsed' },
+                },
+                {
+                  kind: 'Field',
+                  alias: { kind: 'Name', value: 'freeRemaining' },
+                  name: { kind: 'Name', value: 'freeCandidateUnlockRemaining' },
+                },
               ],
             },
           },
@@ -851,26 +859,14 @@ export const UnlockCandidateProfileDocument = {
             selectionSet: {
               kind: 'SelectionSet',
               selections: [
-                { kind: 'Field', name: { kind: 'Name', value: 'decision' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'source' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'paywallCode' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'paywallMessage' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'upgradePlanCodes' } },
-                {
-                  kind: 'Field',
-                  name: { kind: 'Name', value: 'accessStatus' },
-                  selectionSet: {
-                    kind: 'SelectionSet',
-                    selections: [
-                      { kind: 'Field', name: { kind: 'Name', value: 'freeLimit' } },
-                      { kind: 'Field', name: { kind: 'Name', value: 'freeUsed' } },
-                      { kind: 'Field', name: { kind: 'Name', value: 'freeRemaining' } },
-                      { kind: 'Field', name: { kind: 'Name', value: 'freeAllowanceExhausted' } },
-                      { kind: 'Field', name: { kind: 'Name', value: 'paidAccessActive' } },
-                      { kind: 'Field', name: { kind: 'Name', value: 'paywallActive' } },
-                    ],
-                  },
-                },
+                { kind: 'Field', name: { kind: 'Name', value: 'success' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'accessSource' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'freeLimit' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'freeUsed' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'freeRemaining' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'paywallRequired' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'errorCode' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'errorMessage' } },
               ],
             },
           },
@@ -898,12 +894,16 @@ export const GetPlansDocument = {
             selectionSet: {
               kind: 'SelectionSet',
               selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'monthlyAmount' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'yearlyAmount' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'currency' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'freeTrialDays' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'id' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'Code' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'Name' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'Description' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'IsActive' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'CreatedAt' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'code' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'description' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'isActive' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
               ],
             },
           },
@@ -925,7 +925,7 @@ export const GetSubscriptionDocument = {
           variable: { kind: 'Variable', name: { kind: 'Name', value: 'organisationId' } },
           type: {
             kind: 'NonNullType',
-            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
           },
         },
       ],
@@ -934,7 +934,8 @@ export const GetSubscriptionDocument = {
         selections: [
           {
             kind: 'Field',
-            name: { kind: 'Name', value: 'getSubscription' },
+            alias: { kind: 'Name', value: 'getSubscription' },
+            name: { kind: 'Name', value: 'subscription' },
             arguments: [
               {
                 kind: 'Argument',
@@ -975,7 +976,7 @@ export const GetUsageDocument = {
           variable: { kind: 'Variable', name: { kind: 'Name', value: 'organisationId' } },
           type: {
             kind: 'NonNullType',
-            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
           },
         },
       ],
@@ -984,7 +985,8 @@ export const GetUsageDocument = {
         selections: [
           {
             kind: 'Field',
-            name: { kind: 'Name', value: 'getUsage' },
+            alias: { kind: 'Name', value: 'getUsage' },
+            name: { kind: 'Name', value: 'usage' },
             arguments: [
               {
                 kind: 'Argument',
@@ -1021,7 +1023,7 @@ export const CreateCheckoutSessionDocument = {
             kind: 'NonNullType',
             type: {
               kind: 'NamedType',
-              name: { kind: 'Name', value: 'CreateCheckoutSessionInputType' },
+              name: { kind: 'Name', value: 'CreateCheckoutSessionInputTypeInput' },
             },
           },
         },
@@ -1069,7 +1071,7 @@ export const ChangePlanDocument = {
           variable: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
           type: {
             kind: 'NonNullType',
-            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ChangePlanInputType' } },
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ChangePlanInputTypeInput' } },
           },
         },
       ],
@@ -1119,7 +1121,7 @@ export const CancelSubscriptionDocument = {
           variable: { kind: 'Variable', name: { kind: 'Name', value: 'organisationId' } },
           type: {
             kind: 'NonNullType',
-            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
           },
         },
       ],

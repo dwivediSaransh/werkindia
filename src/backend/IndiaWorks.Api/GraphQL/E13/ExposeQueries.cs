@@ -30,6 +30,7 @@ public sealed class JobModerationQueueQueries
         [Service] IHttpContextAccessor accessor = default!)
     {
         IndiaWorks.Api.Security.AuthenticatedCaller.RequireAdmin(accessor);
+        first = Math.Clamp(first, 1, 100);
         var applicationConnection = await service.GetPendingReviewsAsync(first, after);
 
         var graphQLEdges = applicationConnection.Edges

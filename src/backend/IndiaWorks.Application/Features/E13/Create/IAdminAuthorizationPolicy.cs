@@ -5,10 +5,8 @@ using System.Threading.Tasks;
 namespace IndiaWorks.Application.Features.E13.Create;
 
 /// <summary>
-/// Authorization policy: ADMIN persona only.
-/// A caller is ADMIN when it holds an active membership in the target organisation
-/// with the Owner or Admin role. The session persona itself is validated by the
-/// authentication transport; this policy enforces the organisation-level role.
+/// Authorization policy: a signed Admin persona and operator-managed platform provisioning are required.
+/// Tenant Owner/Admin membership does not confer platform administration.
 /// </summary>
 public interface IAdminAuthorizationPolicy
 {

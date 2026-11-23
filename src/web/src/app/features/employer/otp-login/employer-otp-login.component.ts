@@ -44,14 +44,18 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 })
 export class EmployerOtpLoginComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
-  readonly persona: 'Employer' | 'Candidate' =
-    inject(ActivatedRoute).snapshot.data['persona'] === 'Candidate' ? 'Candidate' : 'Employer';
+  readonly persona: 'Employer' | 'Candidate' | 'Admin' =
+    inject(ActivatedRoute).snapshot.data['persona'] === 'Admin'
+      ? 'Admin'
+      : inject(ActivatedRoute).snapshot.data['persona'] === 'Candidate'
+        ? 'Candidate'
+        : 'Employer';
   private readonly authService = inject(AuthService);
   private readonly store = inject(AuthSessionStore);
 
   readonly vm = signal<ViewModel>({
     state: 'identifier',
-    identifierType: 'mobile',
+    identifierType: this.persona === 'Admin' ? 'email' : 'mobile',
     otpState: 'idle',
     resendDisabled: true,
     resendCountdownSeconds: 0,
@@ -79,7 +83,7 @@ export class EmployerOtpLoginComponent implements OnInit, OnDestroy {
   readonly errorCode = computed(() => this.vm().errorCode);
 
   ngOnInit(): void {
-    if (this.store.isAuthenticated()) {
+    if (this.store.isAuthenticated() && this.store.persona() === this.persona) {
       this.redirectToEmployer();
     }
   }
@@ -89,6 +93,7 @@ export class EmployerOtpLoginComponent implements OnInit, OnDestroy {
   }
 
   onIdentifierTypeChange(type: IdentifierType): void {
+    if (this.persona === 'Admin' && type !== 'email') return;
     this.identifierValue = '';
     this.vm.update((v) => ({
       ...v,
@@ -410,6 +415,12 @@ export class EmployerOtpLoginComponent implements OnInit, OnDestroy {
   }
 
   private redirectToEmployer(): void {
-    this.router.navigate([this.persona === 'Candidate' ? '/candidate/jobs' : '/employer']);
+    this.router.navigate([
+      this.persona === 'Admin'
+        ? '/admin'
+        : this.persona === 'Candidate'
+          ? '/candidate/jobs'
+          : '/employer',
+    ]);
   }
 }

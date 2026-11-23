@@ -54,7 +54,7 @@ public sealed class UnlockCandidateProfileMutations
     [GraphQLDescription("Creates a checkout session for a subscription plan.")]
     public async Task<CreateCheckoutSessionResultType> CreateCheckoutSession(
         CreateCheckoutSessionInputType input,
-        [Service] CreateCheckoutSessionHandler handler,
+        [Service] SubscriptionCheckoutService handler,
         [Service] ISubscriptionPlanRepository planRepository,
         CancellationToken cancellationToken)
     {
@@ -68,32 +68,29 @@ public sealed class UnlockCandidateProfileMutations
                 .Build());
         }
 
-        var request = new CreateCheckoutSessionRequest
-        {
-            OrganisationId = input.OrganisationId,
-            SubscriptionId = plan.Id,
-            SuccessUrl = input.SuccessUrl,
-            CancelUrl = input.CancelUrl
-        };
-        var result = await handler.HandleAsync(request, cancellationToken);
+        var result = await handler.StartAsync(input.OrganisationId, plan.Id, cancellationToken);
         if (!result.Success)
         {
             throw new GraphQLException(ErrorBuilder.New()
-                .SetMessage(result.ErrorMessage)
+                .SetMessage(result.Message ?? "Checkout could not be started.")
                 .SetCode(result.ErrorCode)
                 .Build());
         }
 
         return new CreateCheckoutSessionResultType
         {
-            CheckoutUrl = result.CheckoutUrl,
-            SessionId = result.SessionId,
-            ProviderSessionId = result.ProviderSessionId,
+            CheckoutUrl = result.CheckoutUrl ?? "",
+            SessionId = result.CheckoutId?.ToString() ?? "",
+            ProviderSessionId = result.ProviderSessionId ?? "",
             Success = result.Success,
-            ErrorCode = result.ErrorCode,
-            ErrorMessage = result.ErrorMessage
+            ErrorCode = result.ErrorCode ?? "",
+            ErrorMessage = result.Message ?? ""
         };
     }
+
+    public Task<SubscriptionCheckoutResult> ConfirmCheckout(Guid organisationId, Guid checkoutId,
+        [Service] SubscriptionCheckoutService service, CancellationToken cancellationToken)
+        => service.ConfirmAsync(organisationId, checkoutId, cancellationToken);
 
     [GraphQLDescription("Changes the organisation's subscription to a new plan.")]
     public async Task<OrganisationSubscriptionType> ChangePlan(
@@ -124,6 +121,7 @@ public sealed class UnlockCandidateProfileMutations
 
         subscription.SetCancelAtPeriodEnd(true);
         await subscriptionRepository.UpdateAsync(subscription, cancellationToken);
+        await subscriptionRepository.SaveChangesAsync(cancellationToken);
         return true;
     }
 

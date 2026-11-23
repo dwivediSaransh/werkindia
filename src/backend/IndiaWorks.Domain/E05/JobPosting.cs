@@ -146,8 +146,14 @@ public sealed class JobPosting
 
     public void LimitAvailabilityUntil(DateTime paidThrough)
     {
-        if (paidThrough <= DateTime.UtcNow) throw new ArgumentOutOfRangeException(nameof(paidThrough));
+        if (paidThrough == default) throw new ArgumentOutOfRangeException(nameof(paidThrough));
         if (!ExpiresAt.HasValue || ExpiresAt > paidThrough) ExpiresAt = paidThrough;
+    }
+
+    public void ExtendAvailabilityAfterPayment(DateTime paidThrough)
+    {
+        if (paidThrough <= DateTime.UtcNow) throw new ArgumentOutOfRangeException(nameof(paidThrough));
+        if (ExpiresAt.HasValue && ExpiresAt < paidThrough) ExpiresAt = paidThrough;
     }
 
     public void UpdateDetails(

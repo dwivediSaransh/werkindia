@@ -894,6 +894,29 @@ public sealed class ImplementTests
         Assert.DoesNotContain(accountId.ToString("N"), allLogText);
     }
 
+    private sealed class ProvisionedAdmin(bool provisioned) : IPlatformAdminAccess
+    {
+        public bool IsProvisioned(Guid id) => provisioned;
+        public bool IsActive(Guid id) => false;
+    }
+    [Theory]
+    [InlineData(false)] [InlineData(true)]
+    public async Task Admin_authentication_requires_operator_provisioning_and_uses_a_short_session(bool provisioned)
+    {
+        var devices = new FakeUserDeviceRepository(); var sessions = new FakeUserSessionRepository(); var jwt = new FakeJwtTokenService();
+        var sut = new CompleteAuthUseCase(devices, sessions, jwt, new TestLogger<CompleteAuthUseCase>(), new ProvisionedAdmin(provisioned));
+        var userId = Guid.NewGuid();
+        var result = await sut.ExecuteAsync(userId, "Synthetic administrator", "Otp", false, persona: UserSession.Persona.Admin);
+        Assert.Equal(provisioned, result.IsSuccess);
+        if (provisioned)
+        {
+            Assert.Equal("Admin", jwt.LastRequest!.Persona);
+            var session = await sessions.GetActiveByUserAndDeviceAsync(userId, result.DeviceId!.Value);
+            Assert.True(session!.ExpiresOn <= DateTime.UtcNow.AddHours(1));
+        }
+        else { Assert.Equal("FORBIDDEN", result.ErrorCode); Assert.Null(jwt.LastRequest); }
+    }
+
     private sealed class FakeUserDeviceRepository : IUserDeviceRepository
     {
         private readonly Dictionary<Guid, UserDevice> _byId = new();

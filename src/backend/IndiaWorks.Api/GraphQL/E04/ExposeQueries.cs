@@ -166,11 +166,11 @@ public sealed class CandidateAccessStatusQueries
             return null;
         }
 
-        var plan = await planRepository.GetByIdAsync(subscription.PlanId, cancellationToken);
+        var plan = (await planRepository.GetActivePlansAsync(cancellationToken)).FirstOrDefault(p => p.Versions.Any(v => v.Id == subscription.PlanId));
         return new OrganisationSubscriptionType
         {
             Id = subscription.Id,
-            PlanId = subscription.PlanId,
+            PlanId = plan?.Id ?? subscription.PlanId,
             PlanCode = plan?.Code ?? string.Empty,
             PlanName = plan?.Name ?? string.Empty,
             Status = (SubscriptionStatusType)subscription.Status,

@@ -152,15 +152,16 @@ public sealed class ImplementMutations
     public async Task<IndiaWorks.Api.GraphQL.E13.Types.JobModerationDecisionResult> ApproveJobModeration(
         IndiaWorks.Api.GraphQL.E13.Types.JobModerationDecisionInput input,
         [Service] JobModerationQueueService service,
+        [Service] IndiaWorks.Application.Features.E05.Implement.IJobPostingRepository jobs,
         CancellationToken cancellationToken)
     {
-        IndiaWorks.Api.Security.AuthenticatedCaller.RequireAdmin(_httpContextAccessor, input.CallerUserAccountId);
+        var adminScope = await AdminJobScopeAsync(input, jobs, cancellationToken);
         var appInput = new IndiaWorks.Application.Features.E13.Queue.JobModerationDecisionInput(
             input.JobPostingId,
             input.Decision,
             input.Reason,
-            input.CallerUserAccountId,
-            input.OrganisationId,
+            adminScope.Caller,
+            adminScope.Organisation,
             input.CorrelationId);
 
         var applicationResult = await service.ApplyDecisionAsync(appInput, cancellationToken);
@@ -190,15 +191,16 @@ public sealed class ImplementMutations
     public async Task<IndiaWorks.Api.GraphQL.E13.Types.JobModerationDecisionResult> RejectJobModeration(
         IndiaWorks.Api.GraphQL.E13.Types.JobModerationDecisionInput input,
         [Service] JobModerationQueueService service,
+        [Service] IndiaWorks.Application.Features.E05.Implement.IJobPostingRepository jobs,
         CancellationToken cancellationToken)
     {
-        IndiaWorks.Api.Security.AuthenticatedCaller.RequireAdmin(_httpContextAccessor, input.CallerUserAccountId);
+        var adminScope = await AdminJobScopeAsync(input, jobs, cancellationToken);
         var appInput = new IndiaWorks.Application.Features.E13.Queue.JobModerationDecisionInput(
             input.JobPostingId,
             input.Decision,
             input.Reason,
-            input.CallerUserAccountId,
-            input.OrganisationId,
+            adminScope.Caller,
+            adminScope.Organisation,
             input.CorrelationId);
 
         var applicationResult = await service.ApplyDecisionAsync(appInput, cancellationToken);
@@ -228,15 +230,16 @@ public sealed class ImplementMutations
     public async Task<IndiaWorks.Api.GraphQL.E13.Types.JobModerationDecisionResult> SuspendJobModeration(
         IndiaWorks.Api.GraphQL.E13.Types.JobModerationDecisionInput input,
         [Service] JobModerationQueueService service,
+        [Service] IndiaWorks.Application.Features.E05.Implement.IJobPostingRepository jobs,
         CancellationToken cancellationToken)
     {
-        IndiaWorks.Api.Security.AuthenticatedCaller.RequireAdmin(_httpContextAccessor, input.CallerUserAccountId);
+        var adminScope = await AdminJobScopeAsync(input, jobs, cancellationToken);
         var appInput = new IndiaWorks.Application.Features.E13.Queue.JobModerationDecisionInput(
             input.JobPostingId,
             input.Decision,
             input.Reason,
-            input.CallerUserAccountId,
-            input.OrganisationId,
+            adminScope.Caller,
+            adminScope.Organisation,
             input.CorrelationId);
 
         var applicationResult = await service.ApplyDecisionAsync(appInput, cancellationToken);
@@ -349,5 +352,16 @@ public sealed class ImplementMutations
             CommercialFingerprint = fingerprint
         };
     }
+    private async Task<(Guid Caller, Guid Organisation)> AdminJobScopeAsync(IndiaWorks.Api.GraphQL.E13.Types.JobModerationDecisionInput input,
+        IndiaWorks.Application.Features.E05.Implement.IJobPostingRepository jobs, CancellationToken ct)
+    {
+        var caller = IndiaWorks.Api.Security.AuthenticatedCaller.RequireAdmin(_httpContextAccessor, input.CallerUserAccountId);
+        var job = await jobs.GetByIdAsync(input.JobPostingId, ct);
+        if (job is null) throw new GraphQLException(ErrorBuilder.New().SetCode("JOB_POSTING_NOT_FOUND").SetMessage("Job not found.").Build());
+        if (input.OrganisationId.HasValue && input.OrganisationId.Value != job.OrganisationId)
+            throw new GraphQLException(ErrorBuilder.New().SetCode("FORBIDDEN").SetMessage("Target organisation does not match this job.").Build());
+        return (caller, job.OrganisationId);
+    }
+
 }
 

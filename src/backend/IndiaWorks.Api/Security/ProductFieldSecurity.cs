@@ -24,10 +24,14 @@ public static class ProductFieldSecurity
                 fieldName is "jobModerationQueue" or "organisationVerificationEvidence" or
                 "approveJobModeration" or "rejectJobModeration" or "suspendJobModeration" or
                 "approveOrganisationVerification" or "rejectOrganisationVerification" or "graphQLProtectionStatus" or "validateTrustedOperation")
-                AuthenticatedCaller.RequireAdmin(accessor);
+            {
+                await AdminFieldAudit.RunAsync(context, next, accessor, fieldName);
+                return;
+            }
             else if (type == "Mutation" || !PublicQueries.Contains(fieldName))
             {
                 var caller = AuthenticatedCaller.Require(accessor);
+                if (BillingMutations.Contains(fieldName) && accessor.HttpContext?.User.FindFirst("persona")?.Value != "Employer") throw Denied();
                 foreach (var argument in context.Selection.Field.Arguments)
                     await ValidateScopeAsync(context.ArgumentValue<object?>(argument.Name), argument.Name, caller, fieldName, context);
             }
@@ -37,7 +41,7 @@ public static class ProductFieldSecurity
     private static readonly HashSet<string> ActorNames = new(StringComparer.OrdinalIgnoreCase)
     { "callerUserId", "callerUserAccountId", "userId", "creatorUserAccountId", "invitedByUserAccountId", "acceptedByUserAccountId", "revokedByUserAccountId", "reporterUserId" };
     private static readonly HashSet<string> BillingMutations = new(StringComparer.Ordinal)
-    { "createCheckoutSession", "changePlan", "cancelSubscription", "purchaseAddOn" };
+    { "createCheckoutSession", "changePlan", "cancelSubscription", "purchaseAddOn", "confirmCheckout" };
 
     private static async Task ValidateScopeAsync(object? value, string name, Guid caller, string operation, IMiddlewareContext context)
     {

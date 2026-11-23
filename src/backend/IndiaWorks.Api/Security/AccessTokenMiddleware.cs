@@ -11,7 +11,7 @@ public sealed class AccessTokenMiddleware(RequestDelegate next)
         var header = context.Request.Headers.Authorization.ToString();
         if (!header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
         {
-            // The separate header preserves the IIS staging access challenge.
+            // Accept the legacy application header during frontend rollout.
             header = context.Request.Headers["X-IndiaWorks-Authorization"].ToString();
         }
 

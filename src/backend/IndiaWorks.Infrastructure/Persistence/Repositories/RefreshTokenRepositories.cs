@@ -41,7 +41,7 @@ public sealed class UserSessionRepository(AppDbContext db) : IUserSessionReposit
                 s.UserId == userId &&
                 s.DeviceId == deviceId &&
                 !s.IsRevoked &&
-                !s.IsExpired,
+                s.ExpiresOn > DateTime.UtcNow,
                 cancellationToken);
     }
 

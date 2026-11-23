@@ -1,3 +1,4 @@
+using HotChocolate.Execution;
 using IndiaWorks.Api.Security;
 using System.Text.Json;
 using HotChocolate.AspNetCore;
@@ -89,7 +90,9 @@ builder.Services.AddOptions<IndiaWorks.Infrastructure.Notifications.EmployerEmai
     .ValidateOnStart();
 builder.Services.AddHttpClient<IndiaWorks.Application.Features.E09.Implement.IEmployerApplicationEmailSender, IndiaWorks.Infrastructure.Notifications.SendGridEmployerApplicationEmailSender>(client => client.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddHostedService<IndiaWorks.Api.Workers.EmployerApplicationEmailWorker>();
+builder.Services.AddHttpClient<IndiaWorks.Application.Features.E04.Create.ICheckoutPaymentProvider, IndiaWorks.Infrastructure.Payments.E04.RazorpayCheckoutProvider>(client => client.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IndiaWorks.Application.Features.E01.Implement.IPlatformAdminAccess, PlatformAdminAccess>();
 builder.Services.AddProductionSecurity(builder.Configuration, builder.Environment);
 
 builder.Services
@@ -173,6 +176,27 @@ builder.Services
     });
 
 var app = builder.Build();
+var schemaOutput = builder.Configuration["IndiaWorks:ExportGraphQLSchema"];
+if (!string.IsNullOrWhiteSpace(schemaOutput))
+{
+    if (!app.Environment.IsDevelopment() || !System.IO.Path.IsPathFullyQualified(schemaOutput))
+        throw new InvalidOperationException("Schema export requires Development and an absolute output path.");
+    var executor = await app.Services.GetRequestExecutorAsync();
+    await File.WriteAllTextAsync(schemaOutput, executor.Schema.ToString());
+    return;
+}
+var checkoutProbe = builder.Configuration["IndiaWorks:ProbeCheckoutOrganisation"];
+if (!string.IsNullOrWhiteSpace(checkoutProbe))
+{
+    if (!Guid.TryParse(checkoutProbe, out var organisation)) throw new InvalidOperationException("Invalid checkout probe organisation.");
+    await using var scope = app.Services.CreateAsyncScope();
+    var plans = scope.ServiceProvider.GetRequiredService<IndiaWorks.Application.Features.E04.Implement.ISubscriptionPlanRepository>();
+    var plan = await plans.GetByCodeAsync("STARTER");
+    var checkout = await scope.ServiceProvider.GetRequiredService<IndiaWorks.Application.Features.E04.Create.SubscriptionCheckoutService>().StartAsync(organisation, plan!.Id, CancellationToken.None);
+    Console.WriteLine(JsonSerializer.Serialize(new { checkout.Success, checkout.CheckoutId, checkout.ErrorCode, CreatesCharge = false }));
+    if (!checkout.Success) Environment.ExitCode = 1;
+    return;
+}
 if (builder.Configuration.GetValue<bool>("IndiaWorks:SeedPromotionalPricing"))
 {
     await using var scope = app.Services.CreateAsyncScope();

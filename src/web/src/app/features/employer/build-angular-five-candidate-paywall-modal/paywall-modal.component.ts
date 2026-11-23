@@ -1,6 +1,7 @@
 import { Component, ChangeDetectionStrategy, inject, signal, computed } from '@angular/core';
 import { Router } from '@angular/router';
-import { Apollo } from 'apollo-angular';
+import { AuthSessionStore } from '../../../core/auth/auth-session.store';
+import { Apollo, gql } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { DocumentNode } from 'graphql';
 
@@ -49,102 +50,29 @@ const DEFAULT_STATUS: CandidateAccessStatus = {
   paywallActive: false,
 };
 
-const CANDIDATE_ACCESS_STATUS_DOC: DocumentNode = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'query',
-      name: { kind: 'Name', value: 'CandidateAccessStatus' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: { kind: 'Variable', name: { kind: 'Name', value: 'organisationId' } },
-          type: {
-            kind: 'NonNullType',
-            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ID' } },
-          },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'candidateAccessStatus' },
-            arguments: [
-              {
-                kind: 'Argument',
-                name: { kind: 'Name', value: 'organisationId' },
-                value: { kind: 'Variable', name: { kind: 'Name', value: 'organisationId' } },
-              },
-            ],
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                { kind: 'Field', name: { kind: 'Name', value: 'freeLimit' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'freeUsed' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'freeRemaining' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'freeAllowanceExhausted' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'paidAccessActive' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'paywallActive' } },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode;
-
-const UNLOCK_CANDIDATE_PROFILE_DOC: DocumentNode = {
-  kind: 'Document',
-  definitions: [
-    {
-      kind: 'OperationDefinition',
-      operation: 'mutation',
-      name: { kind: 'Name', value: 'UnlockCandidateProfile' },
-      variableDefinitions: [
-        {
-          kind: 'VariableDefinition',
-          variable: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
-          type: {
-            kind: 'NonNullType',
-            type: {
-              kind: 'NamedType',
-              name: { kind: 'Name', value: 'UnlockCandidateProfileInput' },
-            },
-          },
-        },
-      ],
-      selectionSet: {
-        kind: 'SelectionSet',
-        selections: [
-          { kind: 'Field', name: { kind: 'Name', value: 'decision' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'source' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'paywallCode' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'paywallMessage' } },
-          { kind: 'Field', name: { kind: 'Name', value: 'upgradePlanCodes' } },
-          {
-            kind: 'Field',
-            name: { kind: 'Name', value: 'accessStatus' },
-            selectionSet: {
-              kind: 'SelectionSet',
-              selections: [
-                { kind: 'Field', name: { kind: 'Name', value: 'freeLimit' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'freeUsed' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'freeRemaining' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'freeAllowanceExhausted' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'paidAccessActive' } },
-                { kind: 'Field', name: { kind: 'Name', value: 'paywallActive' } },
-              ],
-            },
-          },
-        ],
-      },
-    },
-  ],
-} as unknown as DocumentNode;
+const CANDIDATE_ACCESS_STATUS_DOC = gql`
+  query CandidateAccessStatus($organisationId: UUID!) {
+    candidateAccessStatus: usage(organisationId: $organisationId) {
+      freeLimit: freeCandidateUnlockLimit
+      freeUsed: freeCandidateUnlockUsed
+      freeRemaining: freeCandidateUnlockRemaining
+    }
+  }
+`;
+const UNLOCK_CANDIDATE_PROFILE_DOC = gql`
+  mutation UnlockCandidateProfile($input: UnlockCandidateProfileInput!) {
+    unlockCandidateProfile(input: $input) {
+      success
+      accessSource
+      freeLimit
+      freeUsed
+      freeRemaining
+      paywallRequired
+      errorCode
+      errorMessage
+    }
+  }
+`;
 
 @Component({
   selector: 'iw-build-angular-five-candidate-paywall-modal',
@@ -156,6 +84,7 @@ const UNLOCK_CANDIDATE_PROFILE_DOC: DocumentNode = {
 })
 export class BuildAngularFiveCandidatePaywallModalComponent {
   private readonly apollo = inject(Apollo);
+  private readonly session = inject(AuthSessionStore);
   private readonly router = inject(Router);
 
   readonly vm = signal<ViewModel>({
@@ -199,7 +128,7 @@ export class BuildAngularFiveCandidatePaywallModalComponent {
   readonly monthlyPrice = computed(() =>
     this.selectedCycle() === 'monthly' ? '₹499/mo' : '₹4,790/yr',
   );
-  readonly yearlySavings = computed(() => (this.selectedCycle() === 'yearly' ? 'Save 20%' : null));
+  readonly yearlySavings = computed(() => null);
 
   readonly isSubmitDisabled = computed(() => this.vm().submitting || this.vm().state === 'loading');
 
@@ -288,6 +217,7 @@ export class BuildAngularFiveCandidatePaywallModalComponent {
     const input = {
       organisationId: orgId,
       candidateProfileId: candidateId,
+      callerUserId: this.session.userId(),
       idempotencyKey: `${orgId}:${candidateId}`,
     };
 
@@ -325,12 +255,12 @@ export class BuildAngularFiveCandidatePaywallModalComponent {
 
       this.vm.update((v) => ({
         ...v,
-        state: 'success',
-        freeUsed: result.accessStatus.freeUsed,
-        freeRemaining: result.accessStatus.freeRemaining,
-        paywallCode: result.paywallCode,
-        paywallMessage: result.paywallMessage,
-        upgradePlanCodes: result.upgradePlanCodes,
+        state: result.success ? 'success' : result.paywallRequired ? 'paywall' : 'error',
+        freeUsed: result.freeUsed,
+        freeRemaining: result.freeRemaining,
+        paywallCode: result.errorCode,
+        paywallMessage: result.errorMessage,
+        upgradePlanCodes: [],
         errorCode: null,
         errorMessage: null,
       }));
@@ -360,7 +290,7 @@ export class BuildAngularFiveCandidatePaywallModalComponent {
   // ── Navigation ─────────────────────────────────────────────────────
 
   onGoToCheckout(): void {
-    this.router.navigate(['/employer/checkout']);
+    this.router.navigate(['/employer/billing']);
   }
 
   onDismissSuccess(): void {
@@ -384,7 +314,7 @@ export class BuildAngularFiveCandidatePaywallModalComponent {
     } catch {
       // ignore
     }
-    return 'demo-org';
+    return null;
   }
 
   private resolveCandidateId(): string | null {
@@ -397,7 +327,7 @@ export class BuildAngularFiveCandidatePaywallModalComponent {
     } catch {
       // ignore
     }
-    return 'demo-candidate';
+    return null;
   }
 
   private mapError(error: unknown): string {

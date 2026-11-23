@@ -13,26 +13,25 @@ public sealed class EfJobModerationReviewRepository(AppDbContext dbContext) : IJ
     }
 
     public Task<JobModerationReview?> GetByJobPostingIdAsync(Guid jobPostingId, CancellationToken cancellationToken = default)
-        => Task.FromResult(dbContext.JobModerationReviews.FirstOrDefault(r => r.JobPostingId == jobPostingId));
+        => dbContext.JobModerationReviews.Include(r => r.JobPosting).ThenInclude(j => j!.Organisation).FirstOrDefaultAsync(r => r.JobPostingId == jobPostingId, cancellationToken);
 
     public Task SaveChangesAsync(CancellationToken cancellationToken = default)
         => dbContext.SaveChangesAsync(cancellationToken);
 
     public async Task<IReadOnlyList<JobModerationReview>> GetPendingReviewsAsync(int first = 20, string? after = null, CancellationToken cancellationToken = default)
     {
-        var query = dbContext.JobModerationReviews
-            .Where(r => r.Status == ModerationStatus.Pending)
-            .OrderBy(r => r.CreatedAt)
-            .ThenBy(r => r.Id)
-            .Take(first);
-
-        if (!string.IsNullOrEmpty(after))
+        var query = dbContext.JobModerationReviews.Include(r => r.JobPosting).ThenInclude(j => j!.Organisation)
+            .Where(r => r.Status == ModerationStatus.Pending);
+        if (!string.IsNullOrWhiteSpace(after))
         {
-            if (Guid.TryParse(after, out var cursorId))
-            {
-                query = query.Where(r => r.Id > cursorId);
-            }
+            Guid jobId;
+            try { jobId = Guid.Parse(System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(after))); }
+            catch (Exception e) when (e is FormatException or ArgumentException) { return []; }
+            var cursor = await dbContext.JobModerationReviews.AsNoTracking().Where(r => r.JobPostingId == jobId).Select(r => new { r.CreatedAt, r.Id }).FirstOrDefaultAsync(cancellationToken);
+            if (cursor is null) return [];
+            query = query.Where(r => r.CreatedAt > cursor.CreatedAt || (r.CreatedAt == cursor.CreatedAt && r.Id > cursor.Id));
         }
+        query = query.OrderBy(r => r.CreatedAt).ThenBy(r => r.Id).Take(Math.Clamp(first, 1, 100));
 
         var list = await query.ToListAsync(cancellationToken);
         return (IReadOnlyList<JobModerationReview>)list;

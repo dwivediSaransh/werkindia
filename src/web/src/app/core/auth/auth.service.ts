@@ -45,7 +45,7 @@ export interface VerifyOtpRequest {
   challengeId: string;
   code: string;
   normalizedIdentifier: string;
-  persona?: 'Candidate' | 'Employer';
+  persona?: 'Candidate' | 'Employer' | 'Admin';
 }
 
 export interface VerifyOtpResponse {

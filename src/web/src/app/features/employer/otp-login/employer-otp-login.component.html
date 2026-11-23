@@ -2,8 +2,22 @@
   <div class="card">
     <div class="header">
       <div class="logo" aria-hidden="true">IW</div>
-      <h1>{{ persona === 'Candidate' ? 'Candidate Login' : 'Employer Login' }}</h1>
-      <p class="subtitle">Sign in with your mobile or email</p>
+      <h1>
+        {{
+          persona === 'Admin'
+            ? 'Admin Login'
+            : persona === 'Candidate'
+              ? 'Candidate Login'
+              : 'Employer Login'
+        }}
+      </h1>
+      <p class="subtitle">
+        {{
+          persona === 'Admin'
+            ? 'Sign in with your administrator email'
+            : 'Sign in with your mobile or email'
+        }}
+      </p>
     </div>
 
     <!-- Identifier type toggle -->
@@ -13,7 +27,7 @@
           type="button"
           class="toggle-btn"
           [class.active]="vm().identifierType === 'mobile'"
-          [disabled]="showOtpStep() || vm().state === 'loading'"
+          [disabled]="persona === 'Admin' || showOtpStep() || vm().state === 'loading'"
           (click)="onIdentifierTypeChange('mobile')"
           aria-pressed="{{ vm().identifierType === 'mobile' }}"
         >

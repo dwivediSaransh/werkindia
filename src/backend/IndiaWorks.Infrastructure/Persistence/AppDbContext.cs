@@ -24,6 +24,7 @@ public class AppDbContext : DbContext
     {
     }
 
+    public DbSet<PaymentCheckout> PaymentCheckouts => Set<PaymentCheckout>();
     public DbSet<ExampleEntity> ExampleEntities => Set<ExampleEntity>();
     public DbSet<IndiaWorks.Domain.E09.EmployerApplicationNotification> EmployerApplicationNotifications => Set<IndiaWorks.Domain.E09.EmployerApplicationNotification>();
     public DbSet<UserAccount> UserAccounts => Set<UserAccount>();
