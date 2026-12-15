@@ -33,7 +33,7 @@ export const authInterceptor: HttpInterceptorFn = (
   }
 
   const authReq = req.clone({
-    setHeaders: { Authorization: `Bearer ${token}` },
+    setHeaders: { 'X-IndiaWorks-Authorization': `Bearer ${token}` },
   });
 
   return next(authReq).pipe(
@@ -53,7 +53,7 @@ export const authInterceptor: HttpInterceptorFn = (
             }
             // Retry original request with new token
             const retryReq = req.clone({
-              setHeaders: { Authorization: `Bearer ${refreshResult}` },
+              setHeaders: { 'X-IndiaWorks-Authorization': `Bearer ${refreshResult}` },
             });
             return next(retryReq);
           }),
@@ -95,7 +95,7 @@ export const authInterceptor: HttpInterceptorFn = (
 
           // Retry original request with new token
           const retryReq = req.clone({
-            setHeaders: { Authorization: `Bearer ${newToken}` },
+            setHeaders: { 'X-IndiaWorks-Authorization': `Bearer ${newToken}` },
           });
           return next(retryReq);
         }),

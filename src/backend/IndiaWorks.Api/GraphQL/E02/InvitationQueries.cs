@@ -16,9 +16,11 @@ public sealed class InvitationQueries
         Guid organisationId,
         Guid callerUserAccountId,
         [Service] IOrganisationMembershipRepository membershipRepository,
+        [Service] IHttpContextAccessor accessor,
         [Service] IOrganisationInvitationRepository invitationRepository,
         CancellationToken cancellationToken)
     {
+        IndiaWorks.Api.Security.AuthenticatedCaller.Require(accessor, callerUserAccountId);
         if (organisationId == Guid.Empty)
         {
             throw new GraphQLException(ErrorBuilder.New()

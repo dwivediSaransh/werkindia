@@ -244,6 +244,11 @@ public sealed class OrganisationCommercialIdentityServiceTests
             SaveChangesCount++;
             return Task.CompletedTask;
         }
+
+        public Task<bool> IsUserOrganisationMemberAsync(Guid organisationId, Guid userAccountId, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(false);
+        }
     }
 
     private static class RandomHasher

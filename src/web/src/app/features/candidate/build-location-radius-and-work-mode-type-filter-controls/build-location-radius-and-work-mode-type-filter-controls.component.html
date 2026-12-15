@@ -1,0 +1,66 @@
+<div class="location-workmode-filter">
+  <div class="filter-header">
+    <h3>Location & Work Type</h3>
+    <button type="button" class="btn-reset" (click)="resetFilters()">Reset</button>
+  </div>
+
+  <form (ngSubmit)="emitFilters()">
+    <!-- Location Search -->
+    <div class="filter-group">
+      <label for="locationInput">City / Locality</label>
+      <input
+        type="text"
+        id="locationInput"
+        [(ngModel)]="locationValue"
+        name="location"
+        placeholder="e.g. Bengaluru, Whitefield, Mumbai..."
+      />
+    </div>
+
+    <!-- Distance Radius -->
+    <div class="filter-group">
+      <label for="radiusSelect">Radius (km)</label>
+      <select id="radiusSelect" [(ngModel)]="radiusValue" name="radius">
+        <option [ngValue]="undefined">Any Distance</option>
+        <option *ngFor="let r of availableRadii" [ngValue]="r">Within {{ r }} km</option>
+      </select>
+    </div>
+
+    <!-- Work Modes -->
+    <div class="filter-group">
+      <label>Work Mode</label>
+      <div class="options-grid">
+        <label *ngFor="let mode of workModeOptions()" class="option-chip">
+          <input
+            type="checkbox"
+            [checked]="selectedWorkModes().includes(mode.id)"
+            (change)="toggleWorkMode(mode.id)"
+          />
+          <span class="label">{{ mode.label }}</span>
+          <span class="count">{{ mode.count }}</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Employment / Engagement Types -->
+    <div class="filter-group">
+      <label>Employment Type</label>
+      <div class="options-grid">
+        <label *ngFor="let type of engagementModeOptions()" class="option-chip">
+          <input
+            type="checkbox"
+            [checked]="selectedEngagementModes().includes(type.id)"
+            (change)="toggleEngagementMode(type.id)"
+          />
+          <span class="label">{{ type.label }}</span>
+          <span class="count">{{ type.count }}</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="filter-actions">
+      <button type="submit" class="btn-primary">Apply</button>
+      <button type="button" class="btn-secondary" (click)="resetFilters()">Clear</button>
+    </div>
+  </form>
+</div>

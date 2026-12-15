@@ -298,7 +298,7 @@ export class TaxonomyLookupService {
             parentName: g.parentName as string | null,
             latitude: g.latitude as number | null,
             longitude: g.longitude as number | null,
-            createdAt: g.createdAt,
+            createdAt: g.createdAt ?? null,
           });
         }
         return items;

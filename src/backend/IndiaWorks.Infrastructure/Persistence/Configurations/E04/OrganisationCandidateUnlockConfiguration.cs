@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using IndiaWorks.Domain.E04;
+using IndiaWorks.Domain.E06;
 
 namespace IndiaWorks.Infrastructure.Persistence.Configurations.E04;
 
@@ -31,5 +32,10 @@ public sealed class OrganisationCandidateUnlockConfiguration : IEntityTypeConfig
         builder.HasIndex(x => new { x.OrganisationId, x.CandidateProfileId })
             .IsUnique()
             .HasDatabaseName("IX_OrganisationCandidateUnlocks_OrgId_CandidateProfileId");
+
+        builder.HasOne<CandidateProfile>()
+            .WithMany()
+            .HasForeignKey(x => x.CandidateProfileId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

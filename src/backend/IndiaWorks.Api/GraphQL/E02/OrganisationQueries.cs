@@ -9,12 +9,14 @@ namespace IndiaWorks.Api.GraphQL.E02;
 public sealed class OrganisationQueries
 {
     public async Task<IReadOnlyList<OrganisationSummary>> MyOrganisations(
-        Guid userId,
         [Service] IOrganisationMembershipRepository membershipRepository,
         [Service] IOrganisationRepository organisationRepository,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Guid? userId = null,
+        [Service] IHttpContextAccessor? accessor = null)
     {
-        if (userId == Guid.Empty)
+        var resolvedId = IndiaWorks.Api.Security.AuthenticatedCaller.Require(accessor, userId);
+        if (resolvedId == Guid.Empty)
         {
             throw new GraphQLException(ErrorBuilder.New()
                 .SetMessage("UserId is required.")
@@ -22,7 +24,7 @@ public sealed class OrganisationQueries
                 .Build());
         }
 
-        var memberships = await membershipRepository.GetByUserAccountIdAsync(userId, cancellationToken);
+        var memberships = await membershipRepository.GetByUserAccountIdAsync(resolvedId, cancellationToken);
         if (memberships.Count == 0)
         {
             return [];

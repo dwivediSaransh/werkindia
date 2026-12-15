@@ -142,9 +142,12 @@ def main() -> int:
         "idempotent_cleanup": idempotent_done_cleanup,
     })
 
-    shutil.rmtree(current)
-    current.mkdir(parents=True, exist_ok=True)
     lock_path.unlink(missing_ok=True)
+    try:
+        shutil.rmtree(current, ignore_errors=True)
+    except Exception:
+        pass
+    current.mkdir(parents=True, exist_ok=True)
 
     print(json.dumps({
         "status": "FINALIZED",

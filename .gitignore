@@ -59,3 +59,28 @@ test-results/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Disposable operator and generator output (kept locally, outside the product source)
+/hermes/current-run/
+/temp_seed/
+/nul
+/output.txt
+/silent_response.txt
+
+# Local knowledge graphs and generated development output
+.graphify/
+graphify-out/
+*.dll
+*.pdb
+*.exe
+*.obj
+*.o
+*.so
+*.dylib
+*.a
+*.lib
+*.apk
+*.aab
+.venv/
+venv/
+.pytest_cache/

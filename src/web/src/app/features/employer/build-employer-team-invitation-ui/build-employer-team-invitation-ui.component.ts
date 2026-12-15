@@ -302,7 +302,7 @@ export class BuildEmployerTeamInvitationUiComponent implements OnInit, OnDestroy
       inviteeIdentifierHash: inviteeHash,
       role: this.vm().inviteeRole,
       tokenHash,
-      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
     };
 
     try {
@@ -472,8 +472,8 @@ export class BuildEmployerTeamInvitationUiComponent implements OnInit, OnDestroy
     });
   }
 
-  private toGuid(value: string | null): unknown {
-    return value;
+  private toGuid(value: string | null): string {
+    return value ?? '';
   }
 
   private extractErrorCode(error: unknown): string | null {

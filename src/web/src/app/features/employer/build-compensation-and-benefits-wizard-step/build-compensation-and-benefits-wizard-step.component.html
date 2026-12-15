@@ -1,0 +1,59 @@
+<div class="wizard-step-container" *ngIf="showWizard()">
+  <div class="wizard-header">
+    <h2>{{ currentStepLabel() }}</h2>
+    <div class="wizard-progress">
+      <div class="progress-bar">
+        <div class="progress-fill" [style.width.%]="progressPercent()"></div>
+      </div>
+      <span>{{ progressPercent() }}%</span>
+    </div>
+  </div>
+
+  <div class="wizard-content">
+    <!-- Step-specific content will be rendered by child components or directives -->
+    <ng-content></ng-content>
+  </div>
+
+  <div class="wizard-footer">
+    <button
+      type="button"
+      class="btn btn-outline-secondary"
+      (click)="onBackStep()"
+      [disabled]="!canGoBack()"
+    >
+      Back
+    </button>
+    <button
+      type="button"
+      class="btn btn-primary"
+      (click)="onNextStep()"
+      [disabled]="!canGoForward()"
+    >
+      Next
+    </button>
+  </div>
+</div>
+
+<div class="loading-spinner" *ngIf="showLoading()">
+  <div class="spinner"></div>
+  <p>Loading compensation and benefits options...</p>
+</div>
+
+<div class="error-state" *ngIf="showError()">
+  <div class="error-icon">⚠️</div>
+  <p class="error-message">{{ errorMessage() }}</p>
+  <button type="button" class="btn btn-outline-danger" (click)="onRetryFromError()">
+    Try Again
+  </button>
+</div>
+
+<div class="success-state" *ngIf="showSuccess()">
+  <div class="success-icon">✅</div>
+  <p>Compensation and benefits saved successfully!</p>
+  <button type="button" class="btn btn-success" (click)="onDismissSuccess()">Continue</button>
+</div>
+
+<div class="submitting-state" *ngIf="showSubmitting()">
+  <div class="spinner"></div>
+  <p>Saving your compensation and benefits...</p>
+</div>

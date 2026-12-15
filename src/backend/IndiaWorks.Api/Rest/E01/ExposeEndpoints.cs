@@ -44,6 +44,9 @@ public static class ExposeEndpoints
     private static async Task<IResult> RequestOtp(
         [FromBody] RequestOtpRequest request,
         RequestOtpUseCase useCase,
+        IAccountRegistrationRepository accounts,
+        IWebHostEnvironment environment,
+        IConfiguration configuration,
         CancellationToken cancellationToken)
     {
         // Validate payload
@@ -67,21 +70,28 @@ public static class ExposeEndpoints
             return Results.BadRequest(new RequestOtpErrorResponse(OtpErrorCodes.ValidationFailed, "Invalid Channel. Supported values: Sms, Email, Voice."));
         }
 
-        // Map to command and invoke handler
+        var identifier = request.NormalizedIdentifier.Trim().ToLowerInvariant();
+        if (identifier.Length > 200 ||
+            (channel == OtpChannel.Email && !System.Net.Mail.MailAddress.TryCreate(identifier, out _)))
+        {
+            return Results.BadRequest(new RequestOtpErrorResponse(OtpErrorCodes.ValidationFailed, "Invalid login identifier."));
+        }
+
+        var account = await accounts.GetOrCreateAsync(identifier, channel, cancellationToken);
         var command = new RequestOtpCommand(
-            AccountId: request.AccountId,
+            AccountId: account.Id,
             Purpose: purpose,
-            NormalizedIdentifier: request.NormalizedIdentifier,
+            NormalizedIdentifier: identifier,
             Channel: channel);
 
         var result = await useCase.ExecuteAsync(command, cancellationToken);
 
         return result.IsSuccess
-            ? Results.Ok(MapSuccess(result.Challenge!))
+            ? Results.Ok(MapSuccess(result.Challenge!, environment.IsStaging() && configuration["IndiaWorks:Otp:Provider"] != "SendGrid" ? "private-staging" : "provider"))
             : MapFailure(result.ErrorCode!, result.ErrorMessage!);
     }
 
-    private static RequestOtpResponse MapSuccess(OtpChallengeMetadata metadata)
+    private static RequestOtpResponse MapSuccess(OtpChallengeMetadata metadata, string deliveryMode)
     {
         return new RequestOtpResponse(
             ChallengeId: metadata.ChallengeId,
@@ -90,7 +100,8 @@ public static class ExposeEndpoints
             MaxAttempts: metadata.MaxAttempts,
             ResendCooldownSeconds: metadata.ResendCooldownRemaining.HasValue
                 ? (int)metadata.ResendCooldownRemaining.Value.TotalSeconds
-                : 0);
+                : 0,
+            DeliveryMode: deliveryMode);
     }
 
     private static IResult MapFailure(string errorCode, string errorMessage)
@@ -109,6 +120,7 @@ public static class ExposeEndpoints
         [FromBody] VerifyRequest request,
         VerifyOtpUseCase verifyOtpUseCase,
         CompleteAuthUseCase completeAuthUseCase,
+        IAccountRegistrationRepository accounts,
         CancellationToken cancellationToken)
     {
         if (request.ChallengeId == Guid.Empty)
@@ -120,11 +132,19 @@ public static class ExposeEndpoints
         if (string.IsNullOrWhiteSpace(request.NormalizedIdentifier))
             return Results.BadRequest(new VerifyErrorResponse(OtpErrorCodes.ValidationFailed, "NormalizedIdentifier is required."));
 
+        var identifier = request.NormalizedIdentifier.Trim().ToLowerInvariant();
+        var account = await accounts.GetForChallengeAsync(request.ChallengeId, identifier, cancellationToken);
+        if (account is null)
+            return Results.BadRequest(new VerifyErrorResponse(OtpErrorCodes.OtpInvalid, "Invalid OTP challenge."));
+
+        if (!Enum.TryParse<UserSession.Persona>(request.Persona, true, out var persona) || !Enum.IsDefined(persona))
+            return Results.BadRequest(new VerifyErrorResponse(OtpErrorCodes.ValidationFailed, "Invalid sign-in persona."));
+
         var verifyResult = await verifyOtpUseCase.ExecuteAsync(
             new VerifyOtpRequest(
                 ChallengeId: request.ChallengeId,
                 Code: request.Code,
-                NormalizedIdentifier: request.NormalizedIdentifier),
+                NormalizedIdentifier: identifier),
             cancellationToken);
 
         if (!verifyResult.IsSuccess)
@@ -138,11 +158,13 @@ public static class ExposeEndpoints
                 verifyResult.ErrorCode ?? "UNKNOWN",
                 verifyResult.ErrorMessage ?? "Verification failed."));
 
+        await accounts.MarkVerifiedAsync(account.Id, identifier, cancellationToken);
         var completeResult = await completeAuthUseCase.ExecuteAsync(
             accountId: verifyResult.AccountId.Value,
-            displayName: verifyResult.DisplayName!,
+            displayName: account.DisplayName,
             provider: verifyResult.Provider!,
-            isNewAccount: verifyResult.IsNewAccount.Value,
+            isNewAccount: account.IsNewAccount,
+            persona: persona,
             cancellationToken: cancellationToken);
 
         return completeResult.IsSuccess
@@ -153,7 +175,9 @@ public static class ExposeEndpoints
                 IsNewAccount: completeResult.IsNewAccount!.Value,
                 DeviceId: completeResult.DeviceId!.Value,
                 AccessToken: completeResult.AccessToken!,
-                ExpiresOn: completeResult.ExpiresOn!.Value))
+                ExpiresOn: completeResult.ExpiresOn!.Value,
+                SessionId: completeResult.SessionId!.Value,
+                RefreshTokenHash: completeResult.RefreshTokenHash!))
             : Results.Json(new VerifyErrorResponse(
                 completeResult.ErrorCode!,
                 completeResult.ErrorMessage!),

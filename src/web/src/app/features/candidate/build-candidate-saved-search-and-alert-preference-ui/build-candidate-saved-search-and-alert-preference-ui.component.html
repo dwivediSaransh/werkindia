@@ -1,0 +1,337 @@
+<div class="saved-alerts-container">
+  <header class="page-header">
+    <h1 class="page-title">Saved Searches & Job Alerts</h1>
+    <p class="page-subtitle">
+      Manage your automated job alert notifications and saved search criteria
+    </p>
+  </header>
+
+  <!-- Success Message -->
+  @if (successMessage()) {
+    <div class="alert alert-success" role="status">
+      <span>{{ successMessage() }}</span>
+      <button
+        type="button"
+        class="close-alert-btn"
+        (click)="successMessage.set(null)"
+        aria-label="Dismiss"
+      >
+        &times;
+      </button>
+    </div>
+  }
+
+  <!-- Error Message -->
+  @if (errorMessage()) {
+    <div class="alert alert-error" role="alert">
+      <span>{{ errorMessage() }}</span>
+      <button
+        type="button"
+        class="close-alert-btn"
+        (click)="errorMessage.set(null)"
+        aria-label="Dismiss"
+      >
+        &times;
+      </button>
+    </div>
+  }
+
+  <!-- Loading State -->
+  @if (loading()) {
+    <div class="loading-state" aria-busy="true">
+      <div class="spinner"></div>
+      <p>Loading your saved searches and alerts...</p>
+    </div>
+  } @else {
+    <!-- Actions Bar -->
+    <div class="actions-bar">
+      <button type="button" class="btn btn-primary create-alert-btn" (click)="openCreateModal()">
+        + Create Job Alert
+      </button>
+    </div>
+
+    <!-- Job Alerts Section -->
+    <section class="section alerts-section">
+      <h2 class="section-title">Active Job Alerts ({{ jobAlerts().length }})</h2>
+
+      @if (jobAlerts().length === 0) {
+        <div class="empty-card" data-testid="empty-alerts">
+          <p class="empty-title">No job alerts set up</p>
+          <p class="empty-subtitle">
+            Set up alerts to get notified instantly when matching jobs are posted.
+          </p>
+          <button type="button" class="btn btn-secondary" (click)="openCreateModal()">
+            Set Alert
+          </button>
+        </div>
+      } @else {
+        <div class="cards-grid">
+          @for (alert of jobAlerts(); track alert.id) {
+            <div
+              class="alert-card"
+              [class.paused]="!alert.active"
+              [attr.data-testid]="'alert-card-' + alert.id"
+            >
+              <div class="card-header">
+                <h3 class="card-title">{{ alert.name || 'Job Alert' }}</h3>
+                <span
+                  class="status-chip"
+                  [class.active]="alert.active"
+                  [class.paused]="!alert.active"
+                >
+                  {{ alert.active ? 'ACTIVE' : 'PAUSED' }}
+                </span>
+              </div>
+
+              <div class="card-details">
+                <div class="detail-row">
+                  <span class="detail-label">Channel:</span>
+                  <span class="badge badge-channel">{{ alert.channel }}</span>
+                </div>
+                <div class="detail-row">
+                  <span class="detail-label">Frequency:</span>
+                  <span class="badge badge-frequency">{{ alert.frequency }}</span>
+                </div>
+                @if (alert.quietHoursStart && alert.quietHoursEnd) {
+                  <div class="detail-row quiet-hours-row">
+                    <span class="detail-label">Quiet hours:</span>
+                    <span
+                      >{{ alert.quietHoursStart }} - {{ alert.quietHoursEnd }} ({{
+                        alert.timezone
+                      }})</span
+                    >
+                  </div>
+                }
+              </div>
+
+              <div class="card-actions">
+                <button
+                  type="button"
+                  class="btn btn-sm"
+                  [class.btn-warning]="alert.active"
+                  [class.btn-success]="!alert.active"
+                  (click)="toggleAlert(alert)"
+                  [attr.data-testid]="'toggle-btn-' + alert.id"
+                >
+                  {{ alert.active ? 'Pause' : 'Resume' }}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-danger"
+                  (click)="deleteAlert(alert.id)"
+                  [attr.data-testid]="'delete-alert-btn-' + alert.id"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </section>
+
+    <!-- Saved Searches Section -->
+    <section class="section saved-searches-section">
+      <h2 class="section-title">Saved Searches ({{ savedSearches().length }})</h2>
+
+      @if (savedSearches().length === 0) {
+        <div class="empty-card" data-testid="empty-searches">
+          <p class="empty-title">No saved searches</p>
+          <p class="empty-subtitle">
+            Save your favorite job search filters to run them again anytime.
+          </p>
+        </div>
+      } @else {
+        <div class="cards-grid">
+          @for (search of savedSearches(); track search.id) {
+            <div class="search-card" [attr.data-testid]="'search-card-' + search.id">
+              <div class="card-header">
+                <h3 class="card-title">{{ search.name || 'Saved Search' }}</h3>
+                @if (search.isDefault) {
+                  <span class="badge badge-default">DEFAULT</span>
+                }
+              </div>
+
+              <div class="card-details">
+                <div class="filter-summary">
+                  <code>{{ search.filterJson }}</code>
+                </div>
+                <div class="date-created">
+                  Saved on: {{ search.createdAt | date: 'mediumDate' }}
+                </div>
+              </div>
+
+              <div class="card-actions">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-danger"
+                  (click)="deleteSavedSearch(search.id)"
+                  [attr.data-testid]="'delete-search-btn-' + search.id"
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  <!-- Create Alert Modal -->
+  @if (isCreateModalOpen()) {
+    <div class="modal-backdrop" (click)="closeCreateModal()">
+      <div
+        class="modal-dialog"
+        (click)="$event.stopPropagation()"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+      >
+        <div class="modal-header">
+          <h2 id="modal-title" class="modal-title">Create Job Alert</h2>
+          <button
+            type="button"
+            class="close-btn"
+            (click)="closeCreateModal()"
+            aria-label="Close dialog"
+          >
+            &times;
+          </button>
+        </div>
+
+        <form (ngSubmit)="createAlert()" class="modal-body">
+          <div class="form-group">
+            <label for="alert-name">Alert Name</label>
+            <input
+              id="alert-name"
+              type="text"
+              class="form-control"
+              [(ngModel)]="newAlertName"
+              name="alertName"
+              placeholder="e.g. Electrician Jobs in Bangalore"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="alert-keywords">Job Title / Keywords</label>
+            <input
+              id="alert-keywords"
+              type="text"
+              class="form-control"
+              [(ngModel)]="newAlertKeywords"
+              name="keywords"
+              placeholder="e.g. Electrician, Wireman"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="alert-city">City / Location</label>
+            <input
+              id="alert-city"
+              type="text"
+              class="form-control"
+              [(ngModel)]="newAlertCity"
+              name="city"
+              placeholder="e.g. Bangalore"
+            />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group half-width">
+              <label for="alert-channel">Delivery Channel</label>
+              <select
+                id="alert-channel"
+                class="form-control"
+                [(ngModel)]="newAlertChannel"
+                name="channel"
+              >
+                @for (ch of channels; track ch) {
+                  <option [value]="ch">{{ ch }}</option>
+                }
+              </select>
+            </div>
+
+            <div class="form-group half-width">
+              <label for="alert-frequency">Frequency</label>
+              <select
+                id="alert-frequency"
+                class="form-control"
+                [(ngModel)]="newAlertFrequency"
+                name="frequency"
+              >
+                @for (fq of frequencies; track fq) {
+                  <option [value]="fq">{{ fq }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group checkbox-group">
+            <label class="checkbox-label">
+              <input type="checkbox" [(ngModel)]="enableQuietHours" name="enableQuietHours" />
+              Enable quiet hours (no notifications during night hours)
+            </label>
+          </div>
+
+          @if (enableQuietHours) {
+            <div class="form-row quiet-hours-inputs">
+              <div class="form-group half-width">
+                <label for="quiet-start">Start Time</label>
+                <input
+                  id="quiet-start"
+                  type="time"
+                  class="form-control"
+                  [(ngModel)]="quietHoursStart"
+                  name="quietHoursStart"
+                />
+              </div>
+              <div class="form-group half-width">
+                <label for="quiet-end">End Time</label>
+                <input
+                  id="quiet-end"
+                  type="time"
+                  class="form-control"
+                  [(ngModel)]="quietHoursEnd"
+                  name="quietHoursEnd"
+                />
+              </div>
+            </div>
+          }
+
+          <!-- Explicit Consent Checkbox -->
+          <div class="form-group consent-group">
+            <label class="checkbox-label consent-label">
+              <input
+                type="checkbox"
+                [(ngModel)]="explicitChannelOptIn"
+                name="explicitChannelOptIn"
+                data-testid="consent-checkbox"
+                required
+              />
+              <span class="consent-text">
+                I explicitly consent to receive job alert notifications on my selected channel ({{
+                  newAlertChannel
+                }}) in accordance with IndiaWorks privacy terms.
+              </span>
+            </label>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" (click)="closeCreateModal()">
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="btn btn-primary"
+              [disabled]="isSubmitting() || !explicitChannelOptIn"
+              data-testid="submit-alert-btn"
+            >
+              {{ isSubmitting() ? 'Saving...' : 'Create Alert' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+</div>

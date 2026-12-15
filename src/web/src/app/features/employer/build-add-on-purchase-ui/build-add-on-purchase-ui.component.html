@@ -1,0 +1,41 @@
+<div *ngIf="vm.loading; else content">
+  <div class="loading">Loading...</div>
+</div>
+
+<ng-template #content>
+  <div *ngIf="vm.error; else normal">
+    <div class="error">Error: {{ vm.error }}</div>
+  </div>
+
+  <ng-template #normal>
+    <section class="add-ons-list">
+      <h2>Available Add-ons</h2>
+      <div *ngIf="vm.addOns.length === 0; else addOnsList">
+        <p class="empty-state">No add-ons available at the moment.</p>
+      </div>
+      <ng-template #addOnsList>
+        <div class="add-ons-grid">
+          <div *ngFor="let addOn of vm.addOns" class="add-on-card">
+            <h3>{{ addOn.name }}</h3>
+            <p>{{ addOn.description }}</p>
+            <p>Price: {{ addOn.price | currency }}</p>
+            <button (click)="onPurchase(addOn.id)" [disabled]="vm.loading">Purchase</button>
+          </div>
+        </div>
+      </ng-template>
+    </section>
+
+    <section class="entitlements-summary">
+      <h2>Your Entitlements</h2>
+      <div *ngIf="vm.entitlements; else emptyEntitlements">
+        <div class="entitlement-item" *ngFor="let entry of entitlementEntries">
+          <span>{{ entry.key }}:</span>
+          <span>{{ entry.value }}</span>
+        </div>
+      </div>
+      <ng-template #emptyEntitlements>
+        <p class="empty-state">No entitlements found.</p>
+      </ng-template>
+    </section>
+  </ng-template>
+</ng-template>

@@ -1,0 +1,34 @@
+{
+  "story_id": "IW8-241",
+  "outcome": "BLOCKED",
+  "summary": "The frontend for add-on purchase UI is ready, but the backend GraphQL mutation to purchase an add-on is missing, preventing the UI from functioning.",
+  "files_changed": [
+    "C:\\Projects\\IndiaWorks\\package-lock.json",
+    "C:\\Projects\\IndiaWorks\\package.json",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Api\\GraphQL\\E04\\ExposeMutations.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Api\\GraphQL\\E04\\ExposeQueries.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Api\\GraphQL\\E04\\Types\\AddOnOptionType.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Api\\GraphQL\\E04\\Types\\AddOnTypeEnumType.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Api\\GraphQL\\E04\\Types\\EntitlementBalanceType.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Api\\GraphQL\\E04\\Types\\PurchaseAddOnInputType.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Api\\GraphQL\\E04\\Types\\PurchaseAddOnResultType.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Api\\Program.cs",
+    "C:\\Projects\\IndiaWorks\\src\\web\\src\\app\\features\\employer\\build-add-on-purchase-ui\\add-on.service.ts",
+    "C:\\Projects\\IndiaWorks\\src\\web\\src\\app\\features\\employer\\build-add-on-purchase-ui\\build-add-on-purchase-ui.component.html",
+    "C:\\Projects\\IndiaWorks\\src\\web\\src\\app\\features\\employer\\build-add-on-purchase-ui\\build-add-on-purchase-ui.component.scss",
+    "C:\\Projects\\IndiaWorks\\src\\web\\src\\app\\features\\employer\\build-add-on-purchase-ui\\build-add-on-purchase-ui.component.spec.ts",
+    "C:\\Projects\\IndiaWorks\\src\\web\\src\\app\\features\\employer\\build-add-on-purchase-ui\\build-add-on-purchase-ui.component.ts",
+    "C:\\Projects\\IndiaWorks\\src\\web\\src\\app\\features\\employer\\build-add-on-purchase-ui\\entitlement.service.ts"
+  ],
+  "verification": [],
+  "known_gaps": [
+    "Executor/inference ended incomplete; see executor log before retrying."
+  ],
+  "blocker": "The GraphQL mutation for purchasing an add-on is not exposed in the schema. The dependency IW8-240 did not expose the required operation.",
+  "notes": [
+    "Host-generated inventory, proof records and outbox handoff."
+  ],
+  "obsidian_status": "OUTBOX",
+  "graphify_status": "OUTBOX",
+  "no_source_changes_required": false
+}

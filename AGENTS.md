@@ -45,10 +45,10 @@ The master backlog is the source of truth for status. Sprint `backlog.csv` files
 ## Hermes Execution Rules
 
 1. One cron run implements exactly one Story ID.
-2. Resume the single `IN PROGRESS` story in the active sprint when one exists.
-3. Otherwise select only `TODO` stories in the active sprint whose dependencies are all `DONE`.
+2. Resume the single `IN PROGRESS` story across the backlog when one exists.
+3. Otherwise select only dependency-ready `TODO` stories from the earliest executable sprint.
 4. Sort eligible stories by priority (`P0`, `P1`, `P2`, `P3`), then canonical backlog row order.
-5. Never jump to a later sprint while the active sprint has unfinished stories.
+5. Never bypass `TODO` or `IN PROGRESS` work in an earlier sprint. A sprint containing only `DONE` and explicitly `BLOCKED` stories may roll over; preserve and report every blocked holdover until resolved.
 6. Never implement a dependency or downstream story inside the selected story.
 7. If a dependency contract is missing or contradictory, mark the selected story `BLOCKED` with the exact blocker.
 8. Keep `docs/backlog/IndiaWorks_Master_Backlog_Index.json`, `.hermes/backlog-index.json`, and `docs/backlog/IndiaWorks_Quality_Matrix.csv` aligned with backlog/package changes.
@@ -58,8 +58,8 @@ The master backlog is the source of truth for status. Sprint `backlog.csv` files
 Read only the bounded working set needed for the selected story:
 
 1. `implementation.md`
-2. Active sprint `SPRINT_CONTEXT.md`
-3. Active sprint `backlog.csv`
+2. Selected sprint `SPRINT_CONTEXT.md`
+3. Selected sprint `backlog.csv`
 4. Selected story package
 5. Direct dependency packages only
 6. Relevant files under `docs/shared/agent-guides/`

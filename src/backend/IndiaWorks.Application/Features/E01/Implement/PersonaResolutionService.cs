@@ -101,6 +101,8 @@ public sealed class PersonaResolutionService(
         SwitchPersonaRequest request,
         CancellationToken cancellationToken = default)
     {
+        if (request.NewPersona == UserSession.Persona.Admin)
+            return PersonaResolutionResult.Fail("FORBIDDEN", "Use Admin OTP sign-in to start an administrator session.");
         if (request.UserId == Guid.Empty)
         {
             throw new ArgumentException("UserId is required.", nameof(request.UserId));

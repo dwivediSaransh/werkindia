@@ -106,6 +106,13 @@ public sealed class ExposePaymentWebhookEndpointTests : IClassFixture<WebApplica
                 ErrorMessage = ErrorMessage
             });
         }
+
+        public Task<CreateAddOnPaymentResult> CreateAddOnPaymentAsync(
+            CreateAddOnPaymentRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            throw new NotImplementedException();
+        }
     }
 
     private static StringContent CreateJsonContent(object obj) =>
@@ -237,4 +244,11 @@ public sealed class ExposePaymentWebhookEndpointTests : IClassFixture<WebApplica
         Assert.True(responseBody.Success);
         Assert.NotNull(responseBody.InboxId);
     }
+        public Task<CreateAddOnPaymentResult> CreateAddOnPaymentAsync(
+            CreateAddOnPaymentRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            throw new NotImplementedException();
+        }
+
 }

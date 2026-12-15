@@ -1,0 +1,408 @@
+<div class="offers-workspace" data-testid="offers-workspace">
+  <!-- Header with title and Create button -->
+  <header class="workspace-header">
+    <div class="header-titles">
+      <h2 class="title" data-testid="workspace-title">Job Offers & Compensation</h2>
+      <p class="subtitle">Manage structured compensation packages and candidate offer lifecycle.</p>
+    </div>
+    <div class="header-actions">
+      <button
+        type="button"
+        class="btn btn-primary"
+        data-testid="create-offer-button"
+        [disabled]="vm().state === 'loading' || vm().isSubmitting"
+        (click)="openCreateModal()"
+      >
+        + Create Job Offer
+      </button>
+    </div>
+  </header>
+
+  <!-- Error Alert Banner -->
+  @if (vm().errorMessage) {
+    <div class="alert alert-danger" role="alert" data-testid="error-banner">
+      <div class="alert-content">
+        <strong class="alert-code">[{{ vm().errorCode }}]</strong>
+        <span class="alert-message">{{ vm().errorMessage }}</span>
+      </div>
+      <button
+        type="button"
+        class="btn-close"
+        aria-label="Dismiss error"
+        (click)="vm().errorMessage = null"
+      >
+        &times;
+      </button>
+    </div>
+  }
+
+  <!-- Loading Skeleton -->
+  @if (vm().state === 'loading') {
+    <div class="skeleton-container" data-testid="loading-skeleton" aria-busy="true">
+      <div class="skeleton-card skeleton-pulse">
+        <div class="skeleton-line skeleton-title"></div>
+        <div class="skeleton-line skeleton-subtitle"></div>
+        <div class="skeleton-line skeleton-body"></div>
+      </div>
+      <div class="skeleton-card skeleton-pulse">
+        <div class="skeleton-line skeleton-title"></div>
+        <div class="skeleton-line skeleton-subtitle"></div>
+      </div>
+    </div>
+  }
+
+  <!-- Empty State -->
+  @if (vm().state === 'ready' && vm().offers.length === 0) {
+    <div class="empty-state" data-testid="empty-offers-state">
+      <div class="empty-icon" aria-hidden="true">&#128188;</div>
+      <h3>No Job Offers Yet</h3>
+      <p>Create and send a formal compensation package to extend an offer to this candidate.</p>
+      <button
+        type="button"
+        class="btn btn-primary"
+        data-testid="empty-create-offer-button"
+        (click)="openCreateModal()"
+      >
+        Create Job Offer
+      </button>
+    </div>
+  }
+
+  <!-- Offers List -->
+  @if (vm().state === 'ready' && vm().offers.length > 0) {
+    <div class="offers-grid" data-testid="offers-list">
+      @for (offer of vm().offers; track offer.id) {
+        <article class="offer-card" [attr.data-offer-id]="offer.id" data-testid="offer-card">
+          <div class="card-header">
+            <div class="card-status-row">
+              <span
+                class="badge"
+                [ngClass]="getStatusClass(offer.status)"
+                data-testid="offer-status-badge"
+              >
+                {{ offer.status }}
+              </span>
+              <span class="offer-date" data-testid="offer-created-date">
+                Created: {{ offer.createdAt | date: 'mediumDate' }}
+              </span>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="terms-row">
+              <span class="label">Compensation Terms:</span>
+              <span class="value compensation-text" data-testid="offer-compensation">
+                {{ formatCompensation(offer.offeredCompensationJson) }}
+              </span>
+            </div>
+
+            @if (offer.proposedStartDate) {
+              <div class="terms-row">
+                <span class="label">Proposed Start Date:</span>
+                <span class="value" data-testid="offer-start-date">{{
+                  offer.proposedStartDate
+                }}</span>
+              </div>
+            }
+
+            @if (offer.expiresAt) {
+              <div class="terms-row">
+                <span class="label">Offer Expiry:</span>
+                <span class="value" data-testid="offer-expiry-date">
+                  {{ offer.expiresAt | date: 'mediumDate' }}
+                </span>
+              </div>
+            }
+
+            @if (offer.sentAt) {
+              <div class="terms-row">
+                <span class="label">Sent to Candidate:</span>
+                <span class="value" data-testid="offer-sent-date">
+                  {{ offer.sentAt | date: 'mediumDate' }}
+                </span>
+              </div>
+            }
+
+            @if (offer.notes) {
+              <div class="terms-row notes-row">
+                <span class="label">Notes / Conditions:</span>
+                <span class="value notes-text" data-testid="offer-notes">{{ offer.notes }}</span>
+              </div>
+            }
+          </div>
+
+          <div class="card-footer actions-row">
+            @if (offer.status === 'DRAFT') {
+              <button
+                type="button"
+                class="btn btn-outline-primary"
+                data-testid="send-offer-button"
+                [disabled]="vm().isSubmitting"
+                (click)="openSendModal(offer)"
+              >
+                Send Offer
+              </button>
+            }
+
+            @if (offer.status === 'SENT') {
+              <button
+                type="button"
+                class="btn btn-outline-success"
+                data-testid="mark-accepted-button"
+                [disabled]="vm().isSubmitting"
+                (click)="markAccepted(offer)"
+              >
+                Mark Accepted
+              </button>
+            }
+
+            @if (offer.status === 'DRAFT' || offer.status === 'SENT') {
+              <button
+                type="button"
+                class="btn btn-outline-danger"
+                data-testid="withdraw-offer-button"
+                [disabled]="vm().isSubmitting"
+                (click)="openWithdrawModal(offer)"
+              >
+                Withdraw Offer
+              </button>
+            }
+          </div>
+        </article>
+      }
+    </div>
+  }
+
+  <!-- Create Offer Modal -->
+  @if (vm().activeAction === 'create') {
+    <div class="modal-backdrop" data-testid="create-offer-modal" (click)="closeModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <h3>Create Job Offer</h3>
+          <button type="button" class="btn-close" aria-label="Close" (click)="closeModal()">
+            &times;
+          </button>
+        </header>
+
+        <form (ngSubmit)="submitCreateOffer()" #createForm="ngForm">
+          <div class="modal-body">
+            <div class="form-group">
+              <label for="baseSalary">Annual Base Compensation (INR) *</label>
+              <input
+                id="baseSalary"
+                type="number"
+                class="form-control"
+                data-testid="input-base-salary"
+                name="baseSalary"
+                [(ngModel)]="createFormData.baseSalary"
+                required
+                min="1"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="bonus">Annual Performance Bonus (INR)</label>
+              <input
+                id="bonus"
+                type="number"
+                class="form-control"
+                data-testid="input-bonus"
+                name="bonus"
+                [(ngModel)]="createFormData.bonus"
+                min="0"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="equity">Equity / ESOP Terms</label>
+              <input
+                id="equity"
+                type="text"
+                class="form-control"
+                data-testid="input-equity"
+                name="equity"
+                placeholder="e.g. 0.05% over 4 years vesting"
+                [(ngModel)]="createFormData.equity"
+              />
+            </div>
+
+            <div class="form-row">
+              <div class="form-group col">
+                <label for="proposedStartDate">Proposed Start Date</label>
+                <input
+                  id="proposedStartDate"
+                  type="date"
+                  class="form-control"
+                  data-testid="input-start-date"
+                  name="proposedStartDate"
+                  [(ngModel)]="createFormData.proposedStartDate"
+                />
+              </div>
+
+              <div class="form-group col">
+                <label for="expiresAt">Offer Expiry Date</label>
+                <input
+                  id="expiresAt"
+                  type="date"
+                  class="form-control"
+                  data-testid="input-expiry-date"
+                  name="expiresAt"
+                  [(ngModel)]="createFormData.expiresAt"
+                />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="notes">Offer Notes / Terms</label>
+              <textarea
+                id="notes"
+                class="form-control"
+                rows="3"
+                data-testid="input-notes"
+                name="notes"
+                placeholder="Special clauses, perks, or contingencies..."
+                [(ngModel)]="createFormData.notes"
+              ></textarea>
+            </div>
+
+            <div class="form-check">
+              <input
+                id="sendImmediately"
+                type="checkbox"
+                class="form-check-input"
+                data-testid="input-send-immediately"
+                name="sendImmediately"
+                [(ngModel)]="createFormData.sendImmediately"
+              />
+              <label for="sendImmediately" class="form-check-label"
+                >Send directly to candidate now</label
+              >
+            </div>
+          </div>
+
+          <footer class="modal-footer">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              (click)="closeModal()"
+              [disabled]="vm().isSubmitting"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="btn btn-primary"
+              data-testid="confirm-create-offer-button"
+              [disabled]="!createForm.form.valid || vm().isSubmitting"
+            >
+              {{ vm().isSubmitting ? 'Creating...' : 'Create Offer' }}
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Send Offer Modal -->
+  @if (vm().activeAction === 'send') {
+    <div class="modal-backdrop" data-testid="send-offer-modal" (click)="closeModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <h3>Send Job Offer</h3>
+          <button type="button" class="btn-close" aria-label="Close" (click)="closeModal()">
+            &times;
+          </button>
+        </header>
+
+        <form (ngSubmit)="submitSendOffer()">
+          <div class="modal-body">
+            <p>You are about to formally send this offer to the candidate.</p>
+            <div class="form-group">
+              <label for="sendExpiry">Offer Expiry Date</label>
+              <input
+                id="sendExpiry"
+                type="date"
+                class="form-control"
+                data-testid="input-send-expiry"
+                name="expiresAt"
+                [(ngModel)]="sendFormData.expiresAt"
+              />
+            </div>
+          </div>
+
+          <footer class="modal-footer">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              (click)="closeModal()"
+              [disabled]="vm().isSubmitting"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="btn btn-primary"
+              data-testid="confirm-send-offer-button"
+              [disabled]="vm().isSubmitting"
+            >
+              {{ vm().isSubmitting ? 'Sending...' : 'Confirm & Send' }}
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Withdraw Offer Modal -->
+  @if (vm().activeAction === 'withdraw') {
+    <div class="modal-backdrop" data-testid="withdraw-offer-modal" (click)="closeModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <h3>Withdraw Job Offer</h3>
+          <button type="button" class="btn-close" aria-label="Close" (click)="closeModal()">
+            &times;
+          </button>
+        </header>
+
+        <form (ngSubmit)="submitWithdrawOffer()">
+          <div class="modal-body">
+            <p class="text-danger">
+              Withdrawing an offer will formally cancel it. This cannot be undone.
+            </p>
+            <div class="form-group">
+              <label for="withdrawReason">Reason for Withdrawal</label>
+              <textarea
+                id="withdrawReason"
+                class="form-control"
+                rows="3"
+                data-testid="input-withdraw-reason"
+                name="reason"
+                placeholder="e.g. Candidate declined verbally, position closed, or budget reallocated"
+                [(ngModel)]="withdrawFormData.reason"
+              ></textarea>
+            </div>
+          </div>
+
+          <footer class="modal-footer">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              (click)="closeModal()"
+              [disabled]="vm().isSubmitting"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="btn btn-danger"
+              data-testid="confirm-withdraw-offer-button"
+              [disabled]="vm().isSubmitting"
+            >
+              {{ vm().isSubmitting ? 'Withdrawing...' : 'Withdraw Offer' }}
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  }
+</div>

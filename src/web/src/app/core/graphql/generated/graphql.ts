@@ -5,8 +5,20 @@ type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 export type Incremental<T> =
   T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
 import { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/core';
+export type ChangePlanInputTypeInput = {
+  newPlanId: string;
+  organisationId: string;
+};
+
+export type CreateCheckoutSessionInputTypeInput = {
+  cancelUrl?: string | null | undefined;
+  organisationId: string;
+  planCode: string;
+  successUrl?: string | null | undefined;
+};
+
 export type CreateOrganisationInput = {
-  creatorUserAccountId: unknown;
+  creatorUserAccountId: string;
   employeeBand?: string | null | undefined;
   legalName: string;
   nic2025Code?: string | null | undefined;
@@ -17,21 +29,37 @@ export type CreateOrganisationInput = {
 
 export type EmployerSectorInput = 'Government' | 'Household' | 'Ngo' | 'Private' | 'Psu';
 
-export type GeographyType = 'City' | 'Country' | 'District' | 'Locality' | 'Pin' | 'State';
+export type GeographyType = 'CITY' | 'COUNTRY' | 'DISTRICT' | 'LOCALITY' | 'PIN' | 'STATE';
 
 export type InviteMemberInput = {
-  expiresAt: unknown;
-  invitedByUserAccountId: unknown;
-  inviteeIdentifierHash: Array<number>;
+  expiresAt: string;
+  invitedByUserAccountId: string;
+  inviteeIdentifierHash: Array<unknown>;
   inviteeIdentifierType: string;
-  organisationId: unknown;
+  organisationId: string;
   role: string;
-  tokenHash: Array<number>;
+  tokenHash: Array<unknown>;
 };
 
 export type RevokeInvitationInput = {
-  invitationId: unknown;
-  revokedByUserAccountId: unknown;
+  invitationId: string;
+  revokedByUserAccountId: string;
+};
+
+export type SubscriptionStatusType =
+  | 'ACTIVE'
+  | 'CANCELED'
+  | 'INCOMPLETE'
+  | 'INCOMPLETE_EXPIRED'
+  | 'PAST_DUE'
+  | 'SUSPENDED'
+  | 'TRIALING';
+
+export type UnlockCandidateProfileInput = {
+  callerUserId: string;
+  candidateProfileId: string;
+  idempotencyKey?: string | null | undefined;
+  organisationId: string;
 };
 
 export type GetVersionQueryVariables = Exact<{ [key: string]: never }>;
@@ -42,72 +70,72 @@ export type JobFamiliesQueryVariables = Exact<{ [key: string]: never }>;
 
 export type JobFamiliesQuery = {
   jobFamilies: Array<{
-    id: unknown;
+    id: number;
     code: string;
     name: string;
     parentCode: string | null;
     parentName: string | null;
-    taxonomyVersionId: unknown;
-    taxonomyVersion: string;
+    taxonomyVersionId: number;
+    taxonomyVersion: string | null;
     isActive: boolean;
-    createdAt: unknown;
+    createdAt: string | null;
   }>;
 };
 
 export type RolesQueryVariables = Exact<{
-  jobFamilyId?: unknown;
+  jobFamilyId?: number | null | undefined;
 }>;
 
 export type RolesQuery = {
   roles: Array<{
-    id: unknown;
+    id: number;
     canonicalName: string;
     slug: string;
-    jobFamilyId: unknown;
-    jobFamilyCode: string;
-    jobFamilyName: string;
-    taxonomyVersionId: unknown;
-    taxonomyVersion: string;
+    jobFamilyId: number;
+    jobFamilyCode: string | null;
+    jobFamilyName: string | null;
+    taxonomyVersionId: number;
+    taxonomyVersion: string | null;
     isActive: boolean;
-    validFrom: unknown;
-    validTo: unknown;
-    createdAt: unknown;
+    validFrom: string | null;
+    validTo: string | null;
+    createdAt: string | null;
   }>;
 };
 
 export type SpecialisationsQueryVariables = Exact<{
-  roleId?: unknown;
+  roleId?: number | null | undefined;
 }>;
 
 export type SpecialisationsQuery = {
   specialisations: Array<{
-    id: unknown;
-    roleId: unknown;
-    roleCanonicalName: string;
-    roleSlug: string;
+    id: number;
+    roleId: number;
+    roleCanonicalName: string | null;
+    roleSlug: string | null;
     name: string;
     code: string;
     parentCode: string | null;
     parentName: string | null;
     isActive: boolean;
-    createdAt: unknown;
+    createdAt: string | null;
   }>;
 };
 
 export type WorkContextsQueryVariables = Exact<{
-  roleId?: unknown;
+  roleId?: number | null | undefined;
 }>;
 
 export type WorkContextsQuery = {
   workContexts: Array<{
-    id: unknown;
-    roleId: unknown;
-    roleCanonicalName: string;
-    roleSlug: string;
+    id: number;
+    roleId: number;
+    roleCanonicalName: string | null;
+    roleSlug: string | null;
     code: string;
     name: string;
     isActive: boolean;
-    createdAt: unknown;
+    createdAt: string | null;
   }>;
 };
 
@@ -115,16 +143,16 @@ export type SkillsQueryVariables = Exact<{ [key: string]: never }>;
 
 export type SkillsQuery = {
   skills: Array<{
-    id: unknown;
+    id: number;
     code: string;
     name: string;
     description: string | null;
     parentCode: string | null;
     parentName: string | null;
-    taxonomyVersionId: unknown;
-    taxonomyVersion: string;
+    taxonomyVersionId: number;
+    taxonomyVersion: string | null;
     isActive: boolean;
-    createdAt: unknown;
+    createdAt: string | null;
   }>;
 };
 
@@ -132,12 +160,12 @@ export type TaxonomyVersionsQueryVariables = Exact<{ [key: string]: never }>;
 
 export type TaxonomyVersionsQuery = {
   taxonomyVersions: Array<{
-    id: unknown;
+    id: number;
     semanticVersion: string;
     status: string;
     releaseNotes: string | null;
-    effectiveFrom: unknown;
-    createdAt: unknown;
+    effectiveFrom: string | null;
+    createdAt: string | null;
   }>;
 };
 
@@ -157,7 +185,7 @@ export type GeographiesQuery = {
     parentName: string | null;
     latitude: number | null;
     longitude: number | null;
-    createdAt: unknown;
+    createdAt: string | null;
   }>;
 };
 
@@ -177,9 +205,155 @@ export type GeographyHierarchyQuery = {
     parentName: string | null;
     latitude: number | null;
     longitude: number | null;
-    createdAt: unknown;
+    createdAt: string | null;
   }>;
 };
+
+export type JobSeekerJobDetailQueryVariables = Exact<{
+  id: string;
+}>;
+
+export type JobSeekerJobDetailQuery = {
+  jobDetail: {
+    id: string;
+    jobPostingId: string;
+    title: string;
+    organisationName: string;
+    description: string;
+    roleName: string | null;
+    primaryCity: string | null;
+    primaryState: string | null;
+    minSalary: number | null;
+    maxSalary: number | null;
+    currency: string;
+    payFrequency: string | null;
+    workMode: string;
+    engagementMode: string;
+    shiftType: string | null;
+    workContext: string | null;
+    minExperienceMonths: number | null;
+    maxExperienceMonths: number | null;
+    fresherFriendly: boolean;
+    minEducationLevelCode: string | null;
+    courseCode: string | null;
+    vacancyCount: number | null;
+    postedAt: string | null;
+    expiresAt: string | null;
+    hasBonus: boolean;
+    hasIncentive: boolean;
+  } | null;
+};
+
+export type CandidateAccessStatusQueryVariables = Exact<{
+  organisationId: string;
+}>;
+
+export type CandidateAccessStatusQuery = {
+  candidateAccessStatus: { freeLimit: number; freeUsed: number; freeRemaining: number };
+};
+
+export type UnlockCandidateProfileMutationVariables = Exact<{
+  input: UnlockCandidateProfileInput;
+}>;
+
+export type UnlockCandidateProfileMutation = {
+  unlockCandidateProfile: {
+    success: boolean;
+    accessSource: string;
+    freeLimit: number;
+    freeUsed: number;
+    freeRemaining: number;
+    paywallRequired: boolean;
+    errorCode: string | null;
+    errorMessage: string | null;
+  };
+};
+
+export type GetPlansQueryVariables = Exact<{ [key: string]: never }>;
+
+export type GetPlansQuery = {
+  getPlans: Array<{
+    monthlyAmount: number | null;
+    yearlyAmount: number | null;
+    currency: string;
+    freeTrialDays: number | null;
+    id: string;
+    code: string;
+    name: string;
+    description: string | null;
+    isActive: boolean;
+    createdAt: string;
+  }>;
+};
+
+export type GetSubscriptionQueryVariables = Exact<{
+  organisationId: string;
+}>;
+
+export type GetSubscriptionQuery = {
+  getSubscription: {
+    id: string;
+    planId: string;
+    planCode: string;
+    planName: string;
+    status: SubscriptionStatusType;
+    currentPeriodStart: string;
+    currentPeriodEnd: string;
+    cancelAtPeriodEnd: boolean;
+    createdAt: string;
+  } | null;
+};
+
+export type GetUsageQueryVariables = Exact<{
+  organisationId: string;
+}>;
+
+export type GetUsageQuery = {
+  getUsage: {
+    freeCandidateUnlockLimit: number;
+    freeCandidateUnlockUsed: number;
+    freeCandidateUnlockRemaining: number;
+  };
+};
+
+export type CreateCheckoutSessionMutationVariables = Exact<{
+  input: CreateCheckoutSessionInputTypeInput;
+}>;
+
+export type CreateCheckoutSessionMutation = {
+  createCheckoutSession: {
+    checkoutUrl: string;
+    sessionId: string;
+    providerSessionId: string;
+    success: boolean;
+    errorCode: string | null;
+    errorMessage: string | null;
+  };
+};
+
+export type ChangePlanMutationVariables = Exact<{
+  input: ChangePlanInputTypeInput;
+}>;
+
+export type ChangePlanMutation = {
+  changePlan: {
+    id: string;
+    planId: string;
+    planCode: string;
+    planName: string;
+    status: SubscriptionStatusType;
+    currentPeriodStart: string;
+    currentPeriodEnd: string;
+    cancelAtPeriodEnd: boolean;
+    createdAt: string;
+  };
+};
+
+export type CancelSubscriptionMutationVariables = Exact<{
+  organisationId: string;
+}>;
+
+export type CancelSubscriptionMutation = { cancelSubscription: boolean };
 
 export type MyOrganisationsQueryVariables = Exact<{ [key: string]: never }>;
 
@@ -192,9 +366,9 @@ export type MyOrganisationsQuery = {
     employeeBand: string | null;
     organisationType: string | null;
     nic2025Code: string | null;
-    verificationStatus: string;
-    createdAt: unknown;
-    role: string;
+    verificationStatus: string | null;
+    createdAt: string | null;
+    role: string | null;
   }>;
 };
 
@@ -205,13 +379,13 @@ export type CreateOrganisationMutationVariables = Exact<{
 export type CreateOrganisationMutation = {
   createOrganisation: {
     isActive: boolean;
-    organisationId: string | null;
+    organisationId: string;
     legalName: string | null;
     tradeName: string | null;
     sector: string | null;
     employeeBand: string | null;
     role: string | null;
-    createdAt: unknown;
+    createdAt: string | null;
     errorCode: string | null;
     errorMessage: string | null;
   };
@@ -231,8 +405,8 @@ export type InviteMemberMutation = {
 };
 
 export type PendingInvitationsQueryVariables = Exact<{
-  organisationId: unknown;
-  callerUserAccountId: unknown;
+  organisationId: string;
+  callerUserAccountId: string;
 }>;
 
 export type PendingInvitationsQuery = {
@@ -243,8 +417,8 @@ export type PendingInvitationsQuery = {
     inviteeIdentifierType: string;
     role: string;
     status: string;
-    expiresAt: unknown;
-    createdAt: unknown;
+    expiresAt: string;
+    createdAt: string;
   }>;
 };
 
@@ -627,6 +801,451 @@ export const GeographyHierarchyDocument = {
     },
   ],
 } as unknown as DocumentNode<GeographyHierarchyQuery, GeographyHierarchyQueryVariables>;
+export const JobSeekerJobDetailDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'JobSeekerJobDetail' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'jobDetail' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'id' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'id' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'jobPostingId' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'title' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'organisationName' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'description' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'roleName' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'primaryCity' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'primaryState' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'minSalary' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'maxSalary' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'currency' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'payFrequency' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'workMode' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'engagementMode' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'shiftType' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'workContext' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'minExperienceMonths' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'maxExperienceMonths' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'fresherFriendly' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'minEducationLevelCode' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'courseCode' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'vacancyCount' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'postedAt' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'expiresAt' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'hasBonus' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'hasIncentive' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<JobSeekerJobDetailQuery, JobSeekerJobDetailQueryVariables>;
+export const CandidateAccessStatusDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'CandidateAccessStatus' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'organisationId' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            alias: { kind: 'Name', value: 'candidateAccessStatus' },
+            name: { kind: 'Name', value: 'usage' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'organisationId' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'organisationId' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                {
+                  kind: 'Field',
+                  alias: { kind: 'Name', value: 'freeLimit' },
+                  name: { kind: 'Name', value: 'freeCandidateUnlockLimit' },
+                },
+                {
+                  kind: 'Field',
+                  alias: { kind: 'Name', value: 'freeUsed' },
+                  name: { kind: 'Name', value: 'freeCandidateUnlockUsed' },
+                },
+                {
+                  kind: 'Field',
+                  alias: { kind: 'Name', value: 'freeRemaining' },
+                  name: { kind: 'Name', value: 'freeCandidateUnlockRemaining' },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<CandidateAccessStatusQuery, CandidateAccessStatusQueryVariables>;
+export const UnlockCandidateProfileDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'UnlockCandidateProfile' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'UnlockCandidateProfileInput' },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'unlockCandidateProfile' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'success' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'accessSource' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'freeLimit' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'freeUsed' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'freeRemaining' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'paywallRequired' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'errorCode' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'errorMessage' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<
+  UnlockCandidateProfileMutation,
+  UnlockCandidateProfileMutationVariables
+>;
+export const GetPlansDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'GetPlans' },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'getPlans' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'monthlyAmount' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'yearlyAmount' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'currency' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'freeTrialDays' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'code' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'name' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'description' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'isActive' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<GetPlansQuery, GetPlansQueryVariables>;
+export const GetSubscriptionDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'GetSubscription' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'organisationId' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            alias: { kind: 'Name', value: 'getSubscription' },
+            name: { kind: 'Name', value: 'subscription' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'organisationId' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'organisationId' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'planId' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'planCode' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'planName' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'status' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'currentPeriodStart' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'currentPeriodEnd' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'cancelAtPeriodEnd' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<GetSubscriptionQuery, GetSubscriptionQueryVariables>;
+export const GetUsageDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'GetUsage' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'organisationId' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            alias: { kind: 'Name', value: 'getUsage' },
+            name: { kind: 'Name', value: 'usage' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'organisationId' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'organisationId' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'freeCandidateUnlockLimit' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'freeCandidateUnlockUsed' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'freeCandidateUnlockRemaining' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<GetUsageQuery, GetUsageQueryVariables>;
+export const CreateCheckoutSessionDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'CreateCheckoutSession' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+          type: {
+            kind: 'NonNullType',
+            type: {
+              kind: 'NamedType',
+              name: { kind: 'Name', value: 'CreateCheckoutSessionInputTypeInput' },
+            },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'createCheckoutSession' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'checkoutUrl' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'sessionId' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'providerSessionId' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'success' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'errorCode' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'errorMessage' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<CreateCheckoutSessionMutation, CreateCheckoutSessionMutationVariables>;
+export const ChangePlanDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'ChangePlan' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'ChangePlanInputTypeInput' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'changePlan' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'planId' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'planCode' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'planName' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'status' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'currentPeriodStart' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'currentPeriodEnd' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'cancelAtPeriodEnd' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<ChangePlanMutation, ChangePlanMutationVariables>;
+export const CancelSubscriptionDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'CancelSubscription' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'organisationId' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'cancelSubscription' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'organisationId' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'organisationId' } },
+              },
+            ],
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<CancelSubscriptionMutation, CancelSubscriptionMutationVariables>;
 export const MyOrganisationsDocument = {
   kind: 'Document',
   definitions: [

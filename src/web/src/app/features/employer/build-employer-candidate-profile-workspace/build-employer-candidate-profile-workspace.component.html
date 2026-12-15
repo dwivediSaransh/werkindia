@@ -1,0 +1,334 @@
+<div class="workspace-container" data-testid="workspace-container">
+  <!-- Navigation Header -->
+  <header class="workspace-header">
+    <button class="btn-back" data-testid="back-btn" (click)="onBack()">← Back to Jobs</button>
+    <div class="header-titles">
+      <h1 class="page-title">Candidate Profile Workspace</h1>
+      <p class="page-subtitle">
+        Talent pool pipeline, stage attribution, recruiter notes, and tag management
+      </p>
+    </div>
+  </header>
+
+  <!-- Loading Skeleton State -->
+  @if (isLoading()) {
+    <div class="skeleton-wrapper" data-testid="loading-skeleton">
+      <div class="skeleton-card header-skeleton"></div>
+      <div class="skeleton-grid">
+        <div class="skeleton-card main-skeleton"></div>
+        <div class="skeleton-card side-skeleton"></div>
+      </div>
+    </div>
+  }
+
+  <!-- Error State -->
+  @if (isError()) {
+    <div class="error-wrapper" data-testid="error-state">
+      <div class="error-card">
+        <span class="error-icon">✕</span>
+        <div class="error-body">
+          <h3 class="error-title">Unable to load workspace</h3>
+          <p class="error-code" data-testid="error-code">Code: {{ vm().errorCode }}</p>
+          <p class="error-message" data-testid="error-message">{{ vm().errorMessage }}</p>
+        </div>
+        <button class="btn-retry" data-testid="retry-btn" (click)="onRetry()">Retry</button>
+      </div>
+    </div>
+  }
+
+  <!-- Success View -->
+  @if (isSuccess()) {
+    <!-- Inline action error if any -->
+    @if (vm().errorCode && !isError()) {
+      <div class="inline-error-banner" data-testid="inline-error">
+        <span>⚠ Error ({{ vm().errorCode }}): {{ vm().errorMessage }}</span>
+      </div>
+    }
+
+    <div class="workspace-layout">
+      <!-- Left Column: Candidate Summary & Notes -->
+      <div class="main-column">
+        <!-- Candidate Profile Summary Card -->
+        <section class="card summary-card" data-testid="candidate-summary">
+          <div class="summary-header">
+            <div>
+              <h2 class="candidate-name" data-testid="candidate-name">
+                {{ candidate()?.displayName }}
+              </h2>
+              <span class="candidate-city">{{ candidate()?.currentCity }}</span>
+            </div>
+            <div class="status-badge-wrap">
+              @if (candidate()?.isUnlocked) {
+                <span class="badge-unlocked" data-testid="candidate-status"
+                  >✓ Contact Unlocked</span
+                >
+              } @else {
+                <span class="badge-locked" data-testid="candidate-status">🔒 Contact Masked</span>
+              }
+            </div>
+          </div>
+
+          <div class="candidate-details-grid">
+            <div class="detail-item">
+              <span class="detail-label">Experience</span>
+              <span class="detail-value">{{ candidate()?.experienceYears }} Years</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Education</span>
+              <span class="detail-value">{{ candidate()?.highestEducation }}</span>
+            </div>
+            <div class="detail-item contact-item" data-testid="contact-info">
+              <iw-integrate-contact-reveal-in-unlocked-candidate-view
+                [organisationId]="vm().organisationId"
+                [candidateProfileId]="vm().candidateProfileId"
+              />
+            </div>
+          </div>
+
+          <div class="skills-wrap">
+            <span class="skills-label">Skills:</span>
+            <div class="skills-list">
+              @for (skill of candidate()?.skills; track skill) {
+                <span class="skill-chip">{{ skill }}</span>
+              }
+            </div>
+          </div>
+        </section>
+
+        <!-- Recruiter Notes Section -->
+        <section class="card notes-section" data-testid="notes-section">
+          <div class="section-header">
+            <h3 class="section-title">Internal Recruiter Notes</h3>
+            <span class="notes-count">({{ notes().length }})</span>
+          </div>
+          <p class="section-hint">
+            Recruiter notes are confidential and never visible to the candidate.
+          </p>
+
+          <!-- Notes List -->
+          <div class="notes-list" data-testid="notes-list">
+            @if (notes().length === 0) {
+              <p class="empty-state-text" data-testid="empty-notes">
+                No notes added yet for this candidate.
+              </p>
+            }
+            @for (note of notes(); track note.id) {
+              <div class="note-item" data-testid="note-item">
+                <div class="note-meta">
+                  <span class="note-author"
+                    >Recruiter ({{ note.authorUserAccountId | slice: 0 : 8 }})</span
+                  >
+                  <span class="note-date">{{ note.createdAt | date: 'short' }}</span>
+                </div>
+                <p class="note-body">{{ note.note }}</p>
+              </div>
+            }
+          </div>
+
+          <!-- Add Note Form -->
+          <div class="add-note-form">
+            <textarea
+              class="note-textarea"
+              data-testid="new-note-input"
+              rows="3"
+              placeholder="Add confidential feedback, interview observations, or salary notes..."
+              [ngModel]="vm().newNoteText"
+              (ngModelChange)="onNoteTextChange($event)"
+              [disabled]="isActionPending()"
+            ></textarea>
+            <div class="add-note-actions">
+              <button
+                class="btn-primary"
+                data-testid="add-note-btn"
+                (click)="onAddNote()"
+                [disabled]="isActionPending() || !vm().newNoteText.trim()"
+              >
+                @if (isActionPending()) {
+                  <span>Saving...</span>
+                } @else {
+                  <span>Add Note</span>
+                }
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Pipeline Stage, Recruiter Owner, Tags, Linked Jobs -->
+      <aside class="side-column">
+        <!-- Stage Transition Control -->
+        <section class="card stage-section" data-testid="stage-selector">
+          <h3 class="section-title">Hiring Funnel Stage</h3>
+          <p class="section-hint">
+            Current stage: <strong>{{ currentStage() }}</strong>
+          </p>
+
+          <div class="stage-control-group">
+            <select
+              class="form-select"
+              data-testid="stage-select"
+              [ngModel]="vm().selectedStage"
+              (ngModelChange)="onStageChange($event)"
+              [disabled]="isActionPending()"
+            >
+              @for (stg of stagesList; track stg) {
+                <option [value]="stg">{{ stg }}</option>
+              }
+            </select>
+            <button
+              class="btn-secondary"
+              data-testid="stage-update-btn"
+              (click)="onUpdateStage()"
+              [disabled]="isActionPending() || vm().selectedStage === currentStage()"
+            >
+              Update Stage
+            </button>
+          </div>
+
+          <div class="pipeline-meta">
+            <div class="meta-row">
+              <span class="meta-label">Source:</span>
+              <span class="meta-value">{{ relationship()?.source ?? 'APPLICATION' }}</span>
+            </div>
+            <div class="meta-row">
+              <span class="meta-label">First Seen:</span>
+              <span class="meta-value">{{
+                relationship()?.firstInteractionAt | date: 'mediumDate'
+              }}</span>
+            </div>
+            <div class="meta-row">
+              <span class="meta-label">Last Interaction:</span>
+              <span class="meta-value">{{
+                relationship()?.lastInteractionAt | date: 'short'
+              }}</span>
+            </div>
+            @if (relationship()?.doNotContact) {
+              <div class="dnc-warning" data-testid="dnc-warning">⚠ Do Not Contact Flagged</div>
+            }
+          </div>
+        </section>
+
+        <!-- Recruiter Owner Assignment -->
+        <section class="card owner-section" data-testid="owner-section">
+          <h3 class="section-title">Recruiter Owner</h3>
+          <p class="section-hint">
+            Current Owner:
+            <strong>{{ relationship()?.ownerUserAccountId ?? 'Unassigned' }}</strong>
+          </p>
+
+          <div class="owner-control-group">
+            <input
+              type="text"
+              class="form-input"
+              data-testid="owner-input"
+              placeholder="Enter Recruiter User Account UUID"
+              [ngModel]="vm().newOwnerId"
+              (ngModelChange)="onOwnerIdChange($event)"
+              [disabled]="isActionPending()"
+            />
+            <button
+              class="btn-secondary"
+              data-testid="owner-assign-btn"
+              (click)="onAssignOwner()"
+              [disabled]="isActionPending()"
+            >
+              Assign Owner
+            </button>
+          </div>
+        </section>
+
+        <!-- Organisation Tags Section -->
+        <section class="card tags-section" data-testid="tags-section">
+          <div class="section-header">
+            <h3 class="section-title">Candidate Tags</h3>
+            <span class="tags-count">({{ tags().length }})</span>
+          </div>
+
+          <!-- Assigned Tags -->
+          <div class="tags-list" data-testid="tags-list">
+            @if (tags().length === 0) {
+              <p class="empty-state-text" data-testid="empty-tags">No tags assigned.</p>
+            }
+            @for (t of tags(); track t.id) {
+              <span class="tag-badge" data-testid="tag-badge">
+                {{ t.name }}
+                <button
+                  class="btn-tag-remove"
+                  data-testid="remove-tag-btn"
+                  [attr.aria-label]="'Remove tag ' + t.name"
+                  (click)="onRemoveTag(t.id)"
+                  [disabled]="isActionPending()"
+                >
+                  ×
+                </button>
+              </span>
+            }
+          </div>
+
+          <!-- Assign Existing Tag -->
+          <div class="assign-tag-group">
+            <select
+              class="form-select"
+              data-testid="tag-select"
+              [ngModel]="vm().selectedTagId"
+              (ngModelChange)="onTagSelectChange($event)"
+              [disabled]="isActionPending()"
+            >
+              <option value="">-- Select Tag to Assign --</option>
+              @for (avTag of availableTags(); track avTag.id) {
+                <option [value]="avTag.id">{{ avTag.name }}</option>
+              }
+            </select>
+            <button
+              class="btn-secondary"
+              data-testid="assign-tag-btn"
+              (click)="onAssignTag()"
+              [disabled]="isActionPending() || !vm().selectedTagId"
+            >
+              Assign
+            </button>
+          </div>
+
+          <!-- Create New Tag -->
+          <div class="create-tag-group">
+            <input
+              type="text"
+              class="form-input"
+              data-testid="new-tag-input"
+              placeholder="Create new tag (e.g. ImmediateJoiner)"
+              [ngModel]="vm().newTagName"
+              (ngModelChange)="onNewTagNameChange($event)"
+              [disabled]="isActionPending()"
+            />
+            <button
+              class="btn-outline"
+              data-testid="add-tag-btn"
+              (click)="onCreateTag()"
+              [disabled]="isActionPending() || !vm().newTagName.trim()"
+            >
+              + Tag
+            </button>
+          </div>
+        </section>
+
+        <!-- Related Jobs / Applications Section -->
+        <section class="card jobs-section" data-testid="related-jobs-section">
+          <h3 class="section-title">Related Applications / Jobs</h3>
+          <p class="section-hint">Job postings linked to this candidate relationship.</p>
+
+          <div class="jobs-list" data-testid="jobs-list">
+            @if (linkedJobIds().length === 0) {
+              <p class="empty-state-text" data-testid="empty-jobs">No job postings linked yet.</p>
+            }
+            @for (jobId of linkedJobIds(); track jobId) {
+              <div class="job-link-item" data-testid="job-link-item">
+                <span class="job-icon">💼</span>
+                <span class="job-id">Job ID: {{ jobId | slice: 0 : 13 }}...</span>
+              </div>
+            }
+          </div>
+        </section>
+      </aside>
+    </div>
+  }
+</div>

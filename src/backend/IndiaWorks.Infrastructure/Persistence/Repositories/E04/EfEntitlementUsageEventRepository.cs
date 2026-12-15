@@ -11,4 +11,10 @@ public sealed class EfEntitlementUsageEventRepository(AppDbContext dbContext) : 
         dbContext.EntitlementUsageEvents.Add(usageEvent);
         return Task.CompletedTask;
     }
+
+    public Task<bool> ExistsByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken = default)
+    {
+        return dbContext.EntitlementUsageEvents
+            .AnyAsync(e => e.IdempotencyKey == idempotencyKey, cancellationToken);
+    }
 }

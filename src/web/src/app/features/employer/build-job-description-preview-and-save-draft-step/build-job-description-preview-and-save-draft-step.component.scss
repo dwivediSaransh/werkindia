@@ -1,0 +1,454 @@
+/* Job description, preview and save-draft step styles */
+
+.step-container {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px;
+  font-family: inherit;
+}
+
+/* ── Loading ───────────────────────────────────────────────────────────── */
+
+.loading-spinner {
+  text-align: center;
+  padding: 40px;
+}
+
+.spinner {
+  border: 4px solid rgba(0, 0, 0, 0.1);
+  border-left-color: #0f766e;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 16px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── Header / progress ─────────────────────────────────────────────────── */
+
+.step-header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.step-header h2 {
+  color: #2c3e50;
+  margin-bottom: 8px;
+}
+
+.step-header p {
+  color: #7f8c8d;
+  font-size: 14px;
+  margin: 0;
+}
+
+.progress-bar {
+  background-color: #ecf0f1;
+  border-radius: 4px;
+  height: 8px;
+  overflow: hidden;
+  margin: 8px 0;
+}
+
+.progress-fill {
+  background-color: #0f766e;
+  height: 100%;
+  transition: width 0.3s ease;
+}
+
+/* ── Step rail ─────────────────────────────────────────────────────────── */
+
+.step-rail {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.step-button {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 8px;
+  border: 1px solid #dfe6e9;
+  border-radius: 8px;
+  background-color: #fff;
+  color: #2c3e50;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.step-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.step-button .step-number {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background-color: #bdc3c7;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.step-button.active {
+  border-color: #0f766e;
+  background-color: #f0f7ff;
+}
+
+.step-button.active .step-number {
+  background-color: #0f766e;
+}
+
+.step-button.completed .step-number {
+  background-color: #27ae60;
+}
+
+.step-button .step-label {
+  text-align: center;
+  line-height: 1.2;
+}
+
+/* ── Content ───────────────────────────────────────────────────────────── */
+
+.step-content {
+  margin-bottom: 20px;
+}
+
+.section-intro {
+  color: #7f8c8d;
+  font-size: 14px;
+  margin: 0 0 16px;
+}
+
+.empty-state {
+  color: #7f8c8d;
+  background-color: #f7fafc;
+  border: 1px dashed #dfe6e9;
+  border-radius: 8px;
+  padding: 16px;
+  text-align: center;
+  margin: 0 0 16px;
+}
+
+/* ── Structured summary ────────────────────────────────────────────────── */
+
+.summary-section {
+  border: 1px solid #dfe6e9;
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 20px;
+  background-color: #fbfdff;
+}
+
+.summary-section h3 {
+  color: #2c3e50;
+  margin: 0 0 12px;
+  font-size: 16px;
+}
+
+.summary-block {
+  margin-bottom: 12px;
+}
+
+.summary-block:last-child {
+  margin-bottom: 0;
+}
+
+.summary-block h4,
+.summary-block h5 {
+  color: #34495e;
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
+.summary-block ul {
+  margin: 0;
+  padding-left: 20px;
+  color: #2c3e50;
+  font-size: 14px;
+}
+
+.summary-block li {
+  margin-bottom: 4px;
+}
+
+/* ── Fields ────────────────────────────────────────────────────────────── */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.field label {
+  font-weight: 500;
+  color: #2c3e50;
+  font-size: 14px;
+}
+
+.field input,
+.field textarea {
+  padding: 10px 12px;
+  border: 1px solid #bdc3c7;
+  border-radius: 4px;
+  font-size: 16px;
+  font-family: inherit;
+  background-color: #fff;
+}
+
+.field textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.field input:focus,
+.field textarea:focus {
+  outline: none;
+  border-color: #0f766e;
+  box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+}
+
+.field input[aria-invalid='true'],
+.field textarea[aria-invalid='true'] {
+  border-color: #e74c3c;
+}
+
+.field-hint {
+  color: #95a5a6;
+  font-size: 12px;
+  margin: 0;
+}
+
+.btn-add {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1px dashed #0f766e;
+  border-radius: 6px;
+  background-color: #f0f7ff;
+  color: #0f766e;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-add:disabled {
+  border-color: #bdc3c7;
+  background-color: #f7fafc;
+  color: #95a5a6;
+  cursor: not-allowed;
+}
+
+/* ── Preview ───────────────────────────────────────────────────────────── */
+
+.preview-card {
+  border: 1px solid #dfe6e9;
+  border-radius: 8px;
+  padding: 20px;
+  background-color: #fff;
+  margin-bottom: 16px;
+}
+
+.preview-card h3 {
+  color: #2c3e50;
+  margin: 0 0 12px;
+}
+
+.preview-description {
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  font-family: inherit;
+  font-size: 15px;
+  color: #2c3e50;
+  margin: 0 0 20px;
+}
+
+.preview-summary {
+  border-top: 1px solid #ecf0f1;
+  padding-top: 16px;
+}
+
+.preview-summary h4 {
+  color: #2c3e50;
+  margin: 0 0 12px;
+  font-size: 15px;
+}
+
+.save-note {
+  color: #7f8c8d;
+  font-size: 14px;
+  margin: 0 0 16px;
+}
+
+/* ── Validation / error states ─────────────────────────────────────────── */
+
+.validation-error {
+  color: #c0392b;
+  background-color: #fdecea;
+  border: 1px solid #e74c3c;
+  border-radius: 6px;
+  padding: 12px;
+  font-size: 14px;
+  margin-bottom: 16px;
+}
+
+.validation-error .error-code {
+  font-family: monospace;
+  margin-left: 6px;
+}
+
+.submitting-note {
+  color: #7f8c8d;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+
+/* ── Actions ───────────────────────────────────────────────────────────── */
+
+.step-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.btn-next,
+.btn-back,
+.btn-submit,
+.btn-retry,
+.btn-reset {
+  min-height: 44px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 4px;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.btn-next {
+  background-color: #34495e;
+  color: #fff;
+}
+
+.btn-back {
+  background-color: #95a5a6;
+  color: #fff;
+}
+
+.btn-submit {
+  background-color: #0f766e;
+  color: #fff;
+}
+
+.btn-retry {
+  background-color: #f39c12;
+  color: #fff;
+}
+
+.btn-reset {
+  background-color: #95a5a6;
+  color: #fff;
+  margin-left: 8px;
+}
+
+.btn-next:disabled,
+.btn-back:disabled,
+.btn-submit:disabled {
+  background-color: #bdc3c7;
+  cursor: not-allowed;
+}
+
+/* ── Terminal states ───────────────────────────────────────────────────── */
+
+.success-state,
+.error-state {
+  text-align: center;
+  padding: 40px 20px;
+  border-radius: 8px;
+}
+
+.success-state {
+  background-color: #eafaf1;
+  border: 1px solid #27ae60;
+}
+
+.error-state {
+  background-color: #fdecea;
+  border: 1px solid #e74c3c;
+}
+
+.success-icon,
+.error-icon {
+  font-size: 40px;
+  display: block;
+  margin-bottom: 12px;
+}
+
+.success-icon {
+  color: #27ae60;
+}
+
+.error-icon {
+  color: #e74c3c;
+}
+
+.success-state h3,
+.error-state h3 {
+  color: #2c3e50;
+  margin: 0 0 12px;
+}
+
+.result-summary,
+.draft-id {
+  font-family: monospace;
+  color: #2c3e50;
+  word-break: break-all;
+}
+
+.error-code {
+  font-family: monospace;
+  color: #c0392b;
+  margin-bottom: 16px;
+}
+
+/* ── Responsive (employer step stays usable on small screens) ──────────── */
+
+@media (max-width: 480px) {
+  .step-container {
+    padding: 12px;
+  }
+
+  .step-rail {
+    flex-direction: column;
+  }
+
+  .step-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .btn-next,
+  .btn-back,
+  .btn-submit {
+    width: 100%;
+  }
+
+  .preview-card {
+    padding: 14px;
+  }
+}

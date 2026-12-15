@@ -2,6 +2,30 @@
   box-sizing: border-box;
 }
 
+// Responsive Breakpoints
+$breakpoint-mobile: 640px;
+$breakpoint-tablet: 1024px;
+$breakpoint-desktop: 1280px;
+
+// Mixins
+@mixin mobile-only {
+  @media (max-width: #{$breakpoint-mobile}) {
+    @content;
+  }
+}
+
+@mixin tablet-up {
+  @media (min-width: #{$breakpoint-mobile + 1px}) {
+    @content;
+  }
+}
+
+@mixin desktop-up {
+  @media (min-width: #{$breakpoint-tablet + 1px}) {
+    @content;
+  }
+}
+
 html {
   min-height: 100%;
   color-scheme: light;
@@ -20,9 +44,116 @@ body {
   min-height: 100%;
   margin: 0;
   background: #f5f7f2;
+  overflow-x: hidden;
 }
 
 button,
-input {
+input:not([type='checkbox']):not([type='radio']),
+select,
+textarea {
   font: inherit;
+  min-height: 44px; // WCAG 2.1 touch target minimum
+}
+
+:root {
+  --iw-brand: #0f766e;
+  --iw-brand-dark: #115e59;
+  --iw-ink: #15343b;
+  --iw-muted: #526575;
+  --iw-border: #cbd5df;
+  --iw-danger: #b42318;
+}
+
+:focus-visible {
+  outline: 3px solid #0f766e;
+  outline-offset: 3px;
+}
+
+input:not([type='checkbox']):not([type='radio']),
+select,
+textarea {
+  max-width: 100%;
+  color: var(--iw-ink);
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  min-height: 0;
+  accent-color: var(--iw-brand);
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+.iw-skip-link {
+  position: fixed;
+  left: 1rem;
+  top: -5rem;
+  z-index: 1000;
+  padding: 0.8rem 1rem;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: var(--iw-brand-dark);
+  &:focus {
+    top: 0.5rem;
+  }
+}
+
+.iw-field-error {
+  color: var(--iw-danger);
+  font-size: 0.875rem;
+  margin: 0.4rem 0;
+}
+.iw-field-help {
+  color: var(--iw-muted);
+  font-size: 0.875rem;
+  margin: 0.4rem 0 0.8rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+// Responsive utility classes
+.touch-target-min {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.responsive-container {
+  width: 100%;
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1rem;
+  padding-right: 1rem;
+
+  @include mobile-only {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+}
+
+.hide-mobile {
+  @include mobile-only {
+    display: none !important;
+  }
+}
+
+.hide-desktop {
+  @include desktop-up {
+    display: none !important;
+  }
+}
+
+[hidden] {
+  display: none !important;
 }

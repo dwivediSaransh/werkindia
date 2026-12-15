@@ -375,7 +375,76 @@ public sealed class ProvisionTests
         Assert.Equal("ORGANISATION_NOT_FOUND", result.ErrorCode);
         Assert.Contains("Organisation commercial access state not found", result.ErrorMessage);
     }
+
+    [Fact]
+    public async Task HandleAsync_ConcurrentFifthSlot_TrulyConcurrent_OnlyOneConsumesFreeSlot()
+    {
+        // Arrange: 4 existing unlocks, 4 used, 1 free slot remaining
+        var organisationId = Guid.NewGuid();
+        var callerId = Guid.NewGuid();
+
+        for (int i = 0; i < 4; i++)
+        {
+            var unlock = OrganisationCandidateUnlock.Create(
+                organisationId,
+                Guid.NewGuid(),
+                UnlockSource.FreeAllowance);
+            _candidateUnlockRepo.AddUnlock(unlock);
+        }
+
+        var accessState = OrganisationCommercialAccessState.Create(
+            organisationId,
+            freeCandidateUnlockLimit: 5,
+            ResetCadence.None);
+        for (int i = 0; i < 4; i++)
+        {
+            accessState.IncrementUsed();
+        }
+        _accessStateRepo.SetAccessState(accessState);
+        _entitlementEvaluatorRepo.SetEntitlementResult(false, false);
+
+        var candidateId1 = Guid.NewGuid();
+        var candidateId2 = Guid.NewGuid();
+
+        // Act: truly concurrent requests via Task.WhenAll
+        var task1 = _handler.HandleAsync(
+            new ProvisionCandidateUnlockRequest(
+                OrganisationId: organisationId,
+                CallerUserId: callerId,
+                CandidateProfileId: candidateId1),
+            CancellationToken.None);
+        var task2 = _handler.HandleAsync(
+            new ProvisionCandidateUnlockRequest(
+                OrganisationId: organisationId,
+                CallerUserId: callerId,
+                CandidateProfileId: candidateId2),
+            CancellationToken.None);
+
+        var results = await Task.WhenAll(task1, task2);
+        var result1 = results[0];
+        var result2 = results[1];
+
+        // Assert: one gets the free slot, the other hits paywall
+        var freeResult = result1.Success && result1.AccessSource == UnlockSource.FreeAllowance.ToString() ? result1 : result2;
+        var paywallResult = freeResult == result1 ? result2 : result1;
+
+        Assert.True(freeResult.Success);
+        Assert.Equal(UnlockSource.FreeAllowance.ToString(), freeResult.AccessSource);
+        Assert.Equal(5, freeResult.FreeUsed);
+        Assert.Equal(0, freeResult.FreeRemaining);
+        Assert.False(freeResult.PaywallRequired);
+
+        Assert.False(paywallResult.Success);
+        Assert.True(paywallResult.PaywallRequired);
+        Assert.Equal(5, paywallResult.FreeUsed);
+        Assert.Equal(0, paywallResult.FreeRemaining);
+
+        // Total unlocks: 4 existing + 1 new free = 5
+        Assert.Equal(5, _candidateUnlockRepo.Unlocks.Count);
+        Assert.Single(_paywallEventRepo.PaywallEvents);
+    }
 }
+
 
 // Fakes for the repositories
 public class FakeOrganisationCandidateUnlockRepository : IOrganisationCandidateUnlockRepository
@@ -402,6 +471,7 @@ public class FakeOrganisationCandidateUnlockRepository : IOrganisationCandidateU
         return Task.CompletedTask;
     }
 
+
     public Task SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         return Task.CompletedTask;
@@ -421,6 +491,7 @@ public class FakeOrganisationCommercialAccessStateRepository : IOrganisationComm
         return Task.FromResult(AccessState);
     }
 
+
     public Task SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         return Task.CompletedTask;
@@ -436,6 +507,7 @@ public class FakeCandidatePaywallEventRepository : ICandidatePaywallEventReposit
         PaywallEvents.Add(paywallEvent);
         return Task.CompletedTask;
     }
+
 
     public Task SaveChangesAsync(CancellationToken cancellationToken = default)
     {
@@ -543,6 +615,11 @@ public class FakeEntitlementUsageEventRepository : IEntitlementUsageEventReposit
     {
         UsageEvents.Add(paywallEvent);
         return Task.CompletedTask;
+    }
+
+    public Task<bool> ExistsByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult(UsageEvents.Any(e => e.IdempotencyKey == idempotencyKey));
     }
 
     public Task SaveChangesAsync(CancellationToken cancellationToken = default)

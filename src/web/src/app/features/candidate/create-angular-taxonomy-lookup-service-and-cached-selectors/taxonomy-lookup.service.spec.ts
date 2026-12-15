@@ -18,7 +18,7 @@ describe('TaxonomyLookupService', () => {
       taxonomyVersionId: 1,
       taxonomyVersion: '1.0.0',
       isActive: true,
-      createdAt: new Date(),
+      createdAt: new Date().toISOString(),
     },
     {
       id: 2,
@@ -29,7 +29,7 @@ describe('TaxonomyLookupService', () => {
       taxonomyVersionId: 1,
       taxonomyVersion: '1.0.0',
       isActive: false,
-      createdAt: new Date(),
+      createdAt: new Date().toISOString(),
     },
   ];
 
@@ -44,9 +44,9 @@ describe('TaxonomyLookupService', () => {
       taxonomyVersionId: 1,
       taxonomyVersion: '1.0.0',
       isActive: true,
-      validFrom: new Date(),
+      validFrom: new Date().toISOString(),
       validTo: null,
-      createdAt: new Date(),
+      createdAt: new Date().toISOString(),
     },
   ];
 
@@ -107,7 +107,7 @@ describe('TaxonomyLookupService', () => {
         parentCode: null,
         parentName: null,
         isActive: true,
-        createdAt: new Date(),
+        createdAt: new Date().toISOString(),
       },
     ];
 
@@ -133,7 +133,7 @@ describe('TaxonomyLookupService', () => {
         code: 'LMV',
         name: 'Light Motor Vehicle',
         isActive: true,
-        createdAt: new Date(),
+        createdAt: new Date().toISOString(),
       },
     ];
 

@@ -1,0 +1,61 @@
+<div class="exp-edu-filter">
+  <div class="filter-header">
+    <h3>Experience & Education</h3>
+    <button type="button" class="btn-reset" (click)="resetFilters()">Reset</button>
+  </div>
+
+  <form (ngSubmit)="emitFilters()">
+    <!-- Experience Buckets -->
+    <div class="filter-group">
+      <label>Experience Level</label>
+      <div class="options-grid">
+        <label *ngFor="let option of experienceOptions()" class="option-chip">
+          <input
+            type="checkbox"
+            [checked]="selectedExperienceBuckets().includes(option.id)"
+            (change)="toggleExperienceBucket(option.id)"
+          />
+          <span class="label">{{ option.label }}</span>
+          <span class="count">{{ option.count }}</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Education Levels -->
+    <div class="filter-group">
+      <label>Minimum Education</label>
+      <div class="options-grid">
+        <label *ngFor="let option of educationOptions()" class="option-chip">
+          <input
+            type="checkbox"
+            [checked]="selectedEducationLevels().includes(option.id)"
+            (change)="toggleEducationLevel(option.id)"
+          />
+          <span class="label">{{ option.label }}</span>
+          <span class="count">{{ option.count }}</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Course / Degrees -->
+    <div class="filter-group">
+      <label>Course / Qualification</label>
+      <div class="options-grid">
+        <label *ngFor="let option of courseOptions()" class="option-chip">
+          <input
+            type="checkbox"
+            [checked]="selectedCourseCodes().includes(option.id)"
+            (change)="toggleCourseCode(option.id)"
+          />
+          <span class="label">{{ option.label }}</span>
+          <span class="count">{{ option.count }}</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="filter-actions">
+      <button type="submit" class="btn-primary">Apply</button>
+      <button type="button" class="btn-secondary" (click)="resetFilters()">Clear</button>
+    </div>
+  </form>
+</div>

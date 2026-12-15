@@ -1,0 +1,85 @@
+<div class="application-flow-container">
+  @if (vm() === 'loading') {
+    <div class="loading-state">
+      <div class="loading-spinner"></div>
+      <p>Loading job details...</p>
+    </div>
+  } @else if (vm() === 'empty') {
+    <div class="empty-state">
+      <p>No job selected. Please select a job to apply.</p>
+      <a routerLink="/candidate/jobs" class="btn btn-secondary">Browse Jobs</a>
+    </div>
+  } @else if (vm() === 'error') {
+    <div class="error-state">
+      <p class="error-message">{{ errorMessage() }}</p>
+      @if (errorCode() === 'JOB_NOT_OPEN' || errorCode() === 'NOT_FOUND') {
+        <a routerLink="/candidate/jobs" class="btn btn-secondary">Browse Jobs</a>
+      } @else {
+        <button (click)="onRetry()" class="btn btn-outline">Retry</button>
+        <a routerLink="/candidate/jobs" class="btn btn-secondary ml-2">Browse Jobs</a>
+      }
+    </div>
+  } @else if (vm() === 'ready') {
+    <div class="ready-state">
+      <h2>Ready to apply for {{ jobTitle() }}</h2>
+      <p>All requirements are met. You can proceed with your application.</p>
+      @if (warnings().length > 0) {
+        <div class="warnings">
+          <h3>Note:</h3>
+          <ul>
+            @for (warning of warnings(); track warning) {
+              <li>{{ warning }}</li>
+            }
+          </ul>
+        </div>
+      }
+      <button (click)="onSubmit()" class="btn btn-primary">Submit Application</button>
+    </div>
+  } @else if (vm() === 'missing-fields') {
+    <div class="missing-fields-state">
+      <h2>Application for {{ jobTitle() }}</h2>
+      <p>Please provide the following information to complete your application:</p>
+
+      @if (warnings().length > 0) {
+        <div class="warnings">
+          <h3>Note:</h3>
+          <ul>
+            @for (warning of warnings(); track warning) {
+              <li>{{ warning }}</li>
+            }
+          </ul>
+        </div>
+      }
+
+      <form (ngSubmit)="onSubmit()" #appForm="ngForm">
+        <div class="form-group" *ngFor="let field of missingFields()">
+          <label>{{ field.label }}<span class="required">*</span></label>
+          <input
+            type="text"
+            class="form-control"
+            [(ngModel)]="formValues()[field.key]"
+            name="{{ field.key }}"
+            required
+          />
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Submit Application</button>
+          <button type="button" class="btn btn-outline ml-2" (click)="onRetry()">Back</button>
+        </div>
+      </form>
+    </div>
+  } @else if (vm() === 'submitting') {
+    <div class="submitting-state">
+      <p>Submitting your application...</p>
+      <div class="loading-spinner"></div>
+    </div>
+  } @else if (vm() === 'success') {
+    <div class="success-state">
+      <h2>Application Submitted!</h2>
+      <p>{{ actionMessage() }}</p>
+      <a routerLink="/candidate/applications" class="btn btn-primary">View My Applications</a>
+      <a routerLink="/candidate/jobs" class="btn btn-secondary ml-2">Browse More Jobs</a>
+    </div>
+  }
+</div>

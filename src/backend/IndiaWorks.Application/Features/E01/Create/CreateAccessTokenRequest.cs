@@ -20,7 +20,8 @@ public sealed record JwtSettings(
     string Issuer,
     string Audience,
     int AccessTokenSeconds = 900,
-    int RefreshTokenSeconds = 604800)
+    int RefreshTokenSeconds = 604800,
+    string? SigningKey = null)
 {
     public TimeSpan AccessTokenLifetime => TimeSpan.FromSeconds(AccessTokenSeconds);
 }

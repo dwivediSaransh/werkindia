@@ -21,6 +21,7 @@ public sealed class BillingWebhookInboxTests
             eventType,
             signatureVerified,
             payloadHash,
+            null, // metadata
             providerOccurredAt);
 
         Assert.NotEqual(Guid.Empty, webhookInbox.Id);
@@ -45,6 +46,7 @@ public sealed class BillingWebhookInboxTests
             "invoice.payment_succeeded",
             true,
             "sha256:5d41402abc4b2a76b9719d911017c592",
+            null, // metadata
             null);
 
         Assert.Null(webhookInbox.ProviderOccurredAt);
@@ -136,6 +138,7 @@ public sealed class BillingWebhookInboxTests
             eventType,
             signatureVerified,
             payloadHash,
+            null, // metadata
             providerOccurredAt ?? DateTime.UtcNow.AddMinutes(-5));
     }
 }

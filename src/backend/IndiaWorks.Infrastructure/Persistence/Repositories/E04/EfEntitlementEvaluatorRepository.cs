@@ -11,6 +11,7 @@ public sealed class EfEntitlementEvaluatorRepository(AppDbContext dbContext) : I
         return await dbContext.OrganisationSubscriptions
             .Where(s => s.OrganisationId == organisationId)
             .Where(s => s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Trialing)
+            .Where(s => s.CurrentPeriodStart <= DateTime.UtcNow && s.CurrentPeriodEnd > DateTime.UtcNow)
             .FirstOrDefaultAsync(cancellationToken);
     }
 

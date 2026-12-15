@@ -1,0 +1,115 @@
+<div class="reveal-container" data-testid="reveal-container">
+  <!-- Entitlement / Status Header Banner -->
+  <header class="entitlement-banner" data-testid="entitlement-banner">
+    <div class="entitlement-info">
+      <span class="entitlement-badge" data-testid="reveal-quota-badge">
+        {{ revealRemaining() }} of {{ revealLimit() }} free reveal quotas remaining
+      </span>
+      <span class="entitlement-sub">Reveal quota is shared across your organisation.</span>
+    </div>
+  </header>
+
+  <!-- Error banner -->
+  <div *ngIf="isError()" class="error-banner" role="alert" data-testid="reveal-error-banner">
+    <div class="error-content">
+      <span class="error-icon">&#9888;</span>
+      <div>
+        <h4 class="error-title">{{ vm().errorCode || 'Reveal Error' }}</h4>
+        <p class="error-message">{{ vm().errorMessage }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading skeleton -->
+  <div *ngIf="isLoading()" class="skeleton-card" data-testid="loading-skeleton">
+    <div class="skeleton-line"></div>
+    <div class="skeleton-line"></div>
+    <div class="skeleton-box"></div>
+    <div class="skeleton-line"></div>
+  </div>
+
+  <!-- Contact details section (Masked vs Revealed) -->
+  <section *ngIf="!isLoading() && !isError()" class="contact-section" data-testid="contact-section">
+    <h3 class="section-title">Direct Contact Information</h3>
+
+    <div
+      *ngIf="candidate()?.phone || candidate()?.email"
+      class="revealed-contacts"
+      data-testid="revealed-contacts"
+    >
+      <div *ngIf="candidate()?.phone" class="contact-row" data-testid="revealed-phone">
+        <span class="contact-label">Phone:</span>
+        <span class="contact-value phone-number">{{ candidate()?.phone }}</span>
+        <span class="verified-pill">Verified</span>
+      </div>
+      <div *ngIf="candidate()?.email" class="contact-row" data-testid="revealed-email">
+        <span class="contact-label">Email:</span>
+        <span class="contact-value">{{ candidate()?.email }}</span>
+      </div>
+    </div>
+
+    <div
+      *ngIf="!(candidate()?.phone || candidate()?.email)"
+      class="masked-contacts"
+      data-testid="masked-contacts"
+    >
+      <div class="contact-row masked-row">
+        <span class="contact-label">Phone:</span>
+        <span class="masked-value" data-testid="masked-phone"
+          >+91 &bull;&bull;&bull;&bull;&bull; &bull;&bull;&bull;&bull;&bull;</span
+        >
+      </div>
+      <div class="contact-row masked-row">
+        <span class="contact-label">Email:</span>
+        <span class="masked-value" data-testid="masked-email"
+          >&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;@&bull;&bull;&bull;&bull;&bull;&bull;</span
+        >
+      </div>
+
+      <div class="reveal-action-area">
+        <button
+          type="button"
+          class="reveal-btn"
+          [disabled]="isActionPending() || revealRemaining() <= 0"
+          (click)="revealContact()"
+          data-testid="reveal-contact-btn"
+        >
+          <span *ngIf="!isActionPending()">Reveal Contact Details</span>
+          <span *ngIf="isActionPending()">Processing Reveal...</span>
+        </button>
+        <span class="reveal-note">
+          Uses 1 of your {{ revealRemaining() }} remaining reveal quotas.
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Audited Reveal History -->
+  <section
+    *ngIf="auditedReveals().length > 0"
+    class="audited-history"
+    data-testid="audited-history-section"
+  >
+    <h3 class="section-title">Audit History</h3>
+    <div class="audited-list" data-testid="audited-list">
+      <div *ngFor="let audit of auditedReveals()" class="audited-item" data-testid="audited-item">
+        <div class="audited-timestamp">
+          {{ audit.revealedAt | date: 'medium' }}
+        </div>
+        <div class="audited-details">
+          <span class="audited-by">By: {{ audit.revealedBy }}</span>
+          <span
+            class="audited-status"
+            [class.success]="audit.success"
+            [class.failure]="!audit.success"
+          >
+            {{ audit.success ? 'Success' : 'Failed' }}
+          </span>
+          <span *ngIf="!audit.success && audit.errorCode" class="audited-error">
+            ({{ audit.errorCode }})
+          </span>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

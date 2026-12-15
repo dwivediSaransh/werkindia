@@ -10,6 +10,7 @@ public static class ExposeEndpoints
 {
     public static IEndpointRouteBuilder MapPaymentWebhookEndpoints(this IEndpointRouteBuilder app)
     {
+        app.MapPost("/api/webhooks/payments/razorpay", RazorpayWebhook.Receive);
         var group = app.MapGroup("/api/webhooks/payments/{provider}");
 
         group.MapPost("/", ReceiveWebhook)

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using IndiaWorks.Domain.E04;
+using IndiaWorks.Domain.E06;
 
 namespace IndiaWorks.Infrastructure.Persistence.Configurations.E04;
 
@@ -50,6 +51,11 @@ public sealed class CandidatePaywallEventConfiguration : IEntityTypeConfiguratio
 
         builder.HasIndex(x => new { x.OrganisationId, x.CandidateProfileId, x.CreatedAt })
             .HasDatabaseName("IX_CandidatePaywallEvents_OrgId_CandidateProfileId_CreatedAt");
+
+        builder.HasOne<CandidateProfile>()
+            .WithMany()
+            .HasForeignKey(x => x.CandidateProfileId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(x => x.CorrelationId)
             .IsUnique()

@@ -1,0 +1,209 @@
+<div class="admin-audit-container" role="region" aria-label="Admin Audit Search">
+  <header class="audit-header">
+    <div class="title-group">
+      <span class="eyebrow">Observability & Compliance</span>
+      <h1>Admin Audit & Security Event Search</h1>
+      <p class="subtitle">
+        Audit search for Auth, Admin, Access, and Payment events with strict PII masking and
+        immutable correlation tracking.
+      </p>
+    </div>
+  </header>
+
+  <!-- Filter Card -->
+  <section class="filter-card" aria-label="Search Filters">
+    <div class="filter-grid">
+      <div class="form-group">
+        <label for="corr-id-input">Correlation ID</label>
+        <input
+          id="corr-id-input"
+          type="text"
+          placeholder="e.g. corr_auth_001"
+          [(ngModel)]="correlationIdInput"
+          name="correlationId"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="org-id-input">Organisation ID</label>
+        <input
+          id="org-id-input"
+          type="text"
+          placeholder="Organisation UUID"
+          [(ngModel)]="organisationIdInput"
+          name="organisationId"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="event-type-select">Event Type</label>
+        <select id="event-type-select" [(ngModel)]="eventTypeFilter" name="eventType">
+          <option value="All">All Events</option>
+          <option value="Auth">Auth</option>
+          <option value="Admin">Admin</option>
+          <option value="Access">Access</option>
+          <option value="Payment">Payment</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="from-date-input">From Date</label>
+        <input id="from-date-input" type="date" [(ngModel)]="fromDateInput" name="fromDate" />
+      </div>
+
+      <div class="form-group">
+        <label for="to-date-input">To Date</label>
+        <input id="to-date-input" type="date" [(ngModel)]="toDateInput" name="toDate" />
+      </div>
+    </div>
+
+    <div class="filter-actions">
+      <button
+        type="button"
+        class="search-button"
+        (click)="onSearch()"
+        [disabled]="vm().searching || vm().loading"
+        aria-label="Search audit records"
+      >
+        <span *ngIf="vm().searching" class="spinner" aria-hidden="true"></span>
+        {{ vm().searching ? 'Searching...' : 'Search Audit Logs' }}
+      </button>
+    </div>
+  </section>
+
+  <!-- Error Alert Banner -->
+  <div
+    *ngIf="vm().error"
+    class="alert-banner alert-error"
+    role="alert"
+    data-testid="audit-error-banner"
+  >
+    <strong>Error [{{ vm().errorCode || 'ERROR' }}]:</strong> {{ vm().error }}
+  </div>
+
+  <!-- Loading / Skeleton State -->
+  <div *ngIf="vm().loading" class="skeleton-table" aria-busy="true" aria-label="Loading audit logs">
+    <div class="skeleton-row" *ngFor="let i of [1, 2, 3, 4, 5]">
+      <div class="skeleton-cell cell-sm"></div>
+      <div class="skeleton-cell cell-md"></div>
+      <div class="skeleton-cell cell-lg"></div>
+    </div>
+  </div>
+
+  <!-- Empty Results -->
+  <div
+    *ngIf="!vm().loading && vm().records.length === 0 && !vm().error"
+    class="empty-state"
+    data-testid="empty-audit-state"
+  >
+    <div class="empty-icon" aria-hidden="true">ℹ</div>
+    <h2>No audit events found</h2>
+    <p>No security or administrative operations matched the specified filter criteria.</p>
+  </div>
+
+  <!-- Results Table -->
+  <div *ngIf="!vm().loading && vm().records.length > 0" class="results-layout">
+    <div class="table-container">
+      <table class="audit-table" aria-label="Audit Events List">
+        <thead>
+          <tr>
+            <th scope="col">Timestamp (UTC)</th>
+            <th scope="col">Action</th>
+            <th scope="col">Type</th>
+            <th scope="col">Actor (Masked)</th>
+            <th scope="col">Correlation ID</th>
+            <th scope="col">Outcome</th>
+            <th scope="col">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            *ngFor="let item of vm().records"
+            [class.is-selected]="vm().selectedEvent?.id === item.id"
+            (click)="selectEvent(item)"
+            tabindex="0"
+          >
+            <td class="date-cell">{{ item.occurredAt | date: 'yyyy-MM-dd HH:mm:ss' }}</td>
+            <td class="action-cell">
+              <strong>{{ item.action }}</strong>
+            </td>
+            <td>
+              <span class="badge" [attr.data-type]="item.eventType">{{ item.eventType }}</span>
+            </td>
+            <td class="masked-cell">{{ item.actorMasked }}</td>
+            <td class="corr-cell">{{ item.correlationId || '—' }}</td>
+            <td>
+              <span
+                class="status-badge"
+                [class.success]="item.outcome === 'Success'"
+                [class.failed]="item.outcome !== 'Success'"
+              >
+                {{ item.outcome }}
+              </span>
+            </td>
+            <td>
+              <button
+                type="button"
+                class="inspect-btn"
+                (click)="selectEvent(item); $event.stopPropagation()"
+              >
+                Inspect
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Pagination Footer -->
+      <footer class="pagination-footer">
+        <span class="page-count">
+          Showing {{ vm().records.length }} of {{ vm().pageInfo.totalCount }} records
+        </span>
+        <button
+          type="button"
+          class="next-page-btn"
+          (click)="onNextPage()"
+          [disabled]="!vm().pageInfo.hasNextPage || vm().searching"
+        >
+          {{ vm().searching ? 'Loading...' : 'Next Page →' }}
+        </button>
+      </footer>
+    </div>
+
+    <!-- Detail Inspection Drawer -->
+    <aside *ngIf="vm().selectedEvent" class="detail-drawer" aria-label="Event Detail Inspection">
+      <h3>Audit Event Details</h3>
+      <dl class="detail-list">
+        <dt>Event ID</dt>
+        <dd>{{ vm().selectedEvent?.id }}</dd>
+
+        <dt>Action</dt>
+        <dd>{{ vm().selectedEvent?.action }}</dd>
+
+        <dt>Event Type</dt>
+        <dd>{{ vm().selectedEvent?.eventType }}</dd>
+
+        <dt>Actor (Masked)</dt>
+        <dd>{{ vm().selectedEvent?.actorMasked }}</dd>
+
+        <dt>Organisation ID</dt>
+        <dd>{{ vm().selectedEvent?.organisationId || 'Global / Platform' }}</dd>
+
+        <dt>Correlation ID</dt>
+        <dd>{{ vm().selectedEvent?.correlationId || 'N/A' }}</dd>
+
+        <dt>Reason / Justification</dt>
+        <dd>{{ vm().selectedEvent?.reason || 'None provided' }}</dd>
+
+        <dt>Outcome</dt>
+        <dd>{{ vm().selectedEvent?.outcome }}</dd>
+
+        <dt *ngIf="vm().selectedEvent?.errorCode">Error Code</dt>
+        <dd *ngIf="vm().selectedEvent?.errorCode">{{ vm().selectedEvent?.errorCode }}</dd>
+
+        <dt>Masked Payload Details</dt>
+        <dd class="payload-box">{{ vm().selectedEvent?.detailsMasked }}</dd>
+      </dl>
+    </aside>
+  </div>
+</div>

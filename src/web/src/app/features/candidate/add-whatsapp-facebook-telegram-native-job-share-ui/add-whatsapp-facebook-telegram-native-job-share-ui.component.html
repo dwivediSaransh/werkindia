@@ -1,0 +1,116 @@
+<div class="share-ui-card" role="region" aria-label="Share Job Options">
+  <header class="share-header">
+    <h2 class="share-title">Share this Job</h2>
+    <p class="share-job-meta">
+      <strong class="job-title">{{ jobTitle }}</strong>
+      <span class="meta-dot" *ngIf="organisationName">•</span>
+      <span class="org-name" *ngIf="organisationName">{{ organisationName }}</span>
+    </p>
+  </header>
+
+  <!-- Status / Success Banner -->
+  <div
+    *ngIf="statusMessage()"
+    class="status-banner"
+    role="status"
+    aria-live="polite"
+    data-testid="status-message"
+  >
+    <span>{{ statusMessage() }}</span>
+  </div>
+
+  <!-- Error State Alert -->
+  <div *ngIf="vm() === 'error'" class="error-alert" role="alert" data-testid="error-state">
+    <div class="error-content">
+      <span class="error-icon">⚠️</span>
+      <div class="error-text">
+        <span class="error-code" *ngIf="errorCode()"
+          >Error code: <code>{{ errorCode() }}</code></span
+        >
+        <p class="error-desc">
+          {{ errorMessage() || 'Failed to create share link. Please try again.' }}
+        </p>
+      </div>
+    </div>
+    <button type="button" class="btn btn-retry" (click)="retry()">Retry</button>
+  </div>
+
+  <!-- Loading Indicator -->
+  <div *ngIf="submitting()" class="loading-bar-container" data-testid="loading-state">
+    <div class="loading-pulse"></div>
+    <span class="loading-label">Generating attributed share link...</span>
+  </div>
+
+  <!-- Share URL Link Bar -->
+  <div class="url-copy-box">
+    <input
+      type="text"
+      readonly
+      class="share-url-input"
+      [value]="shareUrl()"
+      data-testid="share-url-input"
+      aria-label="Job Share Link"
+    />
+    <button
+      type="button"
+      class="btn btn-copy"
+      [disabled]="submitting()"
+      (click)="share('COPY')"
+      data-testid="share-copy-btn"
+    >
+      <span>{{ isCopied() ? '✓ Copied' : 'Copy' }}</span>
+    </button>
+  </div>
+
+  <!-- Channel Action Buttons -->
+  <div class="channels-grid">
+    <!-- Native Share API Button -->
+    <button
+      *ngIf="hasNativeShare()"
+      type="button"
+      class="btn btn-channel btn-native"
+      (click)="share('NATIVE')"
+      [disabled]="submitting()"
+      data-testid="share-native-btn"
+    >
+      <span class="channel-icon">📱</span>
+      <span class="channel-name">Share via...</span>
+    </button>
+
+    <!-- WhatsApp Button -->
+    <button
+      type="button"
+      class="btn btn-channel btn-whatsapp"
+      (click)="share('WHATSAPP')"
+      [disabled]="submitting()"
+      data-testid="share-whatsapp-btn"
+    >
+      <span class="channel-icon">💬</span>
+      <span class="channel-name">WhatsApp</span>
+    </button>
+
+    <!-- Telegram Button -->
+    <button
+      type="button"
+      class="btn btn-channel btn-telegram"
+      (click)="share('TELEGRAM')"
+      [disabled]="submitting()"
+      data-testid="share-telegram-btn"
+    >
+      <span class="channel-icon">✈️</span>
+      <span class="channel-name">Telegram</span>
+    </button>
+
+    <!-- Facebook Button -->
+    <button
+      type="button"
+      class="btn btn-channel btn-facebook"
+      (click)="share('FACEBOOK')"
+      [disabled]="submitting()"
+      data-testid="share-facebook-btn"
+    >
+      <span class="channel-icon">📘</span>
+      <span class="channel-name">Facebook</span>
+    </button>
+  </div>
+</div>

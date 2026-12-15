@@ -1,0 +1,274 @@
+<div class="wizard-shell">
+  <!-- Loading state -->
+  @if (showLoading(); as loading) {
+    <div class="card" role="status" aria-live="polite">
+      <div class="spinner-large" aria-hidden="true"></div>
+      <p>Loading job wizard…</p>
+    </div>
+  }
+
+  <!-- Error state -->
+  @if (showError(); as error) {
+    <div class="card" role="alert">
+      <span class="error-icon" aria-hidden="true">!</span>
+      <p>{{ errorMessage() ?? 'An unexpected error occurred.' }}</p>
+      <p class="error-code" data-testid="error-code">{{ errorCode() ?? 'UNKNOWN' }}</p>
+      <button type="button" class="btn btn-primary" (click)="onRetryFromError()">Try Again</button>
+    </div>
+  }
+
+  <!-- Success state -->
+  @if (showSuccess(); as success) {
+    <div class="card" role="status">
+      <div class="success-icon" aria-hidden="true">✓</div>
+      <h2>Draft Saved</h2>
+      <p>Your job draft has been saved successfully.</p>
+      <p class="draft-id" data-testid="draft-id">Draft: {{ draftId() ?? 'new' }}</p>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" (click)="onDismissSuccess()">
+          Create Another Job
+        </button>
+        <button type="button" class="btn btn-secondary" routerLink="/employer/jobs">
+          View Job Postings
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Submitting state -->
+  @if (showSubmitting(); as submitting) {
+    <div class="card" role="status" aria-live="polite">
+      <div class="spinner-large" aria-hidden="true"></div>
+      <p>Saving your draft…</p>
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="onRetryFromError()"
+        [disabled]="submitLoading()"
+        data-testid="cancel-submit"
+      >
+        Cancel
+      </button>
+    </div>
+  }
+
+  <!-- Draft picker -->
+  @if (showDraftPicker(); as picker) {
+    <div class="card">
+      <div class="header">
+        <h1>Create Job Posting</h1>
+        <p class="subtitle">Start a new job or resume an existing draft</p>
+      </div>
+
+      @if (hasDrafts()) {
+        <div class="draft-list" data-testid="draft-list">
+          <h3 class="section-title">Saved Drafts</h3>
+          @for (draft of vm().drafts; track draft.draftId) {
+            <button
+              type="button"
+              class="draft-card"
+              [class.selected]="draft.draftId === vm().selectedDraftId"
+              (click)="onSelectDraft(draft.draftId)"
+              data-testid="draft-item"
+            >
+              <div class="draft-info">
+                <span class="draft-title">{{ draft.title }}</span>
+                <span class="draft-meta">
+                  Step {{ draft.currentStep }} · Saved {{ draft.savedAt }}
+                </span>
+              </div>
+            </button>
+          }
+        </div>
+      } @else {
+        <div class="empty-state">
+          <div class="empty-icon" aria-hidden="true">📋</div>
+          <h3>No saved drafts</h3>
+          <p>Start a new job posting from scratch.</p>
+        </div>
+      }
+
+      <div class="listing-actions">
+        <button
+          type="button"
+          class="btn btn-primary btn-full"
+          (click)="onStartNewWizard()"
+          data-testid="new-draft-btn"
+        >
+          + Create New Job
+        </button>
+      </div>
+
+      @if (hasDrafts()) {
+        <div class="listing-actions">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="onResumeDraft()"
+            [disabled]="!vm().selectedDraftId"
+            data-testid="resume-draft-btn"
+          >
+            Resume Selected Draft
+          </button>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Main wizard -->
+  @if (showWizard(); as wizard) {
+    <div class="card">
+      <div class="header">
+        <h1>Create Job Posting</h1>
+        <p class="subtitle">
+          Step {{ currentStepIndex() + 1 }} of {{ steps().length }}: {{ currentStepLabel() }}
+        </p>
+      </div>
+
+      <!-- Step progress indicator -->
+      <div class="step-indicator" role="navigation" aria-label="Wizard progress">
+        @for (step of vm().steps; track step.id) {
+          <button
+            type="button"
+            class="step"
+            [class.active]="step.id === vm().currentStep"
+            [class.completed]="currentStepIndex() > vm().steps.indexOf(step)"
+            (click)="onStepClick(step.id)"
+            [attr.aria-current]="step.id === vm().currentStep ? 'step' : null"
+            [disabled]="currentStepIndex() < vm().steps.indexOf(step)"
+            data-testid="step-button"
+          >
+            <span class="step-number">{{ step.order }}</span>
+            <span class="step-label">{{ step.label }}</span>
+          </button>
+          @if (vm().steps.indexOf(step) < vm().steps.length - 1) {
+            <div
+              class="step-line"
+              [class.completed]="currentStepIndex() > vm().steps.indexOf(step)"
+            ></div>
+          }
+        }
+      </div>
+
+      <!-- Progress bar -->
+      <div
+        class="progress-bar"
+        role="progressbar"
+        [attr.aria-valuenow]="progressPercent()"
+        aria-label="Job draft progress"
+        aria-valuemin="0"
+        aria-valuemax="100"
+      >
+        <div class="progress-fill" [style.width.%]="progressPercent()"></div>
+      </div>
+
+      <!-- Step content placeholder -->
+      <div class="step-content" data-testid="step-content">
+        @if (vm().currentStep === 'role') {
+          <label for="job-organisation">Organisation</label>
+          <select
+            id="job-organisation"
+            [(ngModel)]="organisationId"
+            (ngModelChange)="onFieldChanged()"
+          >
+            @for (org of organisations(); track org.id) {
+              <option [value]="org.id">{{ org.legalName }}</option>
+            }
+          </select>
+          <label for="job-title">Job title</label>
+          <input
+            id="job-title"
+            [attr.aria-invalid]="!!validationMessage() && !title.trim()"
+            aria-describedby="job-field-errors"
+            [(ngModel)]="title"
+            (ngModelChange)="onFieldChanged()"
+            maxlength="250"
+            required
+            placeholder="e.g. Warehouse Operations Associate"
+            autocomplete="off"
+          />
+          <p class="iw-field-help">Use a clear role title that candidates will recognise.</p>
+          <label for="job-role">Role</label>
+          <select
+            id="job-role"
+            [attr.aria-invalid]="!!validationMessage() && roleId <= 0"
+            aria-describedby="job-field-errors"
+            [(ngModel)]="roleId"
+            (ngModelChange)="onFieldChanged()"
+            required
+          >
+            <option [ngValue]="0">Choose a role</option>
+            @for (role of roles(); track role.id) {
+              <option [ngValue]="role.id">{{ role.canonicalName }}</option>
+            }
+          </select>
+          @if (!roles().length) {
+            <p role="status">No roles are configured. Contact support before creating a job.</p>
+          }
+          <label for="job-engagement">Engagement</label>
+          <select
+            id="job-engagement"
+            [(ngModel)]="engagementMode"
+            (ngModelChange)="onFieldChanged()"
+          >
+            <option value="FullTime">Full time</option>
+            <option value="PartTime">Part time</option>
+            <option value="Contract">Contract</option>
+          </select>
+        } @else if (vm().currentStep === 'vacancy') {
+          <label for="job-vacancies">Number of vacancies</label>
+          <input
+            id="job-vacancies"
+            [attr.aria-invalid]="!!validationMessage()"
+            aria-describedby="job-field-errors"
+            type="number"
+            [(ngModel)]="vacancyCount"
+            (ngModelChange)="onFieldChanged()"
+            min="1"
+            max="100000"
+            step="1"
+            required
+          />
+        } @else {
+          <iw-build-job-description-preview-and-save-draft-step
+            [draft]="descriptionDraft()"
+            [embedded]="true"
+            (stepChanged)="onDescriptionStepChanged($event)"
+            (previewChanged)="onDescriptionChanged($event)"
+            (saved)="onDraftSaved($event)"
+          />
+        }
+      </div>
+
+      @if (validationMessage()) {
+        <p id="job-field-errors" class="iw-field-error" role="alert">{{ validationMessage() }}</p>
+      }
+      <!-- Navigation buttons -->
+      <div class="wizard-actions">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          (click)="onBackStep()"
+          [disabled]="!canGoBack()"
+          data-testid="prev-step-btn"
+        >
+          Previous
+        </button>
+        <button
+          [hidden]="vm().currentStep === 'description' || vm().currentStep === 'preview'"
+          type="button"
+          class="btn btn-primary"
+          (click)="onNextStep()"
+          [disabled]="!canGoForward()"
+          data-testid="next-step-btn"
+        >
+          Next Step
+        </button>
+      </div>
+
+      @if (vm().isDirty) {
+        <p class="dirty-indicator" data-testid="dirty-indicator">Unsaved changes</p>
+      }
+    </div>
+  }
+</div>

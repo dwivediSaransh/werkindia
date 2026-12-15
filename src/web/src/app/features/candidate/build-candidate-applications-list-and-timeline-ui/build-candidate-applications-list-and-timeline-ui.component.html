@@ -1,0 +1,145 @@
+<div class="applications-page-container">
+  <header class="page-header">
+    <h1 class="page-title">My Applications</h1>
+    <p class="page-subtitle">Track your application status and updates from employers</p>
+  </header>
+
+  <!-- Status Tabs -->
+  <nav class="status-tabs" aria-label="Application status filters">
+    @for (tab of statusTabs; track tab) {
+      <button
+        type="button"
+        class="tab-button"
+        [class.active]="selectedTab() === tab"
+        (click)="selectTab(tab)"
+      >
+        {{ tab }}
+      </button>
+    }
+  </nav>
+
+  <!-- Error State -->
+  @if (errorMessage()) {
+    <div class="alert alert-error" role="alert">
+      <span class="error-text">{{ errorMessage() }}</span>
+      <button type="button" class="retry-btn" (click)="loadApplications()">Retry</button>
+    </div>
+  }
+
+  <!-- Loading State -->
+  @if (loading()) {
+    <div class="loading-state" aria-busy="true">
+      <div class="spinner"></div>
+      <p>Loading your applications...</p>
+    </div>
+  } @else {
+    <!-- Empty State -->
+    @if (filteredApplications().length === 0) {
+      <div class="empty-state">
+        <p class="empty-title">No applications found</p>
+        <p class="empty-subtitle">
+          @if (selectedTab() === 'ALL') {
+            You have not applied for any jobs yet. Browse available jobs to get started.
+          } @else {
+            No applications with status "{{ selectedTab() }}".
+          }
+        </p>
+        <a routerLink="/candidate/jobs" class="browse-jobs-btn">Find Jobs</a>
+      </div>
+    } @else {
+      <!-- Applications List -->
+      <div class="applications-list">
+        @for (app of filteredApplications(); track app.id) {
+          <div class="application-card">
+            <div class="card-header">
+              <h2 class="job-title">{{ app.jobTitle }}</h2>
+              <span class="status-chip" [ngClass]="getStatusClass(app.status)">
+                {{ app.status }}
+              </span>
+            </div>
+
+            <div class="card-meta">
+              <span class="meta-item"> Applied on: {{ app.appliedAt | date: 'mediumDate' }} </span>
+              <span class="meta-item"> Source: {{ app.source }} </span>
+            </div>
+
+            <div class="card-actions">
+              <button type="button" class="timeline-btn" (click)="viewTimeline(app.id)">
+                View Timeline & Updates
+              </button>
+              <a [routerLink]="['/candidate/job', app.jobPostingId]" class="view-job-link">
+                View Job
+              </a>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+
+  <!-- Timeline Modal / Drawer -->
+  @if (selectedApplication(); as selected) {
+    <div class="modal-backdrop" (click)="closeTimeline()">
+      <div class="timeline-modal" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div>
+            <h2 class="modal-title">{{ selected.jobTitle || 'Application Timeline' }}</h2>
+            <span class="status-chip" [ngClass]="getStatusClass(selected.status)">
+              {{ selected.status }}
+            </span>
+          </div>
+          <button
+            type="button"
+            class="close-btn"
+            (click)="closeTimeline()"
+            aria-label="Close timeline"
+          >
+            &times;
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <section class="timeline-section">
+            <h3 class="section-title">Status History & Updates</h3>
+            @if (selected.timeline.length === 0) {
+              <p class="no-events">No timeline events recorded yet.</p>
+            } @else {
+              <ol class="events-list">
+                @for (evt of selected.timeline; track evt.id) {
+                  <li class="event-item">
+                    <div class="event-marker"></div>
+                    <div class="event-content">
+                      <div class="event-header">
+                        <strong class="event-type">{{ evt.eventType }}</strong>
+                        <time class="event-time">{{ evt.occurredAt | date: 'medium' }}</time>
+                      </div>
+                      <p class="actor-info">By: {{ evt.actorType }}</p>
+                      @if (evt.detailsJson && evt.detailsJson !== '{}') {
+                        <p class="details-text">{{ evt.detailsJson }}</p>
+                      }
+                    </div>
+                  </li>
+                }
+              </ol>
+            }
+          </section>
+
+          @if (selected.requirementAnswers.length > 0) {
+            <section class="answers-section">
+              <h3 class="section-title">Screening & Requirement Answers</h3>
+              <ul class="answers-list">
+                @for (ans of selected.requirementAnswers; track ans.id) {
+                  <li class="answer-item">
+                    <span class="ans-key">{{ ans.requirementKey }}</span>
+                    <span class="ans-val">{{ ans.answerJson }}</span>
+                    <span class="ans-status">{{ ans.evaluationStatus }}</span>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>

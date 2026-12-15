@@ -1,0 +1,61 @@
+<div class="invoice-history-section">
+  <div *ngIf="loading$ | async; else content">
+    <div class="loading-message">Loading...</div>
+  </div>
+
+  <ng-template #content>
+    <div *ngIf="error$ | async as error" class="error-message">
+      {{ error }}
+    </div>
+
+    <div *ngIf="invoices$ | async as invoices; else emptyState">
+      <div *ngIf="invoices.length > 0; else emptyStateInner">
+        <h2>Invoice History</h2>
+        <table class="invoice-table">
+          <thead>
+            <tr>
+              <th>Invoice ID</th>
+              <th>Date Range</th>
+              <th>Amount</th>
+              <th>Status</th>
+              <th>Receipt</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let invoice of invoices">
+              <td>{{ invoice.id }}</td>
+              <td>
+                {{ invoice.startDate | date: 'mediumDate' }} -
+                {{ invoice.endDate | date: 'mediumDate' }}
+              </td>
+              <td>{{ invoice.totalAmount }} {{ invoice.currency }}</td>
+              <td>
+                <span
+                  [class]="
+                    invoice.status.toLowerCase() === 'paid' ? 'status-paid' : 'status-pending'
+                  "
+                >
+                  {{ invoice.status }}
+                </span>
+              </td>
+              <td>
+                <a *ngIf="invoice.status.toLowerCase() === 'paid'" href="#" class="receipt-link">
+                  View Receipt
+                </a>
+                <span *ngIf="invoice.status.toLowerCase() !== 'paid'">N/A</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </ng-template>
+
+  <ng-template #emptyState>
+    <p class="empty-state">No invoices found.</p>
+  </ng-template>
+
+  <ng-template #emptyStateInner>
+    <p class="empty-state">No invoices found.</p>
+  </ng-template>
+</div>

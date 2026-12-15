@@ -12,8 +12,9 @@ from pathlib import Path
 from story_runtime import complete
 from execution_packet import core_root
 from backlog_lib import json_dump_atomic
-from process_identity import own_identity
+from process_identity import alive, own_identity
 from execution_progress import snapshot
+from hermes_session_guard import active_gateway_turn, latest_admission, owned_session
 from executor_limits import (
     MAX_EXECUTOR_ITERATIONS,
     MAX_EXECUTOR_OUTPUT_TOKENS,
@@ -60,6 +61,8 @@ def main() -> int:
     parser.add_argument('--reasoning-effort', help='Hermes reasoning effort selected on the cron job.')
     args = parser.parse_args()
     root = Path(args.root).resolve()
+    hermes_root = args.notification_home or Path(args.hermes_main).resolve().parents[2]
+    profile_db = hermes_root / 'profiles' / 'indiaworks' / 'state.db'
     def notify(message: str) -> None:
         print(message, flush=True)
         if args.notification_home:
@@ -105,10 +108,12 @@ def main() -> int:
     prompt += f"\nThe host has already selected {story_id}. Do not call prepare_run.py."
     env = os.environ.copy()
     env['PYTHONUNBUFFERED'] = '1'
-    env['HERMES_SESSION_SOURCE'] = f'indiaworks:{story_id}'
+    # Hermes treats arbitrary source labels as transport identities. Use its
+    # supported automation source; the story remains explicit in executor state.
+    env['HERMES_SESSION_SOURCE'] = 'cron'
     # Do not inherit another profile's inference overrides or credentials.
     for name in tuple(env):
-        if name.startswith(("HERMES_INFERENCE_", "OPENAI_", "ANTHROPIC_", "OPENROUTER_", "KILOCODE_")):
+        if name.startswith(("HERMES_INFERENCE_", "OPENAI_", "ANTHROPIC_", "OPENROUTER_", "NVIDIA_", "KILOCODE_")):
             env.pop(name, None)
     # Complete project rules are already in CONTEXT.md; skip duplicate automatic
     # context/memory/skill preloading, not the requirement to read those rules.
@@ -138,7 +143,7 @@ def main() -> int:
                  'executor': own_identity(process.pid) if os.name == 'nt' else {'pid': process.pid},
                  'started_at': time.time(), 'deadline': time.time() + args.timeout,
                  'status': 'RUNNING', 'tree_terminated': False,
-                 'session_source': f'indiaworks:{story_id}',
+                 'session_source': 'cron',
                  'log_file': str(logs / f'{stamp}-{story_id}.log'),
                  'usage_file': str(logs / f'{stamp}-{story_id}-usage.json')}
         json_dump_atomic(current / 'EXECUTOR_STATE.json', state)
@@ -154,6 +159,10 @@ def main() -> int:
                     code = process.wait(timeout=min(60, remaining))
                     break
                 except subprocess.TimeoutExpired:
+                    session = owned_session(profile_db, state)
+                    if session and state.get('gateway_session_id') != session['id']:
+                        state['gateway_session_id'] = session['id']
+                        json_dump_atomic(current / 'EXECUTOR_STATE.json', state)
                     if args.notification_home:
                         db_path = args.notification_home / 'profiles/indiaworks/state.db'
                         progress = snapshot(core_root(root), current, db_path, state['session_source'], state['started_at'])
@@ -164,9 +173,7 @@ def main() -> int:
                             notify(progress_message(story_id, progress, last_progress))
                             last_reported_signal = signal
                         last_progress = progress
-                        no_delivery = not progress['changed_files'] and not progress['checks']
-                        stalled_reads = progress['max_repeated_reads'] >= 8
-                        if time.time() - last_delivery_change >= NO_DELIVERY_STALL_SECONDS and (stalled_reads or no_delivery):
+                        if time.time() - last_delivery_change >= NO_DELIVERY_STALL_SECONDS:
                             report_path = current / 'REPORT.json'
                             report = json.loads(report_path.read_text(encoding='utf-8'))
                             report['outcome'] = 'IN_PROGRESS'
@@ -184,12 +191,57 @@ def main() -> int:
             else:
                 process.kill()
             process.wait(timeout=30)
-            state.update(status='STALLED' if state.get('stalled') else 'TIMED_OUT', tree_terminated=os.name == 'nt' and killed.returncode == 0,
-                         ended_at=time.time())
+            tree_terminated = True
+            if os.name == "nt":
+                tree_terminated = killed.returncode == 0 or not alive(state['executor'])
+            state.update(status='STALLED' if state.get('stalled') else 'TIMED_OUT',
+                         tree_terminated=tree_terminated, ended_at=time.time())
             json_dump_atomic(current / 'EXECUTOR_STATE.json', state)
             print(f"{story_id}: executor deadline exceeded. Lock retained; confirm process termination before recovery.", file=sys.stderr)
             return 124
         state.update(status='EXITED', exit_code=code, ended_at=time.time())
+        session = owned_session(profile_db, state)
+        if session:
+            state['gateway_session_id'] = session['id']
+        json_dump_atomic(current / 'EXECUTOR_STATE.json', state)
+
+    # A finite CLI can disconnect while the gateway-owned turn keeps using tools.
+    # Keep the story lock until that durable admission is terminal; otherwise a
+    # watchdog retry can create two agents editing the same checkout concurrently.
+    detached_notice_sent = False
+    while True:
+        active_turn = active_gateway_turn(profile_db, state)
+        if not active_turn:
+            break
+        state.update(
+            status='GATEWAY_RUNNING_AFTER_CLIENT_EXIT',
+            gateway_session_id=active_turn['session']['id'],
+            gateway_admission=active_turn['admission'],
+        )
+        json_dump_atomic(current / 'EXECUTOR_STATE.json', state)
+        if not detached_notice_sent:
+            notify(
+                f"IndiaWorks {story_id}: local executor disconnected, but its gateway turn is still active; "
+                "retaining the story lock and waiting instead of starting an overlapping retry."
+            )
+            detached_notice_sent = True
+        if time.time() >= state['deadline']:
+            state.update(status='GATEWAY_TURN_REQUIRES_STOP', ended_at=time.time())
+            json_dump_atomic(current / 'EXECUTOR_STATE.json', state)
+            print(
+                f"{story_id}: gateway turn remained active beyond the executor deadline; "
+                "lock retained for targeted interruption.",
+                file=sys.stderr,
+            )
+            return 125
+        time.sleep(5)
+
+    if state.get('gateway_session_id'):
+        admission = latest_admission(profile_db, state['gateway_session_id'])
+        state['gateway_admission'] = admission
+        if admission and admission.get('outcome') == 'completed':
+            state['gateway_completed_after_disconnect'] = detached_notice_sent
+        state['status'] = 'GATEWAY_SETTLED' if detached_notice_sent else state['status']
         json_dump_atomic(current / 'EXECUTOR_STATE.json', state)
 
     # Models report facts only. Python owns proof collation, outbox and finalization.
@@ -199,7 +251,7 @@ def main() -> int:
     # distinguishes inference failure from a successful unfinished coding run.
     usage = json.loads(usage_path.read_text(encoding='utf-8')) if usage_path.exists() else {}
     provider_failed = usage.get('failed') is True
-    executor_incomplete = usage.get('completed') is False
+    executor_incomplete = usage.get('completed') is False and not state.get('gateway_completed_after_disconnect')
     if provider_failed or executor_incomplete:
         code = code or 1
         report['outcome'] = 'IN_PROGRESS' if report.get('outcome') == 'DONE' else report.get('outcome', 'IN_PROGRESS')

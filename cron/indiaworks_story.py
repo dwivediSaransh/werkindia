@@ -12,7 +12,7 @@ from pathlib import Path
 from story_runtime import complete
 from execution_packet import core_root
 from backlog_lib import json_dump_atomic
-from process_identity import own_identity
+from process_identity import alive, own_identity
 from execution_progress import snapshot
 from executor_limits import (
     MAX_EXECUTOR_ITERATIONS,
@@ -55,6 +55,9 @@ def main() -> int:
     parser.add_argument("--timeout", type=int, default=2700)
     parser.add_argument("--expected-story", help="Watchdog: resume only this selected Story ID.")
     parser.add_argument('--notification-home', type=Path, help='Hermes home for direct output chat; no inference.')
+    parser.add_argument('--provider', help='Hermes inference provider selected on the cron job.')
+    parser.add_argument('--model', help='Hermes inference model selected on the cron job.')
+    parser.add_argument('--reasoning-effort', help='Hermes reasoning effort selected on the cron job.')
     args = parser.parse_args()
     root = Path(args.root).resolve()
     def notify(message: str) -> None:
@@ -102,7 +105,9 @@ def main() -> int:
     prompt += f"\nThe host has already selected {story_id}. Do not call prepare_run.py."
     env = os.environ.copy()
     env['PYTHONUNBUFFERED'] = '1'
-    env['HERMES_SESSION_SOURCE'] = f'indiaworks:{story_id}'
+    # Hermes treats arbitrary source labels as transport identities. Use its
+    # supported automation source; the story remains explicit in executor state.
+    env['HERMES_SESSION_SOURCE'] = 'cron'
     # Do not inherit another profile's inference overrides or credentials.
     for name in tuple(env):
         if name.startswith(("HERMES_INFERENCE_", "OPENAI_", "ANTHROPIC_", "OPENROUTER_", "NVIDIA_", "KILOCODE_")):
@@ -110,13 +115,19 @@ def main() -> int:
     # Complete project rules are already in CONTEXT.md; skip duplicate automatic
     # context/memory/skill preloading, not the requirement to read those rules.
     command = [args.hermes_python, args.hermes_main, "-p", "indiaworks", "--in", str(root), "--ignore-rules",
-               '--toolsets', 'terminal,file',
-               "--usage-file", str(logs / f"{stamp}-{story_id}-usage.json"), "-z", prompt]
+               '--toolsets', 'terminal,file']
+    if args.provider:
+        command += ['--provider', args.provider]
+    if args.model:
+        command += ['--model', args.model]
+    if args.reasoning_effort:
+        command += ['--reasoning', args.reasoning_effort]
+    command += ["--usage-file", str(logs / f"{stamp}-{story_id}-usage.json"), "-z", prompt]
     if Path(args.hermes_main).parent.name == 'hermes_cli':
         command.insert(1, str(root / 'cron/hermes_executor_entry.py'))
     notify(
         f"IndiaWorks {story_id}: starting coding executor "
-        "using the indiaworks profile model/fallback chain "
+        f"using {args.provider or 'profile-provider'}/{args.model or 'profile-model'} "
         f"({MAX_EXECUTOR_ITERATIONS} turns, {MAX_EXECUTOR_OUTPUT_TOKENS} output tokens). "
         f"Progress reports show source changes and captured checks. "
         f"Log: {logs / f'{stamp}-{story_id}.log'}"
@@ -129,7 +140,7 @@ def main() -> int:
                  'executor': own_identity(process.pid) if os.name == 'nt' else {'pid': process.pid},
                  'started_at': time.time(), 'deadline': time.time() + args.timeout,
                  'status': 'RUNNING', 'tree_terminated': False,
-                 'session_source': f'indiaworks:{story_id}',
+                 'session_source': 'cron',
                  'log_file': str(logs / f'{stamp}-{story_id}.log'),
                  'usage_file': str(logs / f'{stamp}-{story_id}-usage.json')}
         json_dump_atomic(current / 'EXECUTOR_STATE.json', state)
@@ -155,9 +166,7 @@ def main() -> int:
                             notify(progress_message(story_id, progress, last_progress))
                             last_reported_signal = signal
                         last_progress = progress
-                        no_delivery = not progress['changed_files'] and not progress['checks']
-                        stalled_reads = progress['max_repeated_reads'] >= 8
-                        if time.time() - last_delivery_change >= NO_DELIVERY_STALL_SECONDS and (stalled_reads or no_delivery):
+                        if time.time() - last_delivery_change >= NO_DELIVERY_STALL_SECONDS:
                             report_path = current / 'REPORT.json'
                             report = json.loads(report_path.read_text(encoding='utf-8'))
                             report['outcome'] = 'IN_PROGRESS'
@@ -175,8 +184,11 @@ def main() -> int:
             else:
                 process.kill()
             process.wait(timeout=30)
-            state.update(status='STALLED' if state.get('stalled') else 'TIMED_OUT', tree_terminated=os.name == 'nt' and killed.returncode == 0,
-                         ended_at=time.time())
+            tree_terminated = True
+            if os.name == "nt":
+                tree_terminated = killed.returncode == 0 or not alive(state['executor'])
+            state.update(status='STALLED' if state.get('stalled') else 'TIMED_OUT',
+                         tree_terminated=tree_terminated, ended_at=time.time())
             json_dump_atomic(current / 'EXECUTOR_STATE.json', state)
             print(f"{story_id}: executor deadline exceeded. Lock retained; confirm process termination before recovery.", file=sys.stderr)
             return 124

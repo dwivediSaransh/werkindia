@@ -1,7 +1,7 @@
 {
   "schema": "indiaworks.hermes.backlog-index.v1",
-  "generatedAt": "2026-10-06T14:43:59.343076+00:00",
-  "activeSprint": "Sprint 3",
+  "generatedAt": "2026-11-23T06:36:15.817673+00:00",
+  "activeSprint": "Sprint 1",
   "sourceFiles": {
     "masterBacklog": "docs/backlog/IndiaWorks_Master_Backlog.csv",
     "qualityMatrix": "docs/backlog/IndiaWorks_Quality_Matrix.csv",
@@ -15,9 +15,9 @@
     "agentPackages": 278,
     "status": {
       "BLOCKED": 0,
-      "DONE": 75,
-      "IN PROGRESS": 0,
-      "TODO": 203
+      "DONE": 233,
+      "IN PROGRESS": 1,
+      "TODO": 44
     },
     "priority": {
       "P0": 264,
@@ -40,8 +40,7 @@
     }
   },
   "nextReadyStoryIds": [
-    "IW8-076",
-    "IW8-079"
+    "IW8-022"
   ],
   "sprints": [
     {
@@ -85,12 +84,21 @@
       "totalStories": 20,
       "statusCounts": {
         "BLOCKED": 0,
-        "DONE": 20,
+        "DONE": 17,
         "IN PROGRESS": 0,
-        "TODO": 0
+        "TODO": 3
       },
-      "dependencyReadyByPriority": [],
-      "blockingDependencies": {},
+      "dependencyReadyByPriority": [
+        "IW8-022"
+      ],
+      "blockingDependencies": {
+        "IW8-032": [
+          "IW8-022"
+        ],
+        "IW8-033": [
+          "IW8-022"
+        ]
+      },
       "storyIds": [
         "IW8-016",
         "IW8-017",
@@ -170,12 +178,12 @@
         "TODO": 4
       },
       "dependencyReadyByPriority": [
-        "IW8-076",
+        "IW8-073",
         "IW8-079"
       ],
       "blockingDependencies": {
-        "IW8-077": [
-          "IW8-076"
+        "IW8-076": [
+          "IW8-073"
         ],
         "IW8-078": [
           "IW8-076"
@@ -213,77 +221,12 @@
       "totalStories": 18,
       "statusCounts": {
         "BLOCKED": 0,
-        "DONE": 0,
+        "DONE": 18,
         "IN PROGRESS": 0,
-        "TODO": 18
+        "TODO": 0
       },
-      "dependencyReadyByPriority": [
-        "IW8-080"
-      ],
-      "blockingDependencies": {
-        "IW8-081": [
-          "IW8-080"
-        ],
-        "IW8-082": [
-          "IW8-080"
-        ],
-        "IW8-083": [
-          "IW8-080"
-        ],
-        "IW8-084": [
-          "IW8-080"
-        ],
-        "IW8-085": [
-          "IW8-080"
-        ],
-        "IW8-086": [
-          "IW8-080"
-        ],
-        "IW8-087": [
-          "IW8-080"
-        ],
-        "IW8-088": [
-          "IW8-080"
-        ],
-        "IW8-089": [
-          "IW8-081",
-          "IW8-082",
-          "IW8-083",
-          "IW8-084",
-          "IW8-085",
-          "IW8-086",
-          "IW8-087",
-          "IW8-088"
-        ],
-        "IW8-090": [
-          "IW8-089"
-        ],
-        "IW8-091": [
-          "IW8-083"
-        ],
-        "IW8-092": [
-          "IW8-090",
-          "IW8-091"
-        ],
-        "IW8-093": [
-          "IW8-092"
-        ],
-        "IW8-094": [
-          "IW8-092"
-        ],
-        "IW8-095": [
-          "IW8-092",
-          "IW8-093"
-        ],
-        "IW8-096": [
-          "IW8-091"
-        ],
-        "IW8-097": [
-          "IW8-094",
-          "IW8-095",
-          "IW8-096"
-        ]
-      },
+      "dependencyReadyByPriority": [],
+      "blockingDependencies": {},
       "storyIds": [
         "IW8-080",
         "IW8-081",
@@ -314,18 +257,16 @@
       "totalStories": 17,
       "statusCounts": {
         "BLOCKED": 0,
-        "DONE": 0,
+        "DONE": 9,
         "IN PROGRESS": 0,
-        "TODO": 17
+        "TODO": 8
       },
-      "dependencyReadyByPriority": [],
+      "dependencyReadyByPriority": [
+        "IW8-098"
+      ],
       "blockingDependencies": {
-        "IW8-098": [
-          "IW8-095"
-        ],
         "IW8-099": [
-          "IW8-098",
-          "IW8-096"
+          "IW8-098"
         ],
         "IW8-100": [
           "IW8-098"
@@ -344,41 +285,6 @@
         ],
         "IW8-105": [
           "IW8-098"
-        ],
-        "IW8-106": [
-          "IW8-100",
-          "IW8-101",
-          "IW8-102",
-          "IW8-103",
-          "IW8-104",
-          "IW8-105"
-        ],
-        "IW8-107": [
-          "IW8-080"
-        ],
-        "IW8-108": [
-          "IW8-107"
-        ],
-        "IW8-109": [
-          "IW8-080"
-        ],
-        "IW8-110": [
-          "IW8-094",
-          "IW8-108",
-          "IW8-109"
-        ],
-        "IW8-111": [
-          "IW8-110"
-        ],
-        "IW8-112": [
-          "IW8-111",
-          "IW8-106"
-        ],
-        "IW8-113": [
-          "IW8-112"
-        ],
-        "IW8-114": [
-          "IW8-113"
         ]
       },
       "storyIds": [
@@ -410,56 +316,14 @@
       "totalStories": 18,
       "statusCounts": {
         "BLOCKED": 0,
-        "DONE": 0,
+        "DONE": 12,
         "IN PROGRESS": 0,
-        "TODO": 18
+        "TODO": 6
       },
-      "dependencyReadyByPriority": [
-        "IW8-115"
-      ],
+      "dependencyReadyByPriority": [],
       "blockingDependencies": {
-        "IW8-116": [
-          "IW8-115"
-        ],
-        "IW8-117": [
-          "IW8-115"
-        ],
-        "IW8-118": [
-          "IW8-115"
-        ],
-        "IW8-119": [
-          "IW8-115"
-        ],
-        "IW8-120": [
-          "IW8-115"
-        ],
-        "IW8-121": [
-          "IW8-116",
-          "IW8-117",
-          "IW8-118",
-          "IW8-119",
-          "IW8-120"
-        ],
-        "IW8-122": [
-          "IW8-121"
-        ],
-        "IW8-123": [
-          "IW8-121"
-        ],
-        "IW8-124": [
-          "IW8-121"
-        ],
-        "IW8-125": [
-          "IW8-121"
-        ],
-        "IW8-126": [
-          "IW8-122",
-          "IW8-123",
-          "IW8-124",
-          "IW8-125"
-        ],
         "IW8-127": [
-          "IW8-126"
+          "IW8-032"
         ],
         "IW8-128": [
           "IW8-127"
@@ -471,7 +335,6 @@
           "IW8-127"
         ],
         "IW8-131": [
-          "IW8-126",
           "IW8-127"
         ],
         "IW8-132": [
@@ -511,91 +374,15 @@
       "totalStories": 20,
       "statusCounts": {
         "BLOCKED": 0,
-        "DONE": 0,
+        "DONE": 18,
         "IN PROGRESS": 0,
-        "TODO": 20
+        "TODO": 2
       },
-      "dependencyReadyByPriority": [],
-      "blockingDependencies": {
-        "IW8-133": [
-          "IW8-090",
-          "IW8-110"
-        ],
-        "IW8-134": [
-          "IW8-133"
-        ],
-        "IW8-135": [
-          "IW8-133",
-          "IW8-134"
-        ],
-        "IW8-136": [
-          "IW8-135",
-          "IW8-109"
-        ],
-        "IW8-137": [
-          "IW8-136"
-        ],
-        "IW8-138": [
-          "IW8-135"
-        ],
-        "IW8-139": [
-          "IW8-138"
-        ],
-        "IW8-140": [
-          "IW8-138"
-        ],
-        "IW8-141": [
-          "IW8-138"
-        ],
-        "IW8-142": [
-          "IW8-138"
-        ],
-        "IW8-143": [
-          "IW8-134",
-          "IW8-138"
-        ],
-        "IW8-144": [
-          "IW8-138"
-        ],
-        "IW8-145": [
-          "IW8-141",
-          "IW8-142"
-        ],
-        "IW8-146": [
-          "IW8-121",
-          "IW8-090"
-        ],
-        "IW8-147": [
-          "IW8-146",
-          "IW8-136"
-        ],
-        "IW8-148": [
-          "IW8-139",
-          "IW8-140",
-          "IW8-141",
-          "IW8-142",
-          "IW8-143",
-          "IW8-144",
-          "IW8-145"
-        ],
-        "IW8-149": [
-          "IW8-147",
-          "IW8-145"
-        ],
-        "IW8-150": [
-          "IW8-090",
-          "IW8-136"
-        ],
-        "IW8-151": [
-          "IW8-133"
-        ],
-        "IW8-152": [
-          "IW8-148",
-          "IW8-149",
-          "IW8-150",
-          "IW8-151"
-        ]
-      },
+      "dependencyReadyByPriority": [
+        "IW8-137",
+        "IW8-148"
+      ],
+      "blockingDependencies": {},
       "storyIds": [
         "IW8-133",
         "IW8-134",
@@ -628,25 +415,17 @@
       "totalStories": 18,
       "statusCounts": {
         "BLOCKED": 0,
-        "DONE": 0,
+        "DONE": 5,
         "IN PROGRESS": 0,
-        "TODO": 18
+        "TODO": 13
       },
-      "dependencyReadyByPriority": [],
+      "dependencyReadyByPriority": [
+        "IW8-156",
+        "IW8-162",
+        "IW8-163",
+        "IW8-165"
+      ],
       "blockingDependencies": {
-        "IW8-153": [
-          "IW8-148",
-          "IW8-149"
-        ],
-        "IW8-154": [
-          "IW8-153"
-        ],
-        "IW8-155": [
-          "IW8-154"
-        ],
-        "IW8-156": [
-          "IW8-155"
-        ],
         "IW8-157": [
           "IW8-156"
         ],
@@ -662,24 +441,12 @@
         "IW8-161": [
           "IW8-156"
         ],
-        "IW8-162": [
-          "IW8-150",
-          "IW8-154"
-        ],
-        "IW8-163": [
-          "IW8-115",
-          "IW8-080"
-        ],
         "IW8-164": [
           "IW8-163",
           "IW8-162"
         ],
-        "IW8-165": [
-          "IW8-080"
-        ],
         "IW8-166": [
-          "IW8-165",
-          "IW8-150"
+          "IW8-165"
         ],
         "IW8-167": [
           "IW8-166",
@@ -688,14 +455,6 @@
         "IW8-168": [
           "IW8-166",
           "IW8-167"
-        ],
-        "IW8-169": [
-          "IW8-162"
-        ],
-        "IW8-170": [
-          "IW8-164",
-          "IW8-168",
-          "IW8-169"
         ]
       },
       "storyIds": [
@@ -728,84 +487,16 @@
       "totalStories": 20,
       "statusCounts": {
         "BLOCKED": 0,
-        "DONE": 0,
+        "DONE": 18,
         "IN PROGRESS": 0,
-        "TODO": 20
+        "TODO": 2
       },
-      "dependencyReadyByPriority": [],
+      "dependencyReadyByPriority": [
+        "IW8-179"
+      ],
       "blockingDependencies": {
-        "IW8-171": [
-          "IW8-115",
-          "IW8-080"
-        ],
-        "IW8-172": [
-          "IW8-171",
-          "IW8-087"
-        ],
-        "IW8-173": [
-          "IW8-171",
-          "IW8-172"
-        ],
-        "IW8-174": [
-          "IW8-146",
-          "IW8-173"
-        ],
-        "IW8-175": [
-          "IW8-174"
-        ],
-        "IW8-176": [
-          "IW8-175"
-        ],
-        "IW8-177": [
-          "IW8-176",
-          "IW8-162"
-        ],
-        "IW8-178": [
-          "IW8-173"
-        ],
-        "IW8-179": [
-          "IW8-178"
-        ],
-        "IW8-180": [
-          "IW8-084",
-          "IW8-115"
-        ],
-        "IW8-181": [
-          "IW8-180"
-        ],
-        "IW8-182": [
-          "IW8-181",
-          "IW8-162"
-        ],
-        "IW8-183": [
-          "IW8-148",
-          "IW8-115"
-        ],
-        "IW8-184": [
-          "IW8-183"
-        ],
-        "IW8-185": [
-          "IW8-183",
-          "IW8-184"
-        ],
-        "IW8-186": [
-          "IW8-185"
-        ],
         "IW8-187": [
-          "IW8-186",
           "IW8-148"
-        ],
-        "IW8-188": [
-          "IW8-187"
-        ],
-        "IW8-189": [
-          "IW8-186",
-          "IW8-153"
-        ],
-        "IW8-190": [
-          "IW8-179",
-          "IW8-182",
-          "IW8-189"
         ]
       },
       "storyIds": [
@@ -840,84 +531,18 @@
       "totalStories": 19,
       "statusCounts": {
         "BLOCKED": 0,
-        "DONE": 0,
+        "DONE": 16,
         "IN PROGRESS": 0,
-        "TODO": 19
+        "TODO": 3
       },
-      "dependencyReadyByPriority": [],
+      "dependencyReadyByPriority": [
+        "IW8-205",
+        "IW8-207"
+      ],
       "blockingDependencies": {
-        "IW8-191": [
-          "IW8-115"
-        ],
-        "IW8-192": [
-          "IW8-191"
-        ],
-        "IW8-193": [
-          "IW8-191",
-          "IW8-192"
-        ],
-        "IW8-194": [
-          "IW8-173",
-          "IW8-193"
-        ],
-        "IW8-195": [
-          "IW8-194"
-        ],
-        "IW8-196": [
-          "IW8-195",
-          "IW8-113"
-        ],
-        "IW8-197": [
-          "IW8-196",
-          "IW8-077"
-        ],
-        "IW8-198": [
-          "IW8-193"
-        ],
-        "IW8-199": [
-          "IW8-198"
-        ],
-        "IW8-200": [
-          "IW8-193"
-        ],
-        "IW8-201": [
-          "IW8-193"
-        ],
-        "IW8-202": [
-          "IW8-198",
-          "IW8-199",
-          "IW8-200",
-          "IW8-201"
-        ],
-        "IW8-203": [
-          "IW8-197",
-          "IW8-202"
-        ],
-        "IW8-204": [
-          "IW8-171",
-          "IW8-198"
-        ],
-        "IW8-205": [
-          "IW8-204",
-          "IW8-203"
-        ],
-        "IW8-206": [
-          "IW8-171",
-          "IW8-198"
-        ],
-        "IW8-207": [
-          "IW8-206",
-          "IW8-203"
-        ],
-        "IW8-208": [
-          "IW8-204",
-          "IW8-206",
-          "IW8-198"
-        ],
         "IW8-209": [
           "IW8-205",
-          "IW8-207",
-          "IW8-208"
+          "IW8-207"
         ]
       },
       "storyIds": [
@@ -951,71 +576,12 @@
       "totalStories": 17,
       "statusCounts": {
         "BLOCKED": 0,
-        "DONE": 0,
+        "DONE": 17,
         "IN PROGRESS": 0,
-        "TODO": 17
+        "TODO": 0
       },
       "dependencyReadyByPriority": [],
-      "blockingDependencies": {
-        "IW8-210": [
-          "IW8-121",
-          "IW8-193"
-        ],
-        "IW8-211": [
-          "IW8-210"
-        ],
-        "IW8-212": [
-          "IW8-210",
-          "IW8-211"
-        ],
-        "IW8-213": [
-          "IW8-212",
-          "IW8-125"
-        ],
-        "IW8-214": [
-          "IW8-213"
-        ],
-        "IW8-215": [
-          "IW8-212"
-        ],
-        "IW8-216": [
-          "IW8-215"
-        ],
-        "IW8-217": [
-          "IW8-216"
-        ],
-        "IW8-218": [
-          "IW8-215",
-          "IW8-146"
-        ],
-        "IW8-219": [
-          "IW8-218"
-        ],
-        "IW8-220": [
-          "IW8-120"
-        ],
-        "IW8-221": [
-          "IW8-220"
-        ],
-        "IW8-222": [
-          "IW8-217"
-        ],
-        "IW8-223": [
-          "IW8-222"
-        ],
-        "IW8-224": [
-          "IW8-222",
-          "IW8-077"
-        ],
-        "IW8-225": [
-          "IW8-221",
-          "IW8-224"
-        ],
-        "IW8-226": [
-          "IW8-219",
-          "IW8-225"
-        ]
-      },
+      "blockingDependencies": {},
       "storyIds": [
         "IW8-210",
         "IW8-211",
@@ -1045,69 +611,14 @@
       "totalStories": 17,
       "statusCounts": {
         "BLOCKED": 0,
-        "DONE": 0,
+        "DONE": 16,
         "IN PROGRESS": 0,
-        "TODO": 17
+        "TODO": 1
       },
       "dependencyReadyByPriority": [
-        "IW8-238",
-        "IW8-240",
         "IW8-242"
       ],
-      "blockingDependencies": {
-        "IW8-227": [
-          "IW8-080"
-        ],
-        "IW8-228": [
-          "IW8-227"
-        ],
-        "IW8-229": [
-          "IW8-228",
-          "IW8-110"
-        ],
-        "IW8-230": [
-          "IW8-229",
-          "IW8-147"
-        ],
-        "IW8-231": [
-          "IW8-230",
-          "IW8-151"
-        ],
-        "IW8-232": [
-          "IW8-229"
-        ],
-        "IW8-233": [
-          "IW8-232",
-          "IW8-113"
-        ],
-        "IW8-234": [
-          "IW8-120"
-        ],
-        "IW8-235": [
-          "IW8-234",
-          "IW8-188"
-        ],
-        "IW8-236": [
-          "IW8-235"
-        ],
-        "IW8-237": [
-          "IW8-236",
-          "IW8-189"
-        ],
-        "IW8-239": [
-          "IW8-238",
-          "IW8-078"
-        ],
-        "IW8-241": [
-          "IW8-240",
-          "IW8-078"
-        ],
-        "IW8-243": [
-          "IW8-232",
-          "IW8-235",
-          "IW8-242"
-        ]
-      },
+      "blockingDependencies": {},
       "storyIds": [
         "IW8-227",
         "IW8-228",
@@ -1137,77 +648,14 @@
       "totalStories": 18,
       "statusCounts": {
         "BLOCKED": 0,
-        "DONE": 0,
-        "IN PROGRESS": 0,
-        "TODO": 18
+        "DONE": 16,
+        "IN PROGRESS": 1,
+        "TODO": 1
       },
       "dependencyReadyByPriority": [
-        "IW8-246",
-        "IW8-248",
-        "IW8-257"
+        "IW8-247"
       ],
-      "blockingDependencies": {
-        "IW8-244": [
-          "IW8-115"
-        ],
-        "IW8-245": [
-          "IW8-244"
-        ],
-        "IW8-247": [
-          "IW8-245",
-          "IW8-246"
-        ],
-        "IW8-249": [
-          "IW8-108",
-          "IW8-248"
-        ],
-        "IW8-250": [
-          "IW8-249"
-        ],
-        "IW8-251": [
-          "IW8-248"
-        ],
-        "IW8-252": [
-          "IW8-251"
-        ],
-        "IW8-253": [
-          "IW8-247",
-          "IW8-248"
-        ],
-        "IW8-254": [
-          "IW8-173",
-          "IW8-220"
-        ],
-        "IW8-255": [
-          "IW8-151",
-          "IW8-254",
-          "IW8-204",
-          "IW8-206"
-        ],
-        "IW8-256": [
-          "IW8-255"
-        ],
-        "IW8-258": [
-          "IW8-248"
-        ],
-        "IW8-259": [
-          "IW8-248",
-          "IW8-254"
-        ],
-        "IW8-260": [
-          "IW8-175",
-          "IW8-181",
-          "IW8-247"
-        ],
-        "IW8-261": [
-          "IW8-250",
-          "IW8-252",
-          "IW8-253",
-          "IW8-256",
-          "IW8-259",
-          "IW8-260"
-        ]
-      },
+      "blockingDependencies": {},
       "storyIds": [
         "IW8-244",
         "IW8-245",
@@ -1238,74 +686,14 @@
       "totalStories": 17,
       "statusCounts": {
         "BLOCKED": 0,
-        "DONE": 0,
+        "DONE": 16,
         "IN PROGRESS": 0,
-        "TODO": 17
+        "TODO": 1
       },
       "dependencyReadyByPriority": [
-        "IW8-263",
-        "IW8-266"
+        "IW8-278"
       ],
-      "blockingDependencies": {
-        "IW8-262": [
-          "IW8-202",
-          "IW8-150",
-          "IW8-217"
-        ],
-        "IW8-264": [
-          "IW8-152",
-          "IW8-226",
-          "IW8-209"
-        ],
-        "IW8-265": [
-          "IW8-264"
-        ],
-        "IW8-267": [
-          "IW8-220"
-        ],
-        "IW8-268": [
-          "IW8-267"
-        ],
-        "IW8-269": [
-          "IW8-264"
-        ],
-        "IW8-270": [
-          "IW8-269"
-        ],
-        "IW8-271": [
-          "IW8-170",
-          "IW8-190"
-        ],
-        "IW8-272": [
-          "IW8-209",
-          "IW8-261"
-        ],
-        "IW8-273": [
-          "IW8-271",
-          "IW8-272"
-        ],
-        "IW8-274": [
-          "IW8-273",
-          "IW8-241",
-          "IW8-233"
-        ],
-        "IW8-275": [
-          "IW8-274"
-        ],
-        "IW8-276": [
-          "IW8-243",
-          "IW8-256"
-        ],
-        "IW8-277": [
-          "IW8-270",
-          "IW8-276",
-          "IW8-274"
-        ],
-        "IW8-278": [
-          "IW8-275",
-          "IW8-277"
-        ]
-      },
+      "blockingDependencies": {},
       "storyIds": [
         "IW8-262",
         "IW8-263",

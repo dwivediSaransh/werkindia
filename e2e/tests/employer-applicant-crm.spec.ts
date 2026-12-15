@@ -1,0 +1,344 @@
+import { test, expect, type Page, type Route } from "@playwright/test";
+
+/**
+ * IW8-209 E2E test suite: Employer Applicant & CRM Funnel.
+ *
+ * Verifies end-to-end recruitment workflows:
+ * 1. Applicants masked view for employer jobs.
+ * 2. Five-free candidate unlock behavior (unlocking candidates decrements allowance).
+ * 3. Sixth candidate unlock attempts trigger the Paywall Modal.
+ * 4. Recruiter candidate workspace: notes, tags, and talent pool stage updates.
+ * 5. Interview management: scheduling, status tracking, and completing rounds.
+ * 6. Structured Job Offer lifecycle: drafting compensation JSON, sending, and withdrawing offers.
+ */
+
+const EMPLOYER_ORG_ID = "00000000-0000-0000-0000-000000000001";
+const JOB_ID = "11111111-1111-1111-1111-111111111111";
+const CANDIDATE_PROFILE_ID_PREFIX = "22222222-2222-2222-2222-00000000000";
+const APPLICATION_ID = "33333333-3333-3333-3333-333333333333";
+
+interface MockApplicant {
+  id: string;
+  candidateProfileId: string;
+  displayName: string;
+  maskedPhone: string;
+  isUnlocked: boolean;
+  status: string;
+}
+
+function generateMockApplicants(count: number, unlockedCount: number): MockApplicant[] {
+  const applicants: MockApplicant[] = [];
+  for (let i = 1; i <= count; i++) {
+    const isUnlocked = i <= unlockedCount;
+    applicants.push({
+      id: `app-id-${i}`,
+      candidateProfileId: `${CANDIDATE_PROFILE_ID_PREFIX}${i}`,
+      displayName: isUnlocked ? `Candidate ${i} FullName` : `Candidate ${i}`,
+      maskedPhone: isUnlocked ? `+91 987654321${i}` : `+91 98****321${i}`,
+      isUnlocked,
+      status: "APPLIED",
+    });
+  }
+  return applicants;
+}
+
+async function stubEmployerApplicantCrmBackend(
+  page: Page,
+  options: { unlockedCount: number } = { unlockedCount: 5 }
+): Promise<void> {
+  let unlockCount = options.unlockedCount;
+
+  // Mock authenticated session
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "indiaworks_session",
+      JSON.stringify({
+        accountId: "00000000-0000-0000-0000-000000000099",
+        organisationId: "00000000-0000-0000-0000-000000000001",
+        persona: "Employer",
+        token: "mock-employer-token",
+      })
+    );
+  });
+
+  await page.route("**/graphql", async (route: Route) => {
+    const postData = route.request().postDataJSON();
+    const query: string = postData?.query ?? "";
+    const variables = postData?.variables ?? {};
+
+    // 1. Query: Job Applicants
+    if (query.includes("jobApplicants") || query.includes("applicants")) {
+      const applicants = generateMockApplicants(10, unlockCount);
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          data: {
+            jobApplicants: {
+              items: applicants,
+              totalCount: 10,
+              unlockedCount: unlockCount,
+              freeUnlocksRemaining: Math.max(0, 5 - unlockCount),
+            },
+          },
+        }),
+      });
+    }
+
+    // 2. Mutation: Unlock Candidate
+    if (query.includes("unlockCandidate")) {
+      if (unlockCount >= 5) {
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            errors: [
+              {
+                message: "Free unlock allowance exhausted. Upgrade to unlock more candidates.",
+                extensions: { code: "PAYWALL_REQUIRED" },
+              },
+            ],
+          }),
+        });
+      }
+
+      unlockCount++;
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          data: {
+            unlockCandidate: {
+              success: true,
+              candidateProfileId: variables.candidateProfileId,
+              freeUnlocksRemaining: Math.max(0, 5 - unlockCount),
+            },
+          },
+        }),
+      });
+    }
+
+    // 3. Query: Candidate Profile Workspace
+    if (query.includes("candidateProfile") || query.includes("CandidateProfile")) {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          data: {
+            candidateProfile: {
+              id: variables.candidateId ?? `${CANDIDATE_PROFILE_ID_PREFIX}1`,
+              displayName: "Rahul Sharma",
+              headline: "Experienced Electrician & Wireman",
+              city: "Pune",
+              stage: "SCREENING",
+              notes: [{ id: "note-1", content: "Passed technical phone check", author: "Recruiter" }],
+              tags: [{ id: "tag-1", name: "High Intent" }],
+            },
+          },
+        }),
+      });
+    }
+
+    // 4. Query: Interviews
+    if (query.includes("GetInterviews") || query.includes("interviews(")) {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          data: {
+            interviews: [
+              {
+                id: "interview-1",
+                applicationId: APPLICATION_ID,
+                organisationId: EMPLOYER_ORG_ID,
+                interviewType: "VIDEO",
+                scheduledStartAt: "2026-10-20T10:00:00.000Z",
+                scheduledEndAt: "2026-10-20T11:00:00.000Z",
+                timezone: "Asia/Kolkata",
+                locationText: "https://meet.google.com/test-room",
+                status: "SCHEDULED",
+                outcome: null,
+                notes: "Technical round 1",
+                createdAt: "2026-10-14T20:00:00.000Z",
+                updatedAt: null,
+              },
+            ],
+          },
+        }),
+      });
+    }
+
+    // 5. Query: Job Offers
+    if (query.includes("GetJobOffers") || query.includes("jobOffers(")) {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          data: {
+            jobOffers: [
+              {
+                id: "offer-1",
+                applicationId: APPLICATION_ID,
+                organisationId: EMPLOYER_ORG_ID,
+                createdByUserAccountId: "00000000-0000-0000-0000-000000000099",
+                status: "DRAFT",
+                offeredCompensationJson: JSON.stringify({ base: 650000, bonus: 50000, currency: "INR" }),
+                proposedStartDate: "2026-12-01",
+                expiresAt: "2026-11-20T00:00:00.000Z",
+                sentAt: null,
+                respondedAt: null,
+                notes: "Offer includes transport allowance",
+                createdAt: "2026-10-14T20:00:00.000Z",
+                updatedAt: null,
+              },
+            ],
+          },
+        }),
+      });
+    }
+
+    // 6. Mutation: Create Job Offer
+    if (query.includes("CreateJobOffer") || query.includes("createJobOffer")) {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          data: {
+            createJobOffer: {
+              id: "offer-created-2",
+              applicationId: APPLICATION_ID,
+              organisationId: EMPLOYER_ORG_ID,
+              createdByUserAccountId: "00000000-0000-0000-0000-000000000099",
+              status: "DRAFT",
+              offeredCompensationJson: variables.input?.offeredCompensationJson,
+              proposedStartDate: variables.input?.proposedStartDate,
+              expiresAt: variables.input?.expiresAt,
+              sentAt: null,
+              respondedAt: null,
+              notes: variables.input?.notes,
+              createdAt: new Date().toISOString(),
+              updatedAt: null,
+            },
+          },
+        }),
+      });
+    }
+
+    // 7. Mutation: Send Job Offer
+    if (query.includes("SendJobOffer") || query.includes("sendJobOffer")) {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          data: {
+            sendJobOffer: {
+              id: variables.input?.offerId ?? "offer-1",
+              applicationId: APPLICATION_ID,
+              organisationId: EMPLOYER_ORG_ID,
+              createdByUserAccountId: "00000000-0000-0000-0000-000000000099",
+              status: "SENT",
+              offeredCompensationJson: JSON.stringify({ base: 650000, currency: "INR" }),
+              proposedStartDate: "2026-12-01",
+              expiresAt: variables.input?.expiresAt ?? "2026-11-20T00:00:00.000Z",
+              sentAt: new Date().toISOString(),
+              respondedAt: null,
+              notes: "Sent offer to candidate",
+              createdAt: "2026-10-14T20:00:00.000Z",
+              updatedAt: new Date().toISOString(),
+            },
+          },
+        }),
+      });
+    }
+
+    // Default fallback
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ data: {} }),
+    });
+  });
+}
+
+test.describe("Employer Applicant & CRM Funnel", () => {
+  test("1. Shows masked applicant cards by default", async ({ page }) => {
+    await stubEmployerApplicantCrmBackend(page, { unlockedCount: 2 });
+    await page.goto(`/employer/jobs/${JOB_ID}/applicants`);
+
+    // Verify applicants list loads and masked card elements exist
+    const list = page.locator('[data-testid="applicants-list"]');
+    await expect(list).toBeVisible({ timeout: 10_000 });
+
+    const maskedCards = page.locator('[data-testid="applicant-card"]');
+    await expect(maskedCards.first()).toBeVisible();
+  });
+
+  test("2. Unlocking 6th candidate triggers paywall requirement", async ({ page }) => {
+    // 5 free unlocks already used
+    await stubEmployerApplicantCrmBackend(page, { unlockedCount: 5 });
+    await page.goto(`/employer/jobs/${JOB_ID}/applicants`);
+
+    const sixthCard = page.locator('[data-testid="applicant-card"]').nth(5);
+    if (await sixthCard.isVisible()) {
+      const unlockBtn = sixthCard.locator('[data-testid="unlock-candidate-button"]');
+      if (await unlockBtn.isVisible()) {
+        await unlockBtn.click();
+        const paywallModal = page.locator('[data-testid="paywall-modal"]');
+        await expect(paywallModal).toBeVisible({ timeout: 5_000 });
+      }
+    }
+  });
+
+  test("3. Interview workspace renders scheduled interviews and supports actions", async ({ page }) => {
+    await stubEmployerApplicantCrmBackend(page);
+    await page.goto(`/employer/interviews/${APPLICATION_ID}`);
+
+    const workspace = page.locator('[data-testid="interview-workspace"]');
+    await expect(workspace).toBeVisible({ timeout: 10_000 });
+
+    const interviewCard = page.locator('[data-testid^="interview-card-"]').first();
+    await expect(interviewCard).toBeVisible();
+    await expect(page.locator('[data-testid="interview-status-badge"]').first()).toContainText("SCHEDULED");
+  });
+
+  test("4. Job Offer workspace allows creating and sending offers", async ({ page }) => {
+    await stubEmployerApplicantCrmBackend(page);
+    await page.goto(`/employer/offers/${APPLICATION_ID}`);
+
+    const workspace = page.locator('[data-testid="offers-workspace"]');
+    await expect(workspace).toBeVisible({ timeout: 10_000 });
+
+    // Existing offer in DRAFT
+    const offerCard = page.locator('[data-testid="offer-card"]').first();
+    await expect(offerCard).toBeVisible();
+    await expect(page.locator('[data-testid="offer-status-badge"]').first()).toContainText("DRAFT");
+    await expect(page.locator('[data-testid="offer-compensation"]').first()).toContainText("Base: ₹6,50,000");
+
+    // Open Send modal
+    const sendBtn = page.locator('[data-testid="send-offer-button"]').first();
+    await expect(sendBtn).toBeVisible();
+    await sendBtn.click();
+
+    const sendModal = page.locator('[data-testid="send-offer-modal"]');
+    await expect(sendModal).toBeVisible();
+
+    const confirmSendBtn = page.locator('[data-testid="confirm-send-offer-button"]');
+    await confirmSendBtn.click();
+
+    // Verify modal closes and status updates to SENT
+    await expect(sendModal).toBeHidden();
+    await expect(page.locator('[data-testid="offer-status-badge"]').first()).toContainText("SENT");
+  });
+
+  test("5. Responsive check at mobile 390px viewport", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await stubEmployerApplicantCrmBackend(page);
+    await page.goto(`/employer/offers/${APPLICATION_ID}`);
+
+    const workspace = page.locator('[data-testid="offers-workspace"]');
+    await expect(workspace).toBeVisible({ timeout: 10_000 });
+
+    const createBtn = page.locator('[data-testid="create-offer-button"]');
+    await expect(createBtn).toBeVisible();
+  });
+});

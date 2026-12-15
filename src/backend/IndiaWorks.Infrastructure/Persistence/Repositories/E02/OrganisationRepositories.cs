@@ -38,6 +38,12 @@ public sealed class EfOrganisationRepository(AppDbContext dbContext) : IOrganisa
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<bool> IsUserOrganisationMemberAsync(Guid organisationId, Guid userAccountId, CancellationToken cancellationToken = default)
+    {
+        return await dbContext.OrganisationMemberships
+            .AnyAsync(m => m.OrganisationId == organisationId && m.UserAccountId == userAccountId, cancellationToken);
+    }
+
     public async Task SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         await dbContext.SaveChangesAsync(cancellationToken);

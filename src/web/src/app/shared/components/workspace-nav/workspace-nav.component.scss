@@ -1,0 +1,100 @@
+:host {
+  display: block;
+}
+.workspace-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 0.85rem clamp(1rem, 4vw, 3.5rem);
+  border-bottom: 1px solid #dce5e7;
+  background: #fff;
+  color: var(--iw-ink);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  text-decoration: none;
+  color: inherit;
+}
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--iw-brand);
+  color: white;
+  font-weight: 750;
+}
+.brand strong,
+.brand small {
+  display: block;
+}
+.brand small {
+  margin-top: 0.2rem;
+  color: var(--iw-muted);
+  font-size: 0.75rem;
+}
+nav {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+}
+nav a,
+button {
+  padding: 0.7rem 0.85rem;
+  border-radius: 0.55rem;
+  font-size: 0.875rem;
+  text-decoration: none;
+  font-weight: 600;
+}
+nav a {
+  color: #41545c;
+}
+nav a:hover,
+nav a.active {
+  background: #e9f5f2;
+  color: var(--iw-brand-dark);
+}
+nav .create-link {
+  background: var(--iw-brand);
+  color: white;
+}
+nav .create-link.active,
+nav .create-link:hover {
+  background: var(--iw-brand-dark);
+  color: white;
+}
+button {
+  background: white;
+  border: 1px solid var(--iw-border);
+  color: var(--iw-muted);
+  cursor: pointer;
+}
+@media (max-width: 760px) {
+  .workspace-bar {
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+  .brand {
+    flex: 1;
+  }
+  nav {
+    order: 3;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.2rem;
+  }
+  nav a {
+    text-align: center;
+    padding: 0.7rem 0.3rem;
+    font-size: 0.75rem;
+  }
+  button {
+    padding: 0.6rem 0.75rem;
+  }
+}

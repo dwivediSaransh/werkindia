@@ -1,0 +1,32 @@
+<header class="workspace-bar">
+  <a class="brand" routerLink="/employer" aria-label="IndiaWorks employer overview">
+    <span class="brand-mark" aria-hidden="true">IW</span>
+    <span><strong>IndiaWorks</strong><small>Employer workspace</small></span>
+  </a>
+  <nav aria-label="Employer navigation">
+    <a
+      routerLink="/employer"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
+      ariaCurrentWhenActive="page"
+      >Overview</a
+    >
+    <a routerLink="/employer/jobs" routerLinkActive="active" ariaCurrentWhenActive="page">Jobs</a>
+    <a
+      routerLink="/employer/organisation-setup"
+      routerLinkActive="active"
+      ariaCurrentWhenActive="page"
+      >Company profile</a
+    >
+    <a
+      class="create-link"
+      routerLink="/employer/create-job"
+      routerLinkActive="active"
+      ariaCurrentWhenActive="page"
+      >Create job</a
+    >
+  </nav>
+  <button type="button" (click)="signOut()" [disabled]="signingOut()">
+    {{ signingOut() ? 'Signing out…' : 'Sign out' }}
+  </button>
+</header>

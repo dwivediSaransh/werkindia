@@ -1,0 +1,472 @@
+<div
+  class="wizard-container"
+  [class.loading]="showLoading()"
+  [class.wizard]="showWizard()"
+  [class.submitting]="showSubmitting()"
+  [class.success]="showSuccess()"
+  [class.error]="showError()"
+>
+  @if (showLoading()) {
+    <div class="loading-spinner" role="status" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>Loading screening and interview options...</p>
+    </div>
+  } @else if (showForm()) {
+    <form (ngSubmit)="onSubmit()" novalidate>
+      <div class="wizard-header">
+        <h2>Screening &amp; Interviews</h2>
+        <div
+          class="progress-bar"
+          role="progressbar"
+          [attr.aria-valuenow]="progressPercent()"
+          aria-valuemin="0"
+          aria-valuemax="100"
+        >
+          <div class="progress-fill" [style.width.%]="progressPercent()"></div>
+        </div>
+        <p>Step {{ currentStepIndex() + 1 }} of {{ steps().length }}: {{ currentStepLabel() }}</p>
+      </div>
+
+      <div class="wizard-steps" role="navigation" aria-label="Screening and interview progress">
+        @for (step of steps(); track step.id) {
+          <button
+            type="button"
+            class="wizard-step"
+            [class.active]="step.id === currentStep()"
+            [class.completed]="step.order - 1 < currentStepIndex()"
+            [disabled]="step.order - 1 > currentStepIndex()"
+            (click)="onStepClick(step.id)"
+            data-testid="step-button"
+          >
+            <span class="step-number">{{ step.order }}</span>
+            <span class="step-label">{{ step.label }}</span>
+          </button>
+        }
+      </div>
+
+      <div class="wizard-content">
+        @switch (currentStep()) {
+          @case ('screening') {
+            <div class="screening-section">
+              <p class="section-intro">
+                Add the questions candidates answer when they apply. Screening is optional.
+              </p>
+
+              @if (!hasQuestions()) {
+                <p class="empty-state" data-testid="screening-empty">No screening questions yet.</p>
+              }
+
+              @for (question of questions(); track question.id; let i = $index) {
+                <fieldset class="question-card" [attr.data-testid]="'question-' + i">
+                  <legend>Question {{ i + 1 }}</legend>
+
+                  <div class="field">
+                    <label [attr.for]="'question-prompt-' + i">Prompt</label>
+                    <input
+                      [id]="'question-prompt-' + i"
+                      type="text"
+                      [value]="question.prompt"
+                      (input)="onQuestionPromptChange(question.id, $any($event.target).value)"
+                      [attr.data-testid]="'question-prompt-' + i"
+                    />
+                  </div>
+
+                  <div class="field-row">
+                    <div class="field">
+                      <label [attr.for]="'question-key-' + i">Key</label>
+                      <input
+                        [id]="'question-key-' + i"
+                        type="text"
+                        [value]="question.key"
+                        (input)="onQuestionKeyChange(question.id, $any($event.target).value)"
+                        [attr.data-testid]="'question-key-' + i"
+                      />
+                    </div>
+
+                    <div class="field">
+                      <label [attr.for]="'question-type-' + i">Answer type</label>
+                      <select
+                        [id]="'question-type-' + i"
+                        [value]="question.answerType"
+                        (change)="
+                          onQuestionAnswerTypeChange(question.id, $any($event.target).value)
+                        "
+                        [attr.data-testid]="'question-type-' + i"
+                      >
+                        @for (type of answerTypes(); track type.id) {
+                          <option [value]="type.id">{{ type.name }}</option>
+                        }
+                      </select>
+                    </div>
+                  </div>
+
+                  @if (requiresOptions(question.answerType)) {
+                    <div class="field">
+                      <label [attr.for]="'question-options-' + i">Options (comma separated)</label>
+                      <input
+                        [id]="'question-options-' + i"
+                        type="text"
+                        [value]="question.optionsText"
+                        (input)="onQuestionOptionsChange(question.id, $any($event.target).value)"
+                        [attr.data-testid]="'question-options-' + i"
+                      />
+                    </div>
+                  }
+
+                  <div class="field-row">
+                    <label class="checkbox-row">
+                      <input
+                        type="checkbox"
+                        [checked]="question.required"
+                        (change)="
+                          onQuestionRequiredChange(question.id, $any($event.target).checked)
+                        "
+                        [attr.data-testid]="'question-required-' + i"
+                      />
+                      <span>Required</span>
+                    </label>
+
+                    <div class="field">
+                      <label [attr.for]="'question-gate-' + i">Application gate</label>
+                      <select
+                        [id]="'question-gate-' + i"
+                        [value]="question.applicationGate"
+                        (change)="onQuestionGateChange(question.id, $any($event.target).value)"
+                        [attr.data-testid]="'question-gate-' + i"
+                      >
+                        @for (gate of gateOptions(); track gate.id) {
+                          <option [value]="gate.id">{{ gate.name }}</option>
+                        }
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="question-actions">
+                    <button
+                      type="button"
+                      class="btn-icon"
+                      (click)="onMoveQuestion(question.id, -1)"
+                      [disabled]="i === 0"
+                      [attr.data-testid]="'question-up-' + i"
+                    >
+                      Move up
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-icon"
+                      (click)="onMoveQuestion(question.id, 1)"
+                      [disabled]="i === questions().length - 1"
+                      [attr.data-testid]="'question-down-' + i"
+                    >
+                      Move down
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-icon danger"
+                      (click)="onRemoveQuestion(question.id)"
+                      [attr.data-testid]="'question-remove-' + i"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </fieldset>
+              }
+
+              <button
+                type="button"
+                class="btn-add"
+                (click)="onAddQuestion()"
+                [disabled]="!canAddQuestion()"
+                data-testid="add-question"
+              >
+                + Add screening question
+              </button>
+            </div>
+          }
+
+          @case ('walk-in') {
+            <div class="walkin-section">
+              <label class="checkbox-row">
+                <input
+                  type="checkbox"
+                  [checked]="walkInEnabled()"
+                  (change)="onWalkInToggle($any($event.target).checked)"
+                  data-testid="walkin-toggle"
+                />
+                <span>Offer a walk-in interview window (optional)</span>
+              </label>
+
+              @if (walkInEnabled()) {
+                <fieldset class="window-card">
+                  <legend>Walk-in window</legend>
+
+                  <div class="field-row">
+                    <div class="field">
+                      <label for="walkin-date">Date</label>
+                      <input
+                        id="walkin-date"
+                        type="date"
+                        [value]="walkInDate()"
+                        (input)="onWalkInDateChange($any($event.target).value)"
+                        data-testid="walkin-date"
+                      />
+                    </div>
+                    <div class="field">
+                      <label for="walkin-start">Start time</label>
+                      <input
+                        id="walkin-start"
+                        type="time"
+                        [value]="walkInStartTime()"
+                        (input)="onWalkInStartChange($any($event.target).value)"
+                        data-testid="walkin-start"
+                      />
+                    </div>
+                    <div class="field">
+                      <label for="walkin-end">End time</label>
+                      <input
+                        id="walkin-end"
+                        type="time"
+                        [value]="walkInEndTime()"
+                        (input)="onWalkInEndChange($any($event.target).value)"
+                        data-testid="walkin-end"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="field">
+                    <label for="walkin-address">Walk-in address</label>
+                    <input
+                      id="walkin-address"
+                      type="text"
+                      [value]="walkInAddress()"
+                      (input)="onWalkInAddressChange($any($event.target).value)"
+                      data-testid="walkin-address"
+                    />
+                  </div>
+
+                  <div class="field">
+                    <label for="walkin-visibility">Address visibility</label>
+                    <select
+                      id="walkin-visibility"
+                      [value]="walkInVisibility()"
+                      (change)="onWalkInVisibilityChange($any($event.target).value)"
+                      data-testid="walkin-visibility"
+                    >
+                      @for (visibility of visibilityOptions(); track visibility.id) {
+                        <option [value]="visibility.id">{{ visibility.name }}</option>
+                      }
+                    </select>
+                  </div>
+
+                  <p class="selection-summary" data-testid="walkin-summary">
+                    {{ walkInSummary() }}
+                  </p>
+                </fieldset>
+              }
+            </div>
+          }
+
+          @case ('interview-windows') {
+            <div class="windows-section">
+              <p class="section-intro">
+                Add optional interview windows. Candidates can book from the published windows.
+              </p>
+
+              @if (!hasWindows()) {
+                <p class="empty-state" data-testid="windows-empty">No interview windows yet.</p>
+              }
+
+              @for (window of windows(); track window.id; let i = $index) {
+                <fieldset class="window-card" [attr.data-testid]="'window-' + i">
+                  <legend>Window {{ i + 1 }}</legend>
+
+                  <div class="field-row">
+                    <div class="field">
+                      <label [attr.for]="'window-type-' + i">Interview format</label>
+                      <select
+                        [id]="'window-type-' + i"
+                        [value]="window.interviewType"
+                        (change)="onWindowTypeChange(window.id, $any($event.target).value)"
+                        [attr.data-testid]="'window-type-' + i"
+                      >
+                        @for (format of formatOptions(); track format.id) {
+                          <option [value]="format.id">{{ format.name }}</option>
+                        }
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label [attr.for]="'window-date-' + i">Date</label>
+                      <input
+                        [id]="'window-date-' + i"
+                        type="date"
+                        [value]="window.interviewDate"
+                        (input)="onWindowDateChange(window.id, $any($event.target).value)"
+                        [attr.data-testid]="'window-date-' + i"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="field-row">
+                    <div class="field">
+                      <label [attr.for]="'window-start-' + i">Start time</label>
+                      <input
+                        [id]="'window-start-' + i"
+                        type="time"
+                        [value]="window.windowStartTime"
+                        (input)="onWindowStartChange(window.id, $any($event.target).value)"
+                        [attr.data-testid]="'window-start-' + i"
+                      />
+                    </div>
+                    <div class="field">
+                      <label [attr.for]="'window-end-' + i">End time</label>
+                      <input
+                        [id]="'window-end-' + i"
+                        type="time"
+                        [value]="window.windowEndTime"
+                        (input)="onWindowEndChange(window.id, $any($event.target).value)"
+                        [attr.data-testid]="'window-end-' + i"
+                      />
+                    </div>
+                  </div>
+
+                  @if (formatRequiresAddress(window.interviewType)) {
+                    <div class="field">
+                      <label [attr.for]="'window-address-' + i">Address</label>
+                      <input
+                        [id]="'window-address-' + i"
+                        type="text"
+                        [value]="window.addressText"
+                        (input)="onWindowAddressChange(window.id, $any($event.target).value)"
+                        [attr.data-testid]="'window-address-' + i"
+                      />
+                    </div>
+                  }
+
+                  <div class="field">
+                    <label [attr.for]="'window-instructions-' + i">Instructions</label>
+                    <input
+                      [id]="'window-instructions-' + i"
+                      type="text"
+                      [value]="window.instructions"
+                      (input)="onWindowInstructionsChange(window.id, $any($event.target).value)"
+                      [attr.data-testid]="'window-instructions-' + i"
+                    />
+                  </div>
+
+                  <div class="field">
+                    <label [attr.for]="'window-visibility-' + i">Address visibility</label>
+                    <select
+                      [id]="'window-visibility-' + i"
+                      [value]="window.addressVisibility"
+                      (change)="onWindowVisibilityChange(window.id, $any($event.target).value)"
+                      [attr.data-testid]="'window-visibility-' + i"
+                    >
+                      @for (visibility of visibilityOptions(); track visibility.id) {
+                        <option [value]="visibility.id">{{ visibility.name }}</option>
+                      }
+                    </select>
+                  </div>
+
+                  <div class="question-actions">
+                    <button
+                      type="button"
+                      class="btn-icon danger"
+                      (click)="onRemoveWindow(window.id)"
+                      [attr.data-testid]="'window-remove-' + i"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </fieldset>
+              }
+
+              <button
+                type="button"
+                class="btn-add"
+                (click)="onAddWindow()"
+                [disabled]="!canAddWindow()"
+                data-testid="add-window"
+              >
+                + Add interview window
+              </button>
+
+              <p class="selection-summary" data-testid="window-count">
+                {{ totalWindowCount() }} interview window(s) configured
+              </p>
+            </div>
+          }
+        }
+      </div>
+
+      @if (validationErrorMessage(); as validationMessage) {
+        <p class="validation-error" role="alert" data-testid="validation-error">
+          {{ validationMessage }}
+          <span class="error-code">[{{ validationErrorCode() }}]</span>
+        </p>
+      }
+
+      @if (submitLoading()) {
+        <p class="submitting-note" role="status" aria-live="polite" data-testid="submitting-note">
+          Saving screening and interview details...
+        </p>
+      }
+
+      <div class="wizard-actions">
+        <button
+          type="button"
+          class="btn-back"
+          (click)="onBackStep()"
+          [disabled]="!canGoBack() || submitLoading()"
+          data-testid="back-step"
+        >
+          Back
+        </button>
+        <button
+          type="button"
+          class="btn-next"
+          (click)="onNextStep()"
+          [disabled]="!canGoForward() || submitLoading()"
+          data-testid="next-step"
+        >
+          Next Step
+        </button>
+        <button
+          type="submit"
+          class="btn-submit"
+          [disabled]="submitLoading()"
+          data-testid="submit-step"
+        >
+          {{ submitLoading() ? 'Saving...' : 'Save & Continue' }}
+        </button>
+      </div>
+    </form>
+  } @else if (showSuccess()) {
+    <div class="success-state" role="status" data-testid="success-state">
+      <div class="success-icon" aria-hidden="true">✓</div>
+      <h3>Screening and interviews saved</h3>
+      <p>Screening questions and interview windows have been recorded for this job.</p>
+      @if (lastResult(); as result) {
+        <p class="result-summary" data-testid="result-summary">
+          {{ result.screeningQuestions.length }} question(s) ·
+          {{ result.interviewWindows.length }} interview window(s)
+        </p>
+      }
+      <button type="button" class="btn-reset" (click)="onReset()" data-testid="reset-step">
+        Edit Again
+      </button>
+    </div>
+  } @else if (showError()) {
+    <div class="error-state" role="alert" data-testid="error-state">
+      <div class="error-icon" aria-hidden="true">✕</div>
+      <h3>Something went wrong</h3>
+      <p class="error-message">{{ errorMessage() }}</p>
+      <p class="error-code" data-testid="error-code">{{ errorCode() }}</p>
+      <button type="button" class="btn-retry" (click)="onRetryFromError()" data-testid="retry-step">
+        Try Again
+      </button>
+      <button type="button" class="btn-reset" (click)="onReset()" data-testid="reset-step">
+        Reset Form
+      </button>
+    </div>
+  }
+</div>

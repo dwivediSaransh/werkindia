@@ -10,9 +10,12 @@ from pathlib import Path
 from execution_packet import prepare_packet
 
 from backlog_lib import (
+    blocking_summary_for_sprint,
     canonical_package_path,
     eligible_todo_rows,
     find_active_sprint,
+    find_execution_sprint,
+    format_blocking_summary,
     json_dump_atomic,
     parse_dependencies,
     read_master,
@@ -112,11 +115,42 @@ def main() -> int:
 
     try:
         headers, rows = read_master(root)
-        active_sprint = find_active_sprint(rows)
-        if active_sprint is None:
+        oldest_incomplete_sprint = find_active_sprint(rows)
+        if oldest_incomplete_sprint is None:
             release_lock(lock_path)
             print("COMPLETE: all backlog stories are DONE.")
             return EXIT_NO_MORE_WORK
+
+        active_sprint = find_execution_sprint(rows)
+        if active_sprint is None:
+            blocking_summary = blocking_summary_for_sprint(rows, oldest_incomplete_sprint)
+            sprint_rows = [row for row in rows if row["Sprint"] == oldest_incomplete_sprint]
+            no_work = {
+                "timestamp": utc_now(),
+                "active_sprint": oldest_incomplete_sprint,
+                "execution_sprint": None,
+                "reason": "no_eligible_todo_story",
+                "blocked": [r["Story ID"] for r in sprint_rows if r["Status"] == "BLOCKED"],
+                "todo": [r["Story ID"] for r in sprint_rows if r["Status"] == "TODO"],
+                "blocking_dependencies": blocking_summary,
+            }
+            json_dump_atomic(root / ".hermes" / "last-no-work.json", no_work)
+            release_lock(lock_path)
+            print(
+                f"NO ELIGIBLE WORK from {oldest_incomplete_sprint} onward. "
+                + format_blocking_summary(blocking_summary)
+            )
+            return EXIT_NO_ELIGIBLE_WORK
+
+        all_in_progress = [row for row in rows if row["Status"] == "IN PROGRESS"]
+        if len(all_in_progress) > 1:
+            release_lock(lock_path)
+            print(
+                "ERROR: backlog has multiple IN PROGRESS stories: "
+                + ", ".join(row["Story ID"] for row in all_in_progress),
+                file=sys.stderr,
+            )
+            return EXIT_CONFLICT
 
         sprint_rows = [row for row in rows if row["Sprint"] == active_sprint]
         in_progress = [row for row in sprint_rows if row["Status"] == "IN PROGRESS"]
@@ -147,20 +181,29 @@ def main() -> int:
         else:
             eligible = eligible_todo_rows(rows, active_sprint)
             if not eligible:
+                blocking_summary = blocking_summary_for_sprint(rows, active_sprint)
                 no_work = {
                     "timestamp": utc_now(),
                     "active_sprint": active_sprint,
                     "reason": "no_eligible_todo_story",
                     "blocked": [r["Story ID"] for r in sprint_rows if r["Status"] == "BLOCKED"],
                     "todo": [r["Story ID"] for r in sprint_rows if r["Status"] == "TODO"],
+                    "blocking_dependencies": blocking_summary,
                 }
                 json_dump_atomic(root / ".hermes" / "last-no-work.json", no_work)
                 release_lock(lock_path)
-                print(f"NO ELIGIBLE WORK in {active_sprint}; later sprints will not be selected.")
+                print(
+                    f"NO ELIGIBLE WORK in {active_sprint}; later sprints will not be selected. "
+                    + format_blocking_summary(blocking_summary)
+                )
                 return EXIT_NO_ELIGIBLE_WORK
 
             selected = eligible[0]
-            selection_reason = "highest_priority_dependency_ready_todo"
+            selection_reason = (
+                "highest_priority_dependency_ready_todo"
+                if active_sprint == oldest_incomplete_sprint
+                else f"highest_priority_dependency_ready_todo_after_blocked_{oldest_incomplete_sprint.replace(' ', '_')}"
+            )
 
             # Update only canonical row.
             for row in rows:

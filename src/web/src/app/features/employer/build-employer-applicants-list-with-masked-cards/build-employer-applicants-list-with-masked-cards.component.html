@@ -1,0 +1,255 @@
+<div class="applicants-container">
+  <!-- Page Header -->
+  <header class="page-header">
+    <div class="header-content">
+      <div class="title-row">
+        <h1 class="page-title">Job Applicants</h1>
+        <span class="count-badge" data-testid="applicant-count">
+          {{ totalCount() }} {{ totalCount() === 1 ? 'Applicant' : 'Applicants' }}
+        </span>
+      </div>
+      <p class="subtitle">
+        Review candidates, manage CRM pipeline stages, and access verified candidate contacts.
+      </p>
+    </div>
+
+    <!-- Commercial Access Badge / Paywall Warning -->
+    <div class="access-banner" data-testid="access-banner">
+      @if (isPaywallActive()) {
+        <div class="paywall-alert" data-testid="paywall-alert">
+          <span class="icon">⚠️</span>
+          <div class="alert-body">
+            <strong>Free unlock limit reached.</strong>
+            <span>Upgrade your subscription plan to unlock full candidate contact details.</span>
+          </div>
+          <button
+            class="btn-upgrade"
+            data-testid="upgrade-plan-btn"
+            (click)="onUnlockCandidate('')"
+          >
+            Upgrade Plan
+          </button>
+        </div>
+      } @else {
+        <div class="free-unlock-badge" data-testid="unlock-badge">
+          <span class="unlock-icon">🔓</span>
+          <span class="unlock-text">
+            <strong>{{ freeRemaining() }}</strong> of {{ freeLimit() }} free candidate unlocks
+            remaining this month
+          </span>
+        </div>
+      }
+    </div>
+  </header>
+
+  <!-- Filter Bar -->
+  <section class="filters-bar" data-testid="filters-bar">
+    <div class="filter-group">
+      <label for="statusFilter" class="filter-label">Application Status</label>
+      <select
+        id="statusFilter"
+        class="filter-select"
+        data-testid="status-filter"
+        [value]="vm().selectedStatus"
+        (change)="onStatusFilterChange($any($event.target).value)"
+        [disabled]="isLoading()"
+      >
+        @for (opt of statusOptions; track opt.value) {
+          <option [value]="opt.value">{{ opt.label }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="stageFilter" class="filter-label">CRM Stage</label>
+      <select
+        id="stageFilter"
+        class="filter-select"
+        data-testid="stage-filter"
+        [value]="vm().selectedStage"
+        (change)="onStageFilterChange($any($event.target).value)"
+        [disabled]="isLoading()"
+      >
+        @for (opt of stageOptions; track opt.value) {
+          <option [value]="opt.value">{{ opt.label }}</option>
+        }
+      </select>
+    </div>
+  </section>
+
+  <!-- Loading / Skeleton State -->
+  @if (isLoading()) {
+    <div class="skeleton-list" data-testid="loading-skeleton">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="skeleton-card">
+          <div class="skeleton-line skeleton-title"></div>
+          <div class="skeleton-line skeleton-meta"></div>
+          <div class="skeleton-line skeleton-contact"></div>
+          <div class="skeleton-btn"></div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Error State -->
+  @if (isError()) {
+    <div class="error-container" data-testid="error-state">
+      <div class="error-card">
+        <span class="error-icon">✕</span>
+        <div class="error-text">
+          <h3 class="error-title">{{ errorTitle() }}</h3>
+          <p class="error-message">{{ vm().errorMessage }}</p>
+        </div>
+        <button class="btn-retry" data-testid="retry-btn" (click)="onRetry()">Retry</button>
+      </div>
+    </div>
+  }
+
+  <!-- Empty State -->
+  @if (isEmpty()) {
+    <div class="empty-container" data-testid="empty-state">
+      <div class="empty-card">
+        <span class="empty-icon">👥</span>
+        <h3 class="empty-title">No applicants found</h3>
+        <p class="empty-message">
+          No candidates match your current filter selection. Try adjusting the status or stage
+          filters.
+        </p>
+      </div>
+    </div>
+  }
+
+  <!-- Success / Applicants List -->
+  @if (isSuccess()) {
+    <div class="applicants-grid" data-testid="applicants-grid">
+      @for (edge of applicants(); track edge.applicationId) {
+        <article class="applicant-card" data-testid="applicant-card">
+          <!-- Card Header -->
+          <div class="card-header">
+            <div class="candidate-headline">
+              <h2 class="candidate-name" data-testid="candidate-name">
+                {{ edge.candidate.displayName }}
+              </h2>
+              @if (edge.candidate.alreadyUnlocked) {
+                <span class="unlocked-chip" data-testid="unlocked-indicator">✓ Unlocked</span>
+              }
+            </div>
+            <div class="badges-row">
+              <span
+                class="badge"
+                [ngClass]="getStatusBadgeClass(edge.status)"
+                data-testid="status-badge"
+              >
+                {{ edge.status }}
+              </span>
+              <span
+                class="badge"
+                [ngClass]="getStageBadgeClass(edge.candidate.relationshipStage)"
+                data-testid="stage-badge"
+              >
+                {{ edge.candidate.relationshipStage }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Meta Row -->
+          <div class="meta-row">
+            <span class="meta-item">
+              <span class="meta-label">Applied:</span>
+              <span class="meta-value">{{ formatDate(edge.appliedAt) }}</span>
+            </span>
+            <span class="meta-item">
+              <span class="meta-label">Notes:</span>
+              <span class="meta-value">{{ edge.candidate.notesCount }}</span>
+            </span>
+          </div>
+
+          <!-- Tags -->
+          @if (edge.candidate.tags && edge.candidate.tags.length > 0) {
+            <div class="tags-row" data-testid="tags-container">
+              @for (tag of edge.candidate.tags; track tag) {
+                <span class="tag-chip" data-testid="tag-badge">{{ tag }}</span>
+              }
+            </div>
+          }
+
+          <!-- Contact Details (Masked vs Unlocked) -->
+          <div class="contact-box" data-testid="contact-box">
+            @if (edge.candidate.alreadyUnlocked) {
+              <div class="contact-unlocked" data-testid="unlocked-contacts">
+                @if (edge.candidate.contactPhone) {
+                  <div class="contact-line">
+                    <span class="contact-icon">📞</span>
+                    <span class="contact-value" data-testid="contact-phone">{{
+                      edge.candidate.contactPhone
+                    }}</span>
+                  </div>
+                }
+                @if (edge.candidate.contactEmail) {
+                  <div class="contact-line">
+                    <span class="contact-icon">✉️</span>
+                    <span class="contact-value" data-testid="contact-email">{{
+                      edge.candidate.contactEmail
+                    }}</span>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="contact-masked" data-testid="masked-contacts">
+                <div class="masked-line">
+                  <span class="lock-icon">🔒</span>
+                  <span class="masked-value" data-testid="masked-phone">••••••••••</span>
+                </div>
+                <div class="masked-line">
+                  <span class="lock-icon">🔒</span>
+                  <span class="masked-value" data-testid="masked-email">••••••••••••••••</span>
+                </div>
+                <span class="masked-hint">Contact details masked until profile unlock</span>
+              </div>
+            }
+          </div>
+
+          <!-- Screening answers summary -->
+          @if (edge.requirementAnswers && edge.requirementAnswers.length > 0) {
+            <div class="screening-box" data-testid="screening-box">
+              <span class="screening-title">Screening Answers:</span>
+              <div class="answers-chips">
+                @for (ans of edge.requirementAnswers; track ans.requirementKey) {
+                  <span class="screening-chip" [class.pass]="ans.evaluationStatus === 'Passed'">
+                    {{ ans.requirementKey }}: {{ ans.evaluationStatus }}
+                  </span>
+                }
+              </div>
+            </div>
+          }
+
+          <!-- Actions Footer -->
+          <footer class="card-footer">
+            @if (!edge.candidate.alreadyUnlocked) {
+              <button
+                class="btn-unlock"
+                data-testid="unlock-btn"
+                [disabled]="isActionPending()"
+                (click)="onUnlockCandidate(edge.candidate.id)"
+              >
+                @if (isPaywallActive() || freeRemaining() <= 0) {
+                  Upgrade to Unlock
+                } @else {
+                  Unlock Profile (Free)
+                }
+              </button>
+            }
+            <button
+              class="btn-details"
+              data-testid="view-details-btn"
+              [disabled]="isActionPending()"
+              (click)="onViewApplication(edge.applicationId)"
+            >
+              View Application
+            </button>
+          </footer>
+        </article>
+      }
+    </div>
+  }
+</div>

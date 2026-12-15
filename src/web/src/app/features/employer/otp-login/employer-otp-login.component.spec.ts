@@ -283,7 +283,8 @@ describe('EmployerOtpLoginComponent', () => {
       );
 
       fixture.detectChanges();
-      expect(component.showError()).toBe(true);
+      expect(component.showOtpStep()).toBe(true);
+      expect(component.vm().otpError).toContain('expired');
       expect(component.errorCode()).toBe('OTP_EXPIRED');
       expect(component.errorMessage()).toContain('expired');
     });
@@ -304,7 +305,7 @@ describe('EmployerOtpLoginComponent', () => {
       );
 
       fixture.detectChanges();
-      expect(component.showError()).toBe(true);
+      expect(component.showIdentifierStep()).toBe(true);
       expect(component.errorCode()).toBe('RATE_LIMITED');
       expect(component.errorMessage()).toContain('Too many requests');
     });
@@ -520,7 +521,7 @@ describe('EmployerOtpLoginComponent', () => {
       );
       fixture.detectChanges();
 
-      expect(component.showError()).toBe(true);
+      expect(component.showIdentifierStep()).toBe(true);
 
       component.retryFromError();
       fixture.detectChanges();

@@ -14,7 +14,8 @@ public sealed class CompleteAuthUseCase(
     IUserDeviceRepository deviceRepo,
     IUserSessionRepository sessionRepo,
     IJwtTokenService jwtTokenService,
-    ILogger<CompleteAuthUseCase> logger)
+    ILogger<CompleteAuthUseCase> logger,
+    IPlatformAdminAccess? administrators = null)
 {
     private static readonly TimeSpan DefaultSessionDuration = TimeSpan.FromDays(7);
 
@@ -24,9 +25,12 @@ public sealed class CompleteAuthUseCase(
         string provider,
         bool isNewAccount,
         string? deviceId = null,
+        UserSession.Persona persona = UserSession.Persona.Candidate,
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
+        if (!Enum.IsDefined(persona) || (persona == UserSession.Persona.Admin && administrators?.IsProvisioned(accountId) != true))
+            return CompleteAuthResult.Fail("FORBIDDEN", "Admin sign-in is not enabled for this account.", Guid.Empty, Guid.Empty);
 
         // Generate a device id if not supplied
         var resolvedDeviceId = deviceId ?? Guid.NewGuid().ToString("N");
@@ -54,8 +58,8 @@ public sealed class CompleteAuthUseCase(
         var session = UserSession.Create(
             userId: accountId,
             deviceId: device.Id,
-            activePersona: UserSession.Persona.Candidate,
-            expiresOn: DateTime.UtcNow.Add(DefaultSessionDuration));
+            activePersona: persona,
+            expiresOn: DateTime.UtcNow.Add(persona == UserSession.Persona.Admin ? TimeSpan.FromHours(1) : DefaultSessionDuration));
 
         await sessionRepo.AddAsync(session, cancellationToken);
 

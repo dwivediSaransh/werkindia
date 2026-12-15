@@ -1,0 +1,244 @@
+<div class="job-list-container">
+  <!-- Header Area -->
+  <header class="job-list-header">
+    <div class="header-content">
+      <h1>Job Postings</h1>
+      <p>
+        Manage and track all your organisation's drafts, published openings, paused roles, and
+        closed jobs.
+      </p>
+    </div>
+    <div class="header-actions">
+      <button
+        type="button"
+        class="btn btn-outline"
+        [disabled]="isRefreshing()"
+        (click)="refreshJobs()"
+        aria-label="Refresh job list"
+      >
+        <span *ngIf="isRefreshing()">Refreshing...</span>
+        <span *ngIf="!isRefreshing()">Refresh</span>
+      </button>
+      <button
+        type="button"
+        class="btn btn-primary"
+        [disabled]="isSubmittingAction()"
+        (click)="onCreateJob()"
+        aria-label="Create a new job posting"
+      >
+        Post a Job
+      </button>
+    </div>
+  </header>
+
+  <div class="search-toolbar">
+    <label for="employer-job-search">Search job titles</label>
+    <input
+      id="employer-job-search"
+      type="search"
+      placeholder="Search by job title"
+      [value]="searchQuery()"
+      (input)="searchQuery.set($any($event.target).value)"
+    />
+    <button
+      type="button"
+      class="btn btn-outline"
+      (click)="clearFilters()"
+      [disabled]="!searchQuery() && selectedFilter() === 'ALL'"
+    >
+      Clear filters
+    </button>
+    @if (isSuccess()) {
+      <p role="status" aria-live="polite">{{ filteredJobs().length }} of {{ countAll() }} jobs</p>
+    }
+  </div>
+  <!-- Status Filter Pills -->
+  <nav class="status-filters" aria-label="Job status filters">
+    <button
+      type="button"
+      class="filter-btn"
+      [class.active]="selectedFilter() === 'ALL'"
+      [attr.aria-pressed]="selectedFilter() === 'ALL'"
+      [disabled]="isLoading()"
+      (click)="setFilter('ALL')"
+      aria-label="All jobs filter"
+    >
+      <span>All</span>
+      <span class="filter-count">{{ countAll() }}</span>
+    </button>
+    <button
+      type="button"
+      class="filter-btn"
+      [class.active]="selectedFilter() === 'DRAFT'"
+      [attr.aria-pressed]="selectedFilter() === 'DRAFT'"
+      [disabled]="isLoading()"
+      (click)="setFilter('DRAFT')"
+      aria-label="Draft jobs filter"
+    >
+      <span>Drafts</span>
+      <span class="filter-count">{{ countDraft() }}</span>
+    </button>
+    <button
+      type="button"
+      class="filter-btn"
+      [class.active]="selectedFilter() === 'PUBLISHED'"
+      [attr.aria-pressed]="selectedFilter() === 'PUBLISHED'"
+      [disabled]="isLoading()"
+      (click)="setFilter('PUBLISHED')"
+      aria-label="Published jobs filter"
+    >
+      <span>Published</span>
+      <span class="filter-count">{{ countPublished() }}</span>
+    </button>
+    <button
+      type="button"
+      class="filter-btn"
+      [class.active]="selectedFilter() === 'PAUSED'"
+      [attr.aria-pressed]="selectedFilter() === 'PAUSED'"
+      [disabled]="isLoading()"
+      (click)="setFilter('PAUSED')"
+      aria-label="Paused jobs filter"
+    >
+      <span>Paused</span>
+      <span class="filter-count">{{ countPaused() }}</span>
+    </button>
+    <button
+      type="button"
+      class="filter-btn"
+      [class.active]="selectedFilter() === 'CLOSED'"
+      [attr.aria-pressed]="selectedFilter() === 'CLOSED'"
+      [disabled]="isLoading()"
+      (click)="setFilter('CLOSED')"
+      aria-label="Closed jobs filter"
+    >
+      <span>Closed</span>
+      <span class="filter-count">{{ countClosed() }}</span>
+    </button>
+  </nav>
+
+  <!-- Error Alert Banner -->
+  <div *ngIf="showError()" class="alert alert-danger" role="alert">
+    <div>
+      <strong>{{ errorTitle() }}</strong>
+      <span> {{ errorMessage() }}</span>
+    </div>
+    @if (errorCode() === 'ORGANISATION_REQUIRED') {
+      <button type="button" class="btn btn-outline" (click)="selectCompany()">
+        Select company
+      </button>
+    } @else {
+      <button type="button" class="btn btn-sm btn-outline" (click)="refreshJobs()">Retry</button>
+    }
+  </div>
+
+  <!-- Loading / Skeleton State -->
+  <div *ngIf="isLoading()" class="skeleton-list" aria-label="Loading job postings" aria-busy="true">
+    <div *ngFor="let s of [1, 2, 3, 4]" class="skeleton-card">
+      <div class="skeleton-line title"></div>
+      <div class="skeleton-line badge"></div>
+      <div class="skeleton-line meta"></div>
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div *ngIf="!isLoading() && isEmpty()" class="empty-state">
+    <div class="empty-icon" aria-hidden="true">📋</div>
+    <h3>No jobs found</h3>
+    <p>
+      {{
+        countAll()
+          ? 'Try another title or clear your filters to see more jobs.'
+          : 'Create your first draft to start hiring.'
+      }}
+    </p>
+    <button
+      type="button"
+      class="btn btn-primary"
+      [disabled]="isSubmittingAction()"
+      (click)="onCreateJob()"
+    >
+      Post a Job
+    </button>
+  </div>
+
+  <!-- Success / Job Postings List -->
+  <div *ngIf="!isLoading() && hasJobs()" class="jobs-grid">
+    <article *ngFor="let job of filteredJobs()" class="job-card">
+      <div class="job-main">
+        <div class="job-title-row">
+          <h2 class="job-title">{{ job.title }}</h2>
+
+          <!-- Lifecycle Status Badge -->
+          <span [class]="'badge ' + getStatusBadgeClass(job.status)">
+            {{ job.status }}
+          </span>
+
+          <!-- Plan Indicator Badge -->
+          <span *ngIf="job.planIndicator" class="badge badge-plan">
+            {{ job.planIndicator }}
+          </span>
+
+          <!-- Promotion Indicator Badge -->
+          <span *ngIf="job.isPromoted" class="badge badge-promotion">
+            ⚡ {{ job.promotionLabel || 'Promoted' }}
+          </span>
+        </div>
+
+        <div class="job-meta-row">
+          <div *ngIf="job.role?.name" class="meta-item">
+            <span class="meta-label">Role:</span>
+            <span class="meta-value">{{ job.role?.name }}</span>
+          </div>
+
+          <div class="meta-item">
+            <span class="meta-label">Vacancies:</span>
+            <span class="meta-value">{{ job.vacancyCount }}</span>
+          </div>
+
+          <div class="meta-item">
+            <span class="meta-label">Applications:</span>
+            <span class="meta-value">{{ job.applicantCount }}</span>
+          </div>
+
+          <div class="meta-item">
+            <span class="meta-label">Created:</span>
+            <span class="meta-value">{{ job.createdAt | date: 'mediumDate' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="job-actions">
+        <button
+          type="button"
+          class="btn btn-sm btn-outline"
+          [disabled]="isSubmittingAction()"
+          (click)="onViewJob(job.id)"
+          [attr.aria-label]="'View summary of ' + job.title"
+          [attr.aria-expanded]="expandedJobId() === job.id"
+          [attr.aria-controls]="'job-summary-' + job.id"
+        >
+          {{ expandedJobId() === job.id ? 'Hide summary' : 'View summary' }}
+        </button>
+      </div>
+      @if (expandedJobId() === job.id) {
+        <section class="job-summary" [id]="'job-summary-' + job.id" aria-label="Job summary">
+          <h3>{{ job.title }}</h3>
+          <p>
+            {{
+              job.status === 'DRAFT'
+                ? 'This draft is saved and is not visible to candidates.'
+                : 'Current status: ' + job.status
+            }}
+          </p>
+          <p>Last updated {{ job.updatedAt | date: 'medium' }}</p>
+          <iw-job-publication
+            [jobId]="job.id"
+            [organisationId]="getOrganisationId()"
+            [status]="job.status"
+            (updated)="refreshJobs()"
+          />
+        </section>
+      }
+    </article>
+  </div>
+</div>

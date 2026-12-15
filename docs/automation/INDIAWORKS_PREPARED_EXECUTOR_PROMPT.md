@@ -15,6 +15,15 @@ python cron/story_runtime.py --root . check --acs <AC_IDS> --cwd <source-dir> --
 python cron/story_runtime.py --root . report --outcome DONE|BLOCKED|IN_PROGRESS --summary "<facts>" --ac "AC1=<evidence>" --ac "AC2=<evidence>"
 ```
 
+`--acs` is not a label for the command type; it is the list of acceptance
+criteria proven by that passing command. When a package validation command
+proves the whole story, pass every selected AC from
+`.hermes/current-run/RUN_MANIFEST.json`, for example
+`--acs AC1,AC2,AC3,AC4,AC5`. Do not report `DONE` with ACs backed only by
+"code inspection" text. If an AC is verified by inspection plus passing tests,
+attach that AC to the relevant passing `story_runtime.py check` command and
+then explain the inspected lines in the matching `--ac` text.
+
 Execution rules for the small coding agent:
 
 1. Read `.hermes/current-run/RUN_MANIFEST.json` and `.hermes/current-run/EXECUTION_DETAILS.json` first.
@@ -27,9 +36,9 @@ Execution rules for the small coding agent:
 8. Do not count automation files, generated docs, `.hermes`, Angular cache/dist, `bin`, `obj`, or editor files as story delivery unless the selected story explicitly owns that automation or documentation surface.
 9. Make delivery progress: reproduce the selected failure or required behavior once using `story_runtime.py check`, patch the smallest relevant source path, and rerun the focused check. If a command fails, read its saved output and fix the specific path/configuration/code issue before running more broad checks.
 10. Prefer normal repository file edits. If a patch fails, inspect the exact file content and retry with a smaller scoped edit.
-11. After editing, run the selected package validation commands through `story_runtime.py check`, not directly. Map each command to the acceptance IDs it proves. Pass ordinary argv such as `npm run lint` or `dotnet test`; the runtime resolves Windows `.cmd` shims while keeping execution shell-free.
+11. After editing, run the selected package validation commands through `story_runtime.py check`, not directly. Map each command to every acceptance ID it proves, including architecture/privacy/no-new-concept criteria that the command protects through compile and regression tests. Pass ordinary argv such as `npm run lint` or `dotnet test`; the runtime resolves Windows `.cmd` shims while keeping execution shell-free.
 12. If repeated checks fail while no selected-story source file changes, report `IN_PROGRESS` or `BLOCKED` with the exact blocker; do not loop on reads, failed patch attempts, or unrelated command retries.
-13. Before reporting `DONE`, confirm every selected `ACn` has both a passing `story_runtime.py check` proof and a matching `--ac "ACn=<specific evidence>"` explanation. A passing command plus an AC label is not enough proof by itself. If any AC lacks proof or explanation, report `IN_PROGRESS` with the missing item instead of `DONE`.
+13. Before reporting `DONE`, confirm every selected `ACn` has both a passing `story_runtime.py check` proof and a matching `--ac "ACn=<specific evidence>"` explanation. A passing command plus an AC label is not enough proof by itself, and an explanation without a matching passing proof will be rejected by the host. If any AC lacks proof or explanation, run the missing focused check or report `IN_PROGRESS` with the missing item instead of `DONE`.
 
 For `DONE`, include evidence for every acceptance criterion. For `BLOCKED`,
 include the exact blocker. Stop after reporting; the host finalizes.

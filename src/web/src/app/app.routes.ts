@@ -20,6 +20,24 @@ export const routes: Routes = [
     loadChildren: () => import('./features/public/public.routes').then((m) => m.publicRoutes),
   },
   {
+    path: 'j/:code/:slug',
+    loadComponent: () =>
+      import('./features/candidate/configure-angular-app-links-universal-link-compatible-routes/configure-angular-app-links-universal-link-compatible-routes.component').then(
+        (m) => m.ConfigureAngularAppLinksUniversalLinkCompatibleRoutesComponent,
+      ),
+    title: 'IndiaWorks — Shared Job',
+    data: { renderMode: 'client' as const },
+  },
+  {
+    path: 'j/:code',
+    loadComponent: () =>
+      import('./features/candidate/configure-angular-app-links-universal-link-compatible-routes/configure-angular-app-links-universal-link-compatible-routes.component').then(
+        (m) => m.ConfigureAngularAppLinksUniversalLinkCompatibleRoutesComponent,
+      ),
+    title: 'IndiaWorks — Shared Job',
+    data: { renderMode: 'client' as const },
+  },
+  {
     path: '',
     redirectTo: 'candidate/jobs',
     pathMatch: 'full',

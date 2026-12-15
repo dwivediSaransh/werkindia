@@ -6,18 +6,15 @@ using Microsoft.Extensions.Configuration;
 
 namespace IndiaWorks.Infrastructure.Payments.E04;
 
-public sealed class ConfiguredPaymentGateway(IConfiguration configuration) : IPaymentGateway
+public sealed class ConfiguredPaymentGateway(IConfiguration configuration, SubscriptionCheckoutService? checkoutService = null) : IPaymentGateway
 {
-    public Task<CreateCheckoutSessionResult> CreateCheckoutSessionAsync(
+    public async Task<CreateCheckoutSessionResult> CreateCheckoutSessionAsync(
         CreateCheckoutSessionRequest request,
         CancellationToken cancellationToken = default)
     {
-        return Task.FromResult(new CreateCheckoutSessionResult
-        {
-            Success = false,
-            ErrorCode = "PAYMENT_PROVIDER_NOT_CONFIGURED",
-            ErrorMessage = "Checkout provider is not configured."
-        });
+        if (checkoutService is null) return new() { Success = false, ErrorCode = "PAYMENT_PROVIDER_NOT_CONFIGURED", ErrorMessage = "Checkout is not configured." };
+        var result = await checkoutService.StartAsync(request.OrganisationId, request.SubscriptionId, cancellationToken);
+        return new() { Success = result.Success, SessionId = result.CheckoutId?.ToString() ?? "", ProviderSessionId = result.ProviderSessionId ?? "", CheckoutUrl = result.CheckoutUrl ?? "", ErrorCode = result.ErrorCode ?? "", ErrorMessage = result.Message ?? "" };
     }
 
     public Task<CancelCheckoutSessionResult> CancelCheckoutSessionAsync(
@@ -59,6 +56,19 @@ public sealed class ConfiguredPaymentGateway(IConfiguration configuration) : IPa
         return Task.FromResult(verified
             ? new VerifyWebhookResult { Verified = true }
             : Failed("PAYMENT_WEBHOOK_SIGNATURE_INVALID", "Webhook signature is invalid."));
+    }
+
+    public Task<CreateAddOnPaymentResult> CreateAddOnPaymentAsync(
+        CreateAddOnPaymentRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        // Stub implementation: add-on payment provider not configured.
+        return Task.FromResult(new CreateAddOnPaymentResult
+        {
+            Success = false,
+            ErrorCode = "PAYMENT_PROVIDER_NOT_CONFIGURED",
+            ErrorMessage = "Add-on payment provider is not configured."
+        });
     }
 
     private static VerifyWebhookResult Failed(string code, string message)

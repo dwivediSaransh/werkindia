@@ -1,0 +1,265 @@
+<div class="search-container" data-testid="search-container">
+  <!-- Page Header -->
+  <header class="page-header">
+    <div class="header-content">
+      <div class="title-row">
+        <h1 class="page-title">Candidate Database</h1>
+        <span class="count-badge" data-testid="candidate-count">
+          {{ totalCount() }} {{ totalCount() === 1 ? 'Candidate' : 'Candidates' }}
+        </span>
+      </div>
+      <p class="subtitle">
+        Search and discover verified talent across blue-collar, trade, and grey-collar roles with
+        privacy-first profiles.
+      </p>
+    </div>
+
+    <!-- Commercial Access Banner -->
+    <div class="access-banner" data-testid="access-banner">
+      @if (isPaywallActive()) {
+        <div class="paywall-alert" data-testid="paywall-alert">
+          <span class="icon">⚠️</span>
+          <div class="alert-body">
+            <strong>Free unlock allowance exhausted.</strong>
+            <span
+              >Upgrade your subscription plan to unlock candidate profiles and contact
+              details.</span
+            >
+          </div>
+          <button class="btn-upgrade" data-testid="upgrade-plan-btn" (click)="onUpgradePlan()">
+            Upgrade Plan
+          </button>
+        </div>
+      } @else {
+        <div class="free-unlock-badge" data-testid="unlock-badge">
+          <span class="unlock-icon">🔓</span>
+          <span class="unlock-text">
+            <strong>{{ freeRemaining() }}</strong> of {{ freeLimit() }} free candidate unlocks
+            remaining
+          </span>
+        </div>
+      }
+    </div>
+  </header>
+
+  <!-- Search Filters Bar -->
+  <section class="filters-bar" data-testid="filters-bar">
+    <div class="filter-group filter-city">
+      <label for="cityFilter" class="filter-label">City</label>
+      <input
+        id="cityFilter"
+        type="text"
+        class="filter-input"
+        data-testid="city-filter"
+        placeholder="e.g. Mumbai, Bengaluru"
+        [ngModel]="vm().filters.city"
+        (ngModelChange)="onFilterChange({ city: $event })"
+        [disabled]="isLoading()"
+      />
+    </div>
+
+    <div class="filter-group">
+      <label for="workModeFilter" class="filter-label">Work Mode</label>
+      <select
+        id="workModeFilter"
+        class="filter-select"
+        data-testid="workmode-filter"
+        [ngModel]="vm().filters.workMode"
+        (ngModelChange)="onFilterChange({ workMode: $event })"
+        [disabled]="isLoading()"
+      >
+        @for (opt of workModeOptions; track opt.value) {
+          <option [value]="opt.value">{{ opt.label }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="expFilter" class="filter-label">Min Experience</label>
+      <select
+        id="expFilter"
+        class="filter-select"
+        data-testid="experience-filter"
+        [ngModel]="vm().filters.minExperienceMonths"
+        (ngModelChange)="onFilterChange({ minExperienceMonths: $event ? +$event : null })"
+        [disabled]="isLoading()"
+      >
+        <option [ngValue]="null">Any Experience</option>
+        <option [ngValue]="12">1+ Years</option>
+        <option [ngValue]="24">2+ Years</option>
+        <option [ngValue]="36">3+ Years</option>
+        <option [ngValue]="60">5+ Years</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="sortFilter" class="filter-label">Sort</label>
+      <select
+        id="sortFilter"
+        class="filter-select"
+        data-testid="sort-filter"
+        [ngModel]="vm().filters.sort"
+        (ngModelChange)="onFilterChange({ sort: $event })"
+        [disabled]="isLoading()"
+      >
+        @for (opt of sortOptions; track opt.value) {
+          <option [value]="opt.value">{{ opt.label }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-group filter-checkbox">
+      <label class="checkbox-label">
+        <input
+          type="checkbox"
+          data-testid="verified-filter"
+          [ngModel]="vm().filters.verifiedOnly"
+          (ngModelChange)="onFilterChange({ verifiedOnly: $event })"
+          [disabled]="isLoading()"
+        />
+        <span>Verified Only</span>
+      </label>
+    </div>
+
+    <div class="filter-group filter-actions">
+      <button
+        class="btn-search"
+        data-testid="search-submit-btn"
+        (click)="onSearchSubmit()"
+        [disabled]="isLoading() || actionPending()"
+      >
+        Search
+      </button>
+    </div>
+  </section>
+
+  <!-- Loading / Skeleton State -->
+  @if (isLoading()) {
+    <div class="skeleton-list" data-testid="loading-skeleton">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="skeleton-card">
+          <div class="skeleton-line skeleton-title"></div>
+          <div class="skeleton-line skeleton-meta"></div>
+          <div class="skeleton-line skeleton-tags"></div>
+          <div class="skeleton-btn"></div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Error State -->
+  @if (isError()) {
+    <div class="error-container" data-testid="error-state">
+      <div class="error-card">
+        <span class="error-icon">✕</span>
+        <div class="error-text">
+          <h3 class="error-title">{{ errorTitle() }}</h3>
+          <p class="error-message">{{ vm().errorMessage }}</p>
+        </div>
+        <button
+          class="btn-retry"
+          data-testid="retry-btn"
+          (click)="onRetry()"
+          [disabled]="actionPending()"
+        >
+          Retry
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Empty State -->
+  @if (isEmpty()) {
+    <div class="empty-state" data-testid="empty-state">
+      <div class="empty-icon">🔍</div>
+      <h3 class="empty-title">No Candidates Found</h3>
+      <p class="empty-desc">
+        We could not find any active candidates matching your search filters. Try broadening your
+        location or criteria.
+      </p>
+    </div>
+  }
+
+  <!-- Success Results -->
+  @if (isSuccess()) {
+    <div class="candidate-grid" data-testid="candidate-grid">
+      @for (edge of candidates(); track edge.node.id) {
+        <article class="candidate-card" data-testid="candidate-card">
+          <div class="card-header">
+            <div class="candidate-info">
+              <h2 class="candidate-name" data-testid="candidate-name">
+                {{ edge.node.displayName }}
+              </h2>
+              @if (edge.node.roleName) {
+                <span class="candidate-role">{{ edge.node.roleName }}</span>
+              }
+              @if (edge.node.specialisationName) {
+                <span class="candidate-spec"> • {{ edge.node.specialisationName }}</span>
+              }
+            </div>
+            @if (edge.node.isSearchable) {
+              <span class="badge-searchable" title="Actively searchable">Active</span>
+            }
+          </div>
+
+          <div class="card-meta">
+            <span class="meta-item">
+              <span class="meta-label">Experience:</span>
+              <span class="meta-val">{{ formatExperience(edge.node.experienceMonths) }}</span>
+            </span>
+            @if (edge.node.city) {
+              <span class="meta-item">
+                <span class="meta-label">Location:</span>
+                <span class="meta-val"
+                  >{{ edge.node.city }}{{ edge.node.state ? ', ' + edge.node.state : '' }}</span
+                >
+              </span>
+            }
+          </div>
+
+          @if (edge.node.verificationFlags && edge.node.verificationFlags.length > 0) {
+            <div class="card-badges">
+              @for (flag of edge.node.verificationFlags; track flag) {
+                <span class="badge-verified">✓ {{ flag }}</span>
+              }
+            </div>
+          }
+
+          <div class="card-footer">
+            <button
+              class="btn-view"
+              data-testid="view-profile-btn"
+              (click)="onViewCandidate(edge.node.id)"
+              [disabled]="actionPending()"
+            >
+              View Profile
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+
+    <!-- Pagination Controls -->
+    <nav class="pagination-bar" data-testid="pagination-bar" aria-label="Pagination">
+      <button
+        class="btn-page"
+        data-testid="prev-page-btn"
+        [disabled]="!hasPreviousPage() || actionPending()"
+        (click)="onPreviousPage()"
+      >
+        ← Previous
+      </button>
+
+      <span class="page-indicator" data-testid="page-indicator"> Page {{ vm().currentPage }} </span>
+
+      <button
+        class="btn-page"
+        data-testid="next-page-btn"
+        [disabled]="!hasNextPage() || actionPending()"
+        (click)="onNextPage()"
+      >
+        Next →
+      </button>
+    </nav>
+  }
+</div>

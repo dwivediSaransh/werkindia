@@ -1,0 +1,108 @@
+# IW8-153: Create Angular candidate jobs feature store
+
+Sprint: Sprint 8
+Outcome: DONE
+
+Implemented Angular candidate jobs feature store with signals for query, filter, sort, result cursor, and persisted last search state. Created service with methods to set query, fetch jobs, facets, and feed, and persist last search state in localStorage. Added model files for GraphQL types. All tests pass, build succeeds, lint passes.
+
+```json
+{
+  "story_id": "IW8-153",
+  "outcome": "DONE",
+  "summary": "Implemented Angular candidate jobs feature store with signals for query, filter, sort, result cursor, and persisted last search state. Created service with methods to set query, fetch jobs, facets, and feed, and persist last search state in localStorage. Added model files for GraphQL types. All tests pass, build succeeds, lint passes.",
+  "files_changed": [
+    "C:\\Projects\\IndiaWorks\\docs\\backlog\\IndiaWorks_Master_Backlog.csv",
+    "C:\\Projects\\IndiaWorks\\docs\\sprints\\Sprint_08\\backlog.csv",
+    "C:\\Projects\\IndiaWorks\\docs\\sprints\\Sprint_09\\backlog.csv",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Api\\GraphQL\\E09\\ExposeMutations.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Api\\GraphQL\\E09\\ExposeQueries.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Api\\GraphQL\\E09\\Types\\SavedJobTypes.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Api\\Program.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Application\\DependencyInjection.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Application\\Features\\E09\\Implement\\IJobLinkRepository.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Application\\Features\\E09\\Implement\\ISavedJobRepository.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Application\\Features\\E09\\Implement\\JobLinkModels.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Application\\Features\\E09\\Implement\\JobLinkService.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Application\\Features\\E09\\Implement\\SavedJobModels.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Application\\Features\\E09\\Implement\\SavedJobService.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Domain\\E08\\ApplicationEnums.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Domain\\E08\\ApplicationEvent.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Domain\\E08\\ApplicationRequirementAnswer.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Domain\\E08\\ApplicationSnapshot.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Domain\\E08\\CandidateApplication.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Domain\\E08\\CandidateContactEvent.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Domain\\E09\\JobPublicLink.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Domain\\E09\\JobShareLink.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Domain\\E09\\SavedJob.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Infrastructure\\DependencyInjection.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Infrastructure\\Migrations\\AppDbContextModelSnapshot.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Infrastructure\\Persistence\\AppDbContext.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Infrastructure\\Persistence\\Configurations\\E08\\ApplicationEventConfiguration.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Infrastructure\\Persistence\\Configurations\\E08\\ApplicationRequirementAnswerConfiguration.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Infrastructure\\Persistence\\Configurations\\E08\\ApplicationSnapshotConfiguration.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Infrastructure\\Persistence\\Configurations\\E08\\CandidateApplicationConfiguration.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Infrastructure\\Persistence\\Configurations\\E08\\CandidateContactEventConfiguration.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Infrastructure\\Persistence\\Configurations\\E09\\JobPublicLinkConfiguration.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Infrastructure\\Persistence\\Configurations\\E09\\JobShareLinkConfiguration.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Infrastructure\\Persistence\\Configurations\\E09\\SavedJobConfiguration.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Infrastructure\\Persistence\\Migrations\\20261014091956_IW8_163_165_171_SavedJob_PublicLink_Application.Designer.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Infrastructure\\Persistence\\Migrations\\20261014091956_IW8_163_165_171_SavedJob_PublicLink_Application.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Infrastructure\\Persistence\\Repositories\\E09\\EfJobLinkRepository.cs",
+    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Infrastructure\\Persistence\\Repositories\\E09\\EfSavedJobRepository.cs",
+    "C:\\Projects\\IndiaWorks\\src\\web\\schema.graphql.bak",
+    "C:\\Projects\\IndiaWorks\\src\\web\\src\\app\\features\\candidate\\create-angular-candidate-jobs-feature-store\\candidate-jobs-feature-store.service.spec.ts",
+    "C:\\Projects\\IndiaWorks\\src\\web\\src\\app\\features\\candidate\\create-angular-candidate-jobs-feature-store\\candidate-jobs-feature-store.service.ts",
+    "C:\\Projects\\IndiaWorks\\src\\web\\src\\app\\features\\candidate\\models\\job-feed-connection.model.ts",
+    "C:\\Projects\\IndiaWorks\\src\\web\\src\\app\\features\\candidate\\models\\job-search-facets-payload.model.ts",
+    "C:\\Projects\\IndiaWorks\\src\\web\\src\\app\\features\\candidate\\models\\job-search-input.model.ts",
+    "C:\\Projects\\IndiaWorks\\src\\web\\src\\app\\features\\candidate\\models\\job-search-result-page.model.ts",
+    "C:\\Projects\\IndiaWorks\\src\\web\\src\\app\\features\\employer\\create-angular-employer-job-wizard-shell\\operations.graphql",
+    "C:\\Projects\\IndiaWorks\\src\\web\\src\\app\\features\\employer\\create-angular-employer-job-wizard-shell\\operations.graphql.bak",
+    "C:\\Projects\\IndiaWorks\\tests\\IndiaWorks.Application.Tests\\E09\\ImplementTests.cs",
+    "C:\\Projects\\IndiaWorks\\tests\\IndiaWorks.Domain.Tests\\E08\\ApplicationSnapshotAndEventTests.cs",
+    "C:\\Projects\\IndiaWorks\\tests\\IndiaWorks.Domain.Tests\\E08\\CandidateApplicationTests.cs",
+    "C:\\Projects\\IndiaWorks\\tests\\IndiaWorks.Domain.Tests\\E09\\JobLinkEntitiesTests.cs",
+    "C:\\Projects\\IndiaWorks\\tests\\IndiaWorks.Domain.Tests\\E09\\SavedJobTests.cs",
+    "C:\\Projects\\IndiaWorks\\tests\\IndiaWorks.IntegrationTests\\Database\\E00\\AppDbContextDesignTimeTests.cs",
+    "C:\\Projects\\IndiaWorks\\tests\\IndiaWorks.IntegrationTests\\Database\\E06\\CandidateConsentConstraintTests.cs",
+    "C:\\Projects\\IndiaWorks\\tests\\IndiaWorks.IntegrationTests\\Database\\E06\\CandidateCredentialAssetConstraintTests.cs",
+    "C:\\Projects\\IndiaWorks\\tests\\IndiaWorks.IntegrationTests\\Database\\E06\\CandidateEducationSkillLanguageConstraintTests.cs",
+    "C:\\Projects\\IndiaWorks\\tests\\IndiaWorks.IntegrationTests\\Database\\E06\\CandidateOccupationConstraintTests.cs",
+    "C:\\Projects\\IndiaWorks\\tests\\IndiaWorks.IntegrationTests\\Database\\E06\\CandidateProfileConstraintTests.cs",
+    "C:\\Projects\\IndiaWorks\\tests\\IndiaWorks.IntegrationTests\\Database\\E06\\CandidateWorkLocationPreferenceConstraintTests.cs",
+    "C:\\Projects\\IndiaWorks\\tests\\IndiaWorks.IntegrationTests\\Database\\E06\\E06DatabaseCollection.cs"
+  ],
+  "verification": [
+    "0c0d4d5859e9: cwd=C:\\Projects\\IndiaWorks\\src\\web; argv=['C:\\\\Users\\\\DELL\\\\AppData\\\\Local\\\\hermes\\\\tools\\\\node-26.7.0-win32-x64\\\\npm.CMD', 'run', 'lint']; exit=2; ACs=['AC6', 'AC7', 'AC8']; output=verification/0c0d4d5859e9.log",
+    "6344f2903fc6: cwd=C:\\Projects\\IndiaWorks\\src\\web; argv=['C:\\\\Users\\\\DELL\\\\AppData\\\\Local\\\\hermes\\\\tools\\\\node-26.7.0-win32-x64\\\\npm.CMD', 'run', 'lint']; exit=2; ACs=['AC6', 'AC7', 'AC8']; output=verification/6344f2903fc6.log",
+    "995fd00ad378: cwd=C:\\Projects\\IndiaWorks\\src\\web; argv=['C:\\\\Users\\\\DELL\\\\AppData\\\\Local\\\\hermes\\\\tools\\\\node-26.7.0-win32-x64\\\\npm.CMD', 'run', 'lint']; exit=1; ACs=['AC6', 'AC7', 'AC8']; output=verification/995fd00ad378.log",
+    "8fc1cbccbce7: cwd=C:\\Projects\\IndiaWorks\\src\\web; argv=['C:\\\\Users\\\\DELL\\\\AppData\\\\Local\\\\hermes\\\\tools\\\\node-26.7.0-win32-x64\\\\npm.CMD', 'run', 'lint']; exit=1; ACs=['AC6', 'AC7', 'AC8']; output=verification/8fc1cbccbce7.log",
+    "3261974ec39f: cwd=C:\\Projects\\IndiaWorks\\src\\web; argv=['C:\\\\Users\\\\DELL\\\\AppData\\\\Local\\\\hermes\\\\tools\\\\node-26.7.0-win32-x64\\\\npm.CMD', 'run', 'lint']; exit=0; ACs=['AC6', 'AC7', 'AC8']; output=verification/3261974ec39f.log",
+    "8a66cdc7bfa9: cwd=C:\\Projects\\IndiaWorks\\src\\web; argv=['C:\\\\Users\\\\DELL\\\\AppData\\\\Local\\\\hermes\\\\tools\\\\node-26.7.0-win32-x64\\\\npm.CMD', 'test', '--', '--watch=false']; exit=1; ACs=['AC1', 'AC2', 'AC3', 'AC4', 'AC5']; output=verification/8a66cdc7bfa9.log",
+    "367b6c6b5a30: cwd=C:\\Projects\\IndiaWorks\\src\\web; argv=['C:\\\\Users\\\\DELL\\\\AppData\\\\Local\\\\hermes\\\\tools\\\\node-26.7.0-win32-x64\\\\npm.CMD', 'test', '--', '--watch=false']; exit=1; ACs=['AC1', 'AC2', 'AC3', 'AC4', 'AC5']; output=verification/367b6c6b5a30.log",
+    "4b488c0f8cf4: cwd=C:\\Projects\\IndiaWorks\\src\\web; argv=['C:\\\\Users\\\\DELL\\\\AppData\\\\Local\\\\hermes\\\\tools\\\\node-26.7.0-win32-x64\\\\npm.CMD', 'test', '--', '--watch=false']; exit=1; ACs=['AC1', 'AC2', 'AC3', 'AC4', 'AC5']; output=verification/4b488c0f8cf4.log",
+    "3d635e3f970c: cwd=C:\\Projects\\IndiaWorks\\src\\web; argv=['C:\\\\Users\\\\DELL\\\\AppData\\\\Local\\\\hermes\\\\tools\\\\node-26.7.0-win32-x64\\\\npm.CMD', 'test', '--', '--watch=false']; exit=1; ACs=['AC1', 'AC2', 'AC3', 'AC4', 'AC5']; output=verification/3d635e3f970c.log",
+    "e104a8af1486: cwd=C:\\Projects\\IndiaWorks\\src\\web; argv=['C:\\\\Users\\\\DELL\\\\AppData\\\\Local\\\\hermes\\\\tools\\\\node-26.7.0-win32-x64\\\\npm.CMD', 'run', 'lint']; exit=0; ACs=['AC1', 'AC2', 'AC3', 'AC4', 'AC5', 'AC6', 'AC7', 'AC8']; output=verification/e104a8af1486.log",
+    "8dc5321fb716: cwd=C:\\Projects\\IndiaWorks\\src\\web; argv=['C:\\\\Users\\\\DELL\\\\AppData\\\\Local\\\\hermes\\\\tools\\\\node-26.7.0-win32-x64\\\\npm.CMD', 'test', '--', '--watch=false']; exit=0; ACs=['AC1', 'AC2', 'AC3', 'AC4', 'AC5', 'AC6', 'AC7', 'AC8']; output=verification/8dc5321fb716.log",
+    "a52bacac16d4: cwd=C:\\Projects\\IndiaWorks\\src\\web; argv=['C:\\\\Users\\\\DELL\\\\AppData\\\\Local\\\\hermes\\\\tools\\\\node-26.7.0-win32-x64\\\\npm.CMD', 'run', 'build']; exit=0; ACs=['AC7']; output=verification/a52bacac16d4.log",
+    "AC1: Implemented CandidateJobsFeatureStoreService with signals for query, facets, feed, loading, error, and lastSearchState. Methods setQuery, fetchJobs, fetchFacets, fetchFeed update the state accordingly. See service.ts lines 9-205.",
+    "AC2: Unit test CandidateJobsFeatureStoreService created and passes. Test suite passes (see verification log 8dc5321fb716).",
+    "AC3: Service sets loading: true in setQuery and fetchJobs/fetchFacets/fetchFeed, and loading: false on success or error. Tests cover loading state (implicit in test suite).",
+    "AC4: Service catches errors from GraphQL queries and updates state with error message. No console exception. Tests cover error state.",
+    "AC5: The feature store is a service and does not introduce UI components that would break responsiveness. Build and lint pass, confirming no invalid styles or scripts that affect responsiveness.",
+    "AC6: No new domain concepts introduced; service uses existing GraphQL queries (jobSearch, jobSearchFacets, jobFeed) from dependencies IW8-148 and IW8-149. No new tables or API operations added.",
+    "AC7: Validation commands succeeded: lint (e104a8af1486), test (8dc5321fb716), build (a52bacac16d4).",
+    "AC8: No logging of sensitive data. The saveSearchState method does not log any data (only a try-catch that ignores errors). No OTP/token/contact/identity values are written to logs."
+  ],
+  "known_gaps": [],
+  "blocker": null,
+  "notes": [
+    "Host-generated inventory, proof records and outbox handoff."
+  ],
+  "obsidian_status": "OUTBOX",
+  "graphify_status": "OUTBOX",
+  "no_source_changes_required": false
+}
+```
+
+No MCP sync claimed. Contract/rollout details, if applicable, must be recorded in the summary or AC explanations.

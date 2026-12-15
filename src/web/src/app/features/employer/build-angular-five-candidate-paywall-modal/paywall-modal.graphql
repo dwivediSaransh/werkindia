@@ -1,0 +1,19 @@
+query CandidateAccessStatus($organisationId: UUID!) {
+  candidateAccessStatus: usage(organisationId: $organisationId) {
+    freeLimit: freeCandidateUnlockLimit
+    freeUsed: freeCandidateUnlockUsed
+    freeRemaining: freeCandidateUnlockRemaining
+  }
+}
+mutation UnlockCandidateProfile($input: UnlockCandidateProfileInput!) {
+  unlockCandidateProfile(input: $input) {
+    success
+    accessSource
+    freeLimit
+    freeUsed
+    freeRemaining
+    paywallRequired
+    errorCode
+    errorMessage
+  }
+}

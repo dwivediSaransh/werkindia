@@ -1,98 +1,1191 @@
+schema {
+  query: Query
+  mutation: Mutation
+}
+
 type Query {
   version: String!
   health: String!
-  myOrganisations: [OrganisationSummary!]!
+  jobPublicationDetails(jobPostingId: UUID!, organisationId: UUID!): JobPublicationDetails
+    @cost(weight: "10")
+  myJobs(organisationId: UUID!): [EmployerJobSummary!]! @cost(weight: "10")
+  meSessions(userId: UUID!): [UserSession!]! @cost(weight: "10")
+  myOrganisations(userId: UUID): [OrganisationSummary!]! @cost(weight: "10")
+  pendingInvitations(
+    organisationId: UUID!
+    callerUserAccountId: UUID!
+  ): [OrganisationInvitationSummary!]! @cost(weight: "10")
+  jobFamilies(taxonomyVersionId: Long, search: String, isActive: Boolean): [JobFamilySummary!]!
+    @cost(weight: "10")
+  roles(
+    jobFamilyId: Long
+    taxonomyVersionId: Long
+    search: String
+    isActive: Boolean
+  ): [RoleSummary!]! @cost(weight: "10")
+  specialisations(roleId: Long, search: String, isActive: Boolean): [SpecialisationSummary!]!
+    @cost(weight: "10")
+  workContexts(roleId: Long, search: String, isActive: Boolean): [WorkContextSummary!]!
+    @cost(weight: "10")
+  skills(taxonomyVersionId: Long, search: String, isActive: Boolean): [SkillSummary!]!
+    @cost(weight: "10")
+  taxonomyVersions: [TaxonomyVersionSummary!]! @cost(weight: "10")
+  geographies(type: GeographyType, search: String, hasCoordinates: Boolean): [GeographySummary!]!
+    @cost(weight: "10")
+  geographyHierarchy(type: GeographyType, search: String): [GeographySummary!]! @cost(weight: "10")
+  jobSearch(input: JobSearchInput!): JobSearchResultPage! @cost(weight: "10")
+  jobSearchFacets(input: JobSearchInput!): JobSearchFacetsPayload! @cost(weight: "10")
+  jobFeed(input: JobSearchInput, first: Int, after: String): JobFeedConnection! @cost(weight: "10")
+  jobDetail(id: UUID!): JobDetailView @cost(weight: "10")
+  candidateAccessStatus(
+    organisationId: UUID!
+    candidateProfileId: UUID!
+  ): CandidateAccessStatusResult! @cost(weight: "10")
+  "Returns the list of active subscription plans."
+  getPlans: [PlanType!]! @cost(weight: "10")
+  "Returns the current subscription for the organisation."
+  subscription(organisationId: UUID!): OrganisationSubscriptionType @cost(weight: "10")
+  "Returns the usage of free candidate unlocks for the organisation."
+  usage(organisationId: UUID!): OrganisationUsageType! @cost(weight: "10")
+  "Returns the list of available add-ons for purchase."
+  getAvailableAddOns: [AddOnOptionType!]!
+  "Returns the entitlement balances for the organisation."
+  getEntitlementBalances(organisationId: UUID!): [EntitlementBalanceType!]!
+  roleTemplateDefaultRequirements(
+    roleId: Long!
+    specialisationId: Long
+    workContextId: Long
+  ): RoleTemplateDefaultRequirementsPayload! @cost(weight: "10")
+  getPaymentTransactions(organisationId: UUID!): [PaymentTransactionType!]! @cost(weight: "10")
+  getInvoices(organisationId: UUID!): [InvoiceType!]! @cost(weight: "10")
+  meCandidateProfile(
+    callerUserAccountId: UUID
+    candidateProfileId: UUID
+    correlationId: String
+  ): GetMyCandidateProfileResult! @cost(weight: "10")
+  "Returns saved jobs scoped to the specified candidate profile."
+  mySavedJobs(candidateProfileId: UUID!, first: Int, after: String): SavedJobsConnection!
+    @cost(weight: "10")
+  "Resolves a public job posting by short public code for canonical web and mobile sharing."
+  publicJob(publicCode: String!): PublicJobPayload! @cost(weight: "10")
+  "Returns candidate's saved job searches ordered deterministically."
+  savedJobSearches(candidateProfileId: UUID!): [SavedJobSearchType!]! @cost(weight: "10")
+  "Returns candidate's active and paused job alert subscriptions."
+  myJobAlerts(candidateProfileId: UUID!): [JobAlertType!]! @cost(weight: "10")
+  "Returns job alert delivery history with cursor pagination."
+  jobAlertDeliveries(
+    candidateProfileId: UUID!
+    subscriptionId: UUID
+    first: Int
+    after: String
+  ): JobAlertDeliveriesConnection! @cost(weight: "10")
+  "Queries in-app notifications with candidate/employer segregation and unread filter."
+  inAppNotifications(
+    candidateProfileId: UUID
+    organisationId: UUID
+    unreadOnly: Boolean! = false
+  ): [InAppNotificationType!]! @cost(weight: "10")
+  "Checks candidate contact availability under employer contact windows, channels and application prerequisites."
+  checkContactAvailability(input: CheckContactAvailabilityInput!): CheckContactAvailabilityPayload!
+    @cost(weight: "10")
+  "Evaluates readiness and requirements before submitting a job application."
+  prepareJobApplication(input: PrepareJobApplicationInput!): JobApplicationReadinessPayload!
+    @cost(weight: "10")
+  "Retrieves candidate's own job applications with status and timestamps."
+  myApplications(
+    candidateProfileId: UUID
+    skip: Int! = 0
+    take: Int! = 20
+  ): CandidateApplicationsListPayload! @cost(weight: "10")
+  "Retrieves the full lifecycle audit timeline and requirement answers for a job application."
+  applicationTimeline(applicationId: UUID!): ApplicationDetailTimelinePayload! @cost(weight: "10")
+  jobApplicantsV7(
+    organisationId: UUID!
+    jobPostingId: UUID!
+    first: Int! = 20
+    after: String
+    status: String
+    stage: String
+  ): JobApplicantConnectionV7! @cost(weight: "10")
+  employerCandidateRelationship(
+    organisationId: UUID!
+    candidateProfileId: UUID!
+  ): EmployerCandidateRelationshipType @cost(weight: "10")
+  employerCandidateRelationships(
+    organisationId: UUID!
+    jobPostingId: UUID
+    stages: [String!]
+    first: Int! = 20
+    after: String
+  ): [EmployerCandidateRelationshipType!]! @cost(weight: "10")
+  employerCandidateTags(organisationId: UUID!): [EmployerCandidateTagType!]! @cost(weight: "10")
+  employerCandidateNotes(relationshipId: UUID!): [EmployerCandidateNoteType!]! @cost(weight: "10")
+  interviews(organisationId: UUID!, applicationId: UUID!): [Interview!]! @cost(weight: "10")
+  jobOffers(organisationId: UUID!, applicationId: UUID!): [JobOffer!]! @cost(weight: "10")
+  jobOffer(organisationId: UUID!, offerId: UUID!): JobOffer! @cost(weight: "10")
+  candidateSearch(
+    organisationId: UUID!
+    input: CandidateSearchInput!
+    first: Int! = 20
+    after: String
+  ): CandidateSearchConnection! @cost(weight: "10")
+  jobCandidateMatches(input: JobCandidateMatchesInput!): JobCandidateMatchesConnection!
+    @cost(weight: "10")
+  promotionProducts(organisationId: ID): [PromotionProductType!]! @cost(weight: "10")
+  "Lists pending job moderation reviews with pagination."
+  jobModerationQueue(first: Int! = 20, after: String): JobModerationQueueConnection!
+    @cost(weight: "10")
+  "Gets organisation verification evidence metadata, identifier details, and commercial fingerprint status (IW8-251)."
+  organisationVerificationEvidence(
+    organisationId: UUID!
+    callerUserAccountId: UUID
+  ): OrganisationVerificationEvidencePayload! @cost(weight: "10")
+  batchOrganisations(ids: [UUID!]!): [OrganisationDataLoaderPayload!]! @cost(weight: "10")
+  batchJobPostings(ids: [UUID!]!): [JobPostingDataLoaderPayload!]! @cost(weight: "10")
+  batchCandidateProfiles(ids: [UUID!]!): [CandidateProfileDataLoaderPayload!]! @cost(weight: "10")
+  batchRoles(ids: [Long!]!): [RoleDataLoaderPayload!]! @cost(weight: "10")
+  batchSkills(ids: [Long!]!): [SkillDataLoaderPayload!]! @cost(weight: "10")
+  batchGeographies(ids: [UUID!]!): [GeographyDataLoaderPayload!]! @cost(weight: "10")
+  graphQLProtectionStatus: GraphQLProtectionStatusPayload!
+  validateTrustedOperation(input: ValidateTrustedOperationInput!): ValidateTrustedOperationPayload!
 }
 
 type Mutation {
   echo(input: String!): String!
-  createOrganisation(input: CreateOrganisationInput!): CreateOrganisationPayload!
+  switchPersona(input: SwitchPersonaInput!): PersonaResolutionResult! @cost(weight: "10")
+  createOrganisation(input: CreateOrganisationInput!): CreateOrganisationResult! @cost(weight: "10")
+  inviteMember(input: InviteMemberInput!): InviteMemberResult! @cost(weight: "10")
+  acceptInvitation(input: AcceptInvitationInput!): AcceptInvitationResult! @cost(weight: "10")
+  revokeInvitation(input: RevokeInvitationInput!): RevokeInvitationResult! @cost(weight: "10")
+  unlockCandidateProfile(input: UnlockCandidateProfileInput!): UnlockCandidateProfileResult!
+    @cost(weight: "10")
+  "Creates a checkout session for a subscription plan."
+  createCheckoutSession(
+    input: CreateCheckoutSessionInputTypeInput!
+  ): CreateCheckoutSessionResultType! @cost(weight: "10")
+  confirmCheckout(organisationId: UUID!, checkoutId: UUID!): SubscriptionCheckoutResult!
+    @cost(weight: "10")
+  "Changes the organisation's subscription to a new plan."
+  changePlan(input: ChangePlanInputTypeInput!): OrganisationSubscriptionType! @cost(weight: "10")
+  "Cancels the organisation's subscription at the end of the current period."
+  cancelSubscription(organisationId: UUID!): Boolean! @cost(weight: "10")
+  "Purchases an add-on credit bundle and returns a redirect URL for payment completion."
+  purchaseAddOn(input: PurchaseAddOnInputTypeInput!): PurchaseAddOnResultType! @cost(weight: "10")
+  saveJobTerms(input: JobTermsRequestInput!): JobTermsResult! @cost(weight: "10")
+  activateFreeEvaluation(organisationId: UUID!): JobTermsResult! @cost(weight: "10")
+  createJobDraft(input: CreateJobDraftInput!): CreateJobDraftPayload! @cost(weight: "10")
+  updateJobDraft(input: UpdateJobDraftInput!): UpdateJobDraftPayload! @cost(weight: "10")
+  publishJob(input: JobLifecycleInput!): JobLifecyclePayload! @cost(weight: "10")
+  pauseJob(input: JobLifecycleInput!): JobLifecyclePayload! @cost(weight: "10")
+  resumeJob(input: JobLifecycleInput!): JobLifecyclePayload! @cost(weight: "10")
+  closeJob(input: JobLifecycleInput!): JobLifecyclePayload! @cost(weight: "10")
+  markFilled(input: JobLifecycleInput!): JobLifecyclePayload! @cost(weight: "10")
+  startMyCandidateProfile(displayName: String!): UUID! @cost(weight: "10")
+  updateCandidateBasicsAndPreferences(
+    input: UpdateCandidateBasicsAndPreferencesInput!
+  ): UpdateCandidateBasicsAndPreferencesResult! @cost(weight: "10")
+  updateCandidateStructuredCollections(
+    input: UpdateCandidateStructuredCollectionsInput!
+  ): UpdateCandidateStructuredCollectionsResult! @cost(weight: "10")
+  updateCandidateCredentialsAssetsAndPrivacy(
+    input: UpdateCandidateCredentialsAssetsAndPrivacyInput!
+  ): UpdateCandidateCredentialsAssetsAndPrivacyResult! @cost(weight: "10")
+  "Idempotently saves (bookmarks) a job posting for a candidate."
+  saveJob(input: SaveJobInput!): SaveJobPayload! @cost(weight: "10")
+  "Idempotently unsaves a job posting for a candidate."
+  unsaveJob(input: UnsaveJobInput!): UnsaveJobPayload! @cost(weight: "10")
+  "Creates an attributed share link for WhatsApp, Facebook, Telegram or native mobile sharing."
+  createJobShareLink(input: CreateJobShareLinkInput!): CreateJobShareLinkPayload!
+    @cost(weight: "10")
+  "Saves or updates a candidate's saved job search criteria."
+  saveJobSearch(input: SaveJobSearchInput!): SaveJobSearchPayload! @cost(weight: "10")
+  "Deletes a candidate's saved job search."
+  deleteSavedJobSearch(id: UUID!, candidateProfileId: UUID!): Boolean! @cost(weight: "10")
+  "Creates a new job alert subscription requiring explicit channel opt-in."
+  createJobAlertV2(input: CreateJobAlertV2Input!): JobAlertPayload! @cost(weight: "10")
+  "Pauses an active job alert subscription."
+  pauseJobAlert(id: UUID!, candidateProfileId: UUID!): JobAlertPayload! @cost(weight: "10")
+  "Resumes a paused job alert subscription."
+  resumeJobAlert(id: UUID!, candidateProfileId: UUID!): JobAlertPayload! @cost(weight: "10")
+  "Deletes a job alert subscription."
+  deleteJobAlert(id: UUID!, candidateProfileId: UUID!): Boolean! @cost(weight: "10")
+  "Marks an in-app notification as read."
+  markNotificationRead(input: MarkNotificationReadInput!): MarkNotificationReadPayload!
+    @cost(weight: "10")
+  "Audits candidate direct outreach attempt (Call, WhatsApp, Chat, SMS) and verifies contact policy."
+  recordCandidateContactEvent(
+    input: RecordCandidateContactEventInput!
+  ): RecordCandidateContactEventPayload! @cost(weight: "10")
+  submitMyJobApplication(jobPostingId: UUID!, displayName: String!): ApplyToJobPayload!
+    @cost(weight: "10")
+  "Submits an idempotent job application with snapshot and screening answers."
+  applyToJob(input: ApplyToJobInput!): ApplyToJobPayload! @cost(weight: "10")
+  upsertEmployerCandidateStage(
+    input: EmployerCandidateStageInput!
+  ): EmployerCandidateRelationshipType! @cost(weight: "10")
+  assignEmployerCandidateOwner(
+    organisationId: UUID!
+    candidateProfileId: UUID!
+    ownerUserAccountId: UUID
+  ): EmployerCandidateRelationshipType! @cost(weight: "10")
+  addEmployerCandidateNote(relationshipId: UUID!, note: String!): EmployerCandidateNoteType!
+    @cost(weight: "10")
+  addEmployerCandidateTag(organisationId: UUID!, name: String!): EmployerCandidateTagType!
+    @cost(weight: "10")
+  tagEmployerCandidate(relationshipId: UUID!, tagId: UUID!): EmployerCandidateRelationshipType!
+    @cost(weight: "10")
+  untagEmployerCandidate(relationshipId: UUID!, tagId: UUID!): EmployerCandidateRelationshipType!
+    @cost(weight: "10")
+  scheduleInterview(input: ScheduleInterviewInput!): Interview! @cost(weight: "10")
+  rescheduleInterview(input: RescheduleInterviewInput!): Interview! @cost(weight: "10")
+  cancelInterview(input: CancelInterviewInput!): Interview! @cost(weight: "10")
+  completeInterview(input: CompleteInterviewInput!): Interview! @cost(weight: "10")
+  createJobOffer(input: CreateJobOfferInput!): JobOffer! @cost(weight: "10")
+  sendJobOffer(input: SendJobOfferInput!): JobOffer! @cost(weight: "10")
+  withdrawJobOffer(input: WithdrawJobOfferInput!): JobOffer! @cost(weight: "10")
+  acceptJobOffer(input: AcceptJobOfferInput!): JobOffer! @cost(weight: "10")
+  declineJobOffer(input: DeclineJobOfferInput!): JobOffer! @cost(weight: "10")
+  "Reveals candidate contact information after verifying privacy/block pass, existing profile unlock and configured CONTACT_REVEAL entitlement."
+  revealCandidateContact(input: RevealCandidateContactInput!): RevealCandidateContactPayload!
+    @cost(weight: "10")
+  "A test field to verify the mutation is being picked up."
+  testField: String!
+  promoteJob(input: PromotionPurchaseActivationInput!): JobPromotionType! @cost(weight: "10")
+  "Reports a marketplace entity (job posting, organisation, candidate) for moderation."
+  reportMarketplaceTarget(input: ReportMarketplaceInput!): ReportResult! @cost(weight: "10")
+  "Reports a job posting specifically from candidate job detail view."
+  reportJob(input: ReportJobInput!): ReportResult! @cost(weight: "10")
+  "Blocks or unblocks a candidate profile for an organisation (central enforcement service)."
+  blockCandidate(input: CandidateBlockInput!): OrganisationCandidateBlockResult! @cost(weight: "10")
+  "Approves a job moderation review with a reason."
+  approveJobModeration(input: JobModerationDecisionInput!): JobModerationDecisionResult!
+    @cost(weight: "10")
+  "Rejects a job moderation review with a reason."
+  rejectJobModeration(input: JobModerationDecisionInput!): JobModerationDecisionResult!
+    @cost(weight: "10")
+  "Suspends a job moderation review with a reason."
+  suspendJobModeration(input: JobModerationDecisionInput!): JobModerationDecisionResult!
+    @cost(weight: "10")
+  "Approves an organisation's verification status, recomputes commercial identity fingerprint, and audits the admin action (IW8-251)."
+  approveOrganisationVerification(
+    input: ApproveOrganisationVerificationInput!
+  ): OrganisationVerificationDecisionPayload! @cost(weight: "10")
+  "Rejects an organisation's verification status with a reason, and audits the admin action (IW8-251)."
+  rejectOrganisationVerification(
+    input: RejectOrganisationVerificationInput!
+  ): OrganisationVerificationDecisionPayload! @cost(weight: "10")
 }
 
-type OrganisationSummary {
-  id: ID!
-  legalName: String!
-  tradeName: String
-  sector: String
-  employeeBand: String
-  organisationType: String
-  nic2025Code: String
-  verificationStatus: String!
-  createdAt: DateTime!
-  role: String!
+type AcceptInvitationResult {
+  isSuccess: Boolean!
+  organisationId: ID @cost(weight: "10")
+  role: String @cost(weight: "10")
+  errorCode: String @cost(weight: "10")
+  errorMessage: String @cost(weight: "10")
 }
 
-type CreateOrganisationPayload {
-  isActive: Boolean!
-  organisationId: ID
-  legalName: String
-  tradeName: String
-  sector: String
-  employeeBand: String
-  role: String
-  createdAt: DateTime
+type AddOnOptionType {
+  type: AddOnType!
+  name: String!
+  description: String!
+}
+
+type ApplicationDetailTimelinePayload {
+  found: Boolean!
+  applicationId: UUID
+  candidateProfileId: UUID
+  jobPostingId: UUID
+  jobTitle: String
+  status: String
+  appliedAt: DateTime
+  lastStatusAt: DateTime
+  timeline: [ApplicationTimelineEventDto!]!
+  requirementAnswers: [ApplicationRequirementAnswerDto!]!
+}
+
+type ApplicationRequirementAnswerDto {
+  id: UUID!
+  requirementType: String!
+  requirementKey: String!
+  answerJson: String
+  evaluationStatus: String!
+}
+
+type ApplicationTimelineEventDto {
+  id: UUID!
+  eventType: String!
+  actorType: String!
+  actorUserAccountId: UUID
+  occurredAt: DateTime!
+  detailsJson: String
+}
+
+type ApplyToJobPayload {
+  success: Boolean!
+  applicationId: UUID
+  status: String
+  isDuplicate: Boolean!
   errorCode: String
   errorMessage: String
 }
 
-input CreateOrganisationInput {
-  creatorUserAccountId: UUID!
-  legalName: String!
-  tradeName: String
-  sector: EmployerSectorInput
-  employeeBand: String
-  organisationType: String
-  nic2025Code: String
+type CandidateAccessStatusResult {
+  freeLimit: Int!
+  freeUsed: Int!
+  freeRemaining: Int!
+  paywallActive: Boolean!
+  paidAccessActive: Boolean!
 }
 
-enum EmployerSectorInput {
-  Private
-  Government
-  Psu
-  Ngo
-  Household
+type CandidateApplicationsListPayload {
+  items: [CandidateApplicationSummary!]!
+  totalCount: Int!
+  skip: Int!
+  take: Int!
 }
 
-scalar UUID
-scalar DateTime
-
-enum EmployerSectorInput {
-  Private
-  Government
-  Psu
-  Ngo
-  Household
+type CandidateApplicationSummary {
+  id: UUID!
+  jobPostingId: UUID!
+  jobTitle: String!
+  status: String!
+  appliedAt: DateTime!
+  lastStatusAt: DateTime!
+  source: String!
 }
 
-type Query {
-  version: String!
-  health: String!
-  myOrganisations: [OrganisationSummary!]!
-  pendingInvitations(
-    organisationId: UUID!
-    callerUserAccountId: UUID!
-  ): [OrganisationInvitationSummary!]!
+type CandidateAssetView {
+  id: UUID!
+  assetTypeId: Long!
+  ownershipStatus: AssetOwnershipStatus!
+  verificationStatus: VerificationStatus!
 }
 
-type Mutation {
-  echo(input: String!): String!
-  createOrganisation(input: CreateOrganisationInput!): CreateOrganisationPayload!
-  inviteMember(input: InviteMemberInput!): InviteMemberPayload!
-  acceptInvitation(input: AcceptInvitationInput!): AcceptInvitationPayload!
-  revokeInvitation(input: RevokeInvitationInput!): RevokeInvitationPayload!
+type CandidateBasicsView {
+  profileId: UUID!
+  displayName: String
+  profileStatus: CandidateProfileStatus!
+  visibilityStatus: CandidateVisibilityStatus!
+  discoverabilityStatus: CandidateDiscoverability!
+  workPreference: CandidateWorkPreferenceView
+  locationPreferences: [CandidateLocationPreferenceView!]!
 }
 
-type OrganisationSummary {
+type CandidateConsentView {
+  purpose: CandidateConsentPurpose!
+  noticeVersion: String!
+  status: CandidateConsentStatus!
+  grantedAt: DateTime
+  withdrawnAt: DateTime
+  expiresAt: DateTime
+}
+
+type CandidateContactRevealReadModel {
+  id: UUID!
+  organisationId: UUID!
+  employerUserAccountId: UUID!
+  candidateProfileId: UUID!
+  jobPostingId: UUID
+  entitlementUsageEventId: UUID
+  revealScope: String!
+  reason: String!
+  idempotencyKey: String!
+  revealedAt: DateTime!
+  unlockSource: UnlockSource
+}
+
+type CandidateCredentialsAssetsAndPrivacyView {
+  profileId: UUID!
+  discoverabilityStatus: CandidateDiscoverability!
+  visibilityStatus: CandidateVisibilityStatus!
+  credentials: [CandidateCredentialView!]!
+  assets: [CandidateAssetView!]!
+  consents: [CandidateConsentView!]!
+}
+
+type CandidateCredentialView {
+  id: UUID!
+  credentialTypeId: Long!
+  issuer: String
+  issueDate: LocalDate
+  expiryDate: LocalDate
+  isExpired: Boolean!
+  hasProtectedCredentialNumber: Boolean!
+  verificationStatus: VerificationStatus!
+}
+
+type CandidateEducationView {
+  id: UUID!
+  educationLevelCode: String!
+  courseCode: String
+  fieldOfStudy: String
+  institution: String
+  completionYear: Int
+  isHighest: Boolean!
+  verificationStatus: VerificationStatus!
+}
+
+type CandidateJobMatch {
+  status: String!
+  score: Decimal
+  hardBlocks: [String!]!
+  warnings: [String!]!
+  missingFields: [String!]!
+  reasons: [String!]!
+  promotionApplied: Boolean!
+}
+
+type CandidateLanguageView {
+  id: UUID!
+  languageCode: String!
+  speakingLevel: String
+  readingLevel: String
+  writingLevel: String
+}
+
+type CandidateLocationPreferenceView {
+  id: UUID!
+  geographyId: UUID!
+  radiusKm: Decimal
+  priority: Int!
+  isCurrentLocation: Boolean!
+  willingToRelocateHere: Boolean
+}
+
+type CandidateMatchExplanationGql {
+  candidateProfileId: UUID!
+  matchScore: Int!
+  experienceMet: Boolean!
+  locationMet: Boolean!
+  matchedSkills: [String!]!
+  summary: String!
+}
+
+type CandidateOccupationView {
+  id: UUID!
+  roleId: Long!
+  specialisationId: Long
+  isPrimary: Boolean!
+  isCurrent: Boolean!
+  experienceMonths: Int!
+  verificationStatus: VerificationStatus!
+}
+
+type CandidateProfileDataLoaderPayload {
+  id: UUID!
+  displayName: String
+  profileStatus: String!
+  visibilityStatus: String!
+  discoverabilityStatus: String!
+}
+
+type CandidateProfileView {
+  profileId: UUID!
+  displayName: String
+  profileStatus: CandidateProfileStatus!
+  visibilityStatus: CandidateVisibilityStatus!
+  discoverabilityStatus: CandidateDiscoverability!
+  createdAt: DateTime!
+  occupations: [CandidateOccupationView!]!
+  workPreference: CandidateWorkPreferenceView
+  locationPreferences: [CandidateLocationPreferenceView!]!
+  educations: [CandidateEducationView!]!
+  skills: [CandidateSkillView!]!
+  languages: [CandidateLanguageView!]!
+  credentials: [CandidateCredentialView!]!
+  assets: [CandidateAssetView!]!
+  consents: [CandidateConsentView!]!
+}
+
+type CandidateSearchConnection {
+  edges: [CandidateSearchEdge!]!
+  pageInfo: PageInfoDto!
+  totalCount: Int!
+}
+
+type CandidateSearchEdge {
+  cursor: String!
+  node: MaskedCandidateCard!
+}
+
+type CandidateSkillView {
+  id: UUID!
+  skillId: Long!
+  proficiency: String
+  experienceMonths: Int!
+  lastUsedDate: LocalDate
+  verificationStatus: VerificationStatus!
+}
+
+type CandidateStructuredCollectionsView {
+  profileId: UUID!
+  occupations: [CandidateOccupationView!]!
+  educations: [CandidateEducationView!]!
+  skills: [CandidateSkillView!]!
+  languages: [CandidateLanguageView!]!
+}
+
+type CandidateWorkPreferenceView {
+  preferredEngagementModes: [EngagementMode!]!
+  preferredWorkModes: [WorkMode!]!
+  preferredShiftTypeCodes: [String!]!
+  expectedMonthlyMin: Decimal
+  expectedMonthlyMax: Decimal
+  noticePeriodDays: Int
+  availableFrom: LocalDate
+  willingToRelocate: Boolean
+}
+
+type CheckContactAvailabilityPayload {
+  isAllowed: Boolean!
+  requestedChannel: ContactChannel!
+  allowedChannels: [ContactChannel!]!
+  requiresApplication: Boolean!
+  hasApplication: Boolean!
+  windowStartTime: String
+  windowEndTime: String
+  errorCode: String
+  errorMessage: String
+}
+
+type CommercialFingerprintStatus {
+  hasFingerprint: Boolean!
+  fingerprintHex: String
+  verifiedIdentifierCount: Int!
+}
+
+type CreateCheckoutSessionResultType {
+  checkoutUrl: String!
+  sessionId: String!
+  providerSessionId: String!
+  success: Boolean!
+  errorCode: String
+  errorMessage: String
+}
+
+type CreateJobDraftPayload {
+  isSuccess: Boolean!
+  jobPostingId: UUID
+  title: String
+  status: String
+  organisationId: UUID
+  errorCode: String
+  errorMessage: String
+}
+
+type CreateJobShareLinkPayload {
+  success: Boolean!
+  shareLinkId: UUID
+  shareUrl: String
+  errorCode: String
+  errorMessage: String
+}
+
+type CreateOrganisationResult {
+  isActive: Boolean!
+  organisationId: ID! @cost(weight: "10")
+  legalName: String @cost(weight: "10")
+  tradeName: String @cost(weight: "10")
+  sector: String @cost(weight: "10")
+  employeeBand: String @cost(weight: "10")
+  role: String @cost(weight: "10")
+  createdAt: DateTime @cost(weight: "10")
+  errorCode: String @cost(weight: "10")
+  errorMessage: String @cost(weight: "10")
+  verificationStatus: VerificationStatus
+}
+
+type EmployerCandidateNoteType {
+  id: UUID!
+  relationshipId: UUID!
+  note: String!
+  authorUserAccountId: UUID!
+  createdAt: DateTime!
+}
+
+type EmployerCandidateRelationshipType {
+  id: UUID!
+  organisationId: UUID!
+  candidateProfileId: UUID!
+  stage: String!
+  source: String
+  ownerUserAccountId: UUID
+  firstInteractionAt: DateTime!
+  lastInteractionAt: DateTime!
+  doNotContact: Boolean!
+  notes: [EmployerCandidateNoteType!]!
+  tags: [EmployerCandidateTagType!]!
+  linkedJobIds: [UUID!]!
+}
+
+type EmployerCandidateTagType {
+  id: UUID!
+  organisationId: UUID!
+  name: String!
+  createdAt: DateTime!
+}
+
+type EmployerJobSummary {
+  id: UUID!
+  title: String!
+  status: String!
+  vacancyCount: Int
+  applicantCount: Int!
+  createdAt: DateTime!
+  updatedAt: DateTime
+}
+
+type EntitlementBalanceType {
+  entitlementDefinitionCode: String!
+  limit: Int!
+  used: Int!
+  remaining: Int!
+}
+
+type ExperienceFilterInputType {
+  minMonths: Int
+  maxMonths: Int
+  bucket: String
+}
+
+type FacetBucket {
+  key: String!
+  label: String
+  count: Int!
+}
+
+type GeographyDataLoaderPayload {
+  id: UUID!
+  type: String!
+  code: String
+  name: String!
+}
+
+type GeographySummary {
   id: ID!
+  type: String!
+  code: String
+  name: String!
+  parentId: ID
+  parentCode: String
+  parentName: String
+  latitude: Float
+  longitude: Float
+  createdAt: DateTime
+}
+
+type GetMyCandidateProfileResult {
+  isSuccess: Boolean!
+  profile: CandidateProfileView
+  completionScore: Int!
+  missingRecommendedFields: [MissingRecommendedField!]!
+  errorCode: String
+  errorMessage: String
+}
+
+type GraphQLProtectionStatusPayload {
+  environment: String!
+  introspectionAllowed: Boolean!
+  maxAllowedExecutionDepth: Int!
+  maxAllowedCost: Int!
+  executionTimeoutSeconds: Int!
+  persistedOperationsEnabled: Boolean!
+  requireOperationHashes: Boolean!
+}
+
+type InAppNotificationType {
+  id: UUID!
+  notificationPreferenceId: UUID!
+  title: String!
+  body: String!
+  purpose: String!
+  channel: String!
+  status: String!
+  isRead: Boolean!
+  createdAt: DateTime!
+  readAt: DateTime
+}
+
+type Interview {
+  id: UUID!
+  applicationId: UUID!
+  organisationId: UUID!
+  interviewType: String!
+  scheduledStartAt: DateTime!
+  scheduledEndAt: DateTime
+  timezone: String
+  locationText: String
+  status: String!
+  outcome: String
+  notes: String
+  createdAt: DateTime!
+  updatedAt: DateTime
+}
+
+type InviteMemberResult {
+  isSuccess: Boolean!
+  invitationId: ID @cost(weight: "10")
+  errorCode: String @cost(weight: "10")
+  errorMessage: String @cost(weight: "10")
+}
+
+type InvoiceType {
+  id: Long!
+  organisationId: UUID!
+  totalAmount: Decimal!
+  currency: String!
+  status: String!
+  transactionCount: Int!
+  startDate: DateTime
+  endDate: DateTime
+}
+
+type JobAlertDeliveriesConnection {
+  items: [JobAlertDeliveryItemType!]!
+  totalCount: Int!
+  nextCursor: String
+  hasNextPage: Boolean!
+}
+
+type JobAlertDeliveryItemType {
+  id: UUID!
+  jobAlertRunId: UUID!
+  jobAlertSubscriptionId: UUID!
+  candidateProfileId: UUID!
+  jobPostingId: UUID!
+  channel: String!
+  deliveryWindowKey: String!
+  providerMessageId: String
+  status: String!
+  queuedAt: DateTime!
+  sentAt: DateTime
+  deliveredAt: DateTime
+  errorMessage: String
+}
+
+type JobAlertPayload {
+  success: Boolean!
+  alert: JobAlertType
+  errorCode: String
+  errorMessage: String
+}
+
+type JobAlertType {
+  id: UUID!
+  candidateProfileId: UUID!
+  savedJobSearchId: UUID
+  name: String
+  filterJson: String!
+  channel: String!
+  frequency: String!
+  active: Boolean!
+  timezone: String!
+  quietHoursStart: String
+  quietHoursEnd: String
+  lastEvaluatedAt: DateTime
+  lastDeliveredAt: DateTime
+  consecutiveFailureCount: Int!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type JobApplicantConnectionV7 {
+  edges: [JobApplicantEdgeV7!]!
+  pageInfo: PageInfoDto!
+  totalCount: Int!
+  accessStatus: CandidateAccessStatusResult!
+}
+
+type JobApplicantEdgeV7 {
+  cursor: String!
+  applicationId: UUID!
+  appliedAt: DateTime!
+  status: String!
+  candidate: MaskedCandidateCardType!
+  requirementAnswers: [ScreeningAnswerSummaryType!]!
+}
+
+type JobApplicationReadinessPayload {
+  success: Boolean!
+  isReady: Boolean!
+  hasAlreadyApplied: Boolean!
+  errorCode: String
+  errorMessage: String
+  hardBlocks: [String!]!
+  warnings: [String!]!
+  missingFields: [String!]!
+  requiredJustInTimeFields: [String!]!
+  jobTitle: String
+  organisationId: UUID
+}
+
+type JobCandidateMatchesConnection {
+  edges: [JobCandidateMatchesEdge!]!
+  pageInfo: PageInfoDto!
+  totalCount: Int!
+  jobTitle: String!
+}
+
+type JobCandidateMatchesEdge {
+  cursor: String!
+  node: JobCandidateMatchesItemGql!
+}
+
+type JobCandidateMatchesItemGql {
+  candidate: MaskedCandidateCard!
+  explanation: CandidateMatchExplanationGql!
+}
+
+type JobDetailView {
+  id: UUID!
+  jobPostingId: UUID!
+  description: String!
+  roleName: String
+  payFrequency: String
+  minEducationLevelCode: String
+  courseCode: String
+  vacancyCount: Int
+  postedAt: DateTime
+  expiresAt: DateTime
+  hasBonus: Boolean!
+  hasIncentive: Boolean!
+  title: String!
+  organisationName: String!
+  descriptionSnippet: String
+  workContext: String
+  workMode: String!
+  engagementMode: String!
+  shiftType: String
+  minExperienceMonths: Int
+  maxExperienceMonths: Int
+  fresherFriendly: Boolean!
+  minSalary: Decimal
+  maxSalary: Decimal
+  currency: String!
+  primaryCity: String
+  primaryState: String
+  urgency: String!
+  hasImmediateCall: Boolean!
+  hasWhatsAppContact: Boolean!
+  match: CandidateJobMatch
+  isSaved: Boolean!
+  availableActions: [String!]!
+  publicShareUrl: String!
+}
+
+type JobFamilySummary {
+  id: Long!
+  code: String!
+  name: String!
+  parentCode: String
+  parentName: String
+  taxonomyVersionId: Long!
+  taxonomyVersion: String
+  isActive: Boolean!
+  createdAt: DateTime
+}
+
+type JobFeedConnection {
+  edges: [JobFeedEdge!]!
+  pageInfo: JobSearchPageInfo!
+}
+
+type JobFeedEdge {
+  cursor: String!
+  node: JobSearchReadModel!
+  match: CandidateJobMatch
+}
+
+type JobLifecyclePayload {
+  isSuccess: Boolean!
+  jobPostingId: UUID
+  status: String
+  eventType: String
+  organisationId: UUID
+  errorCode: String
+  errorMessage: String
+}
+
+type JobLocationFilterInputType {
+  geographyIds: [UUID!]
+  latitude: Decimal
+  longitude: Decimal
+  radiusKm: Decimal
+}
+
+type JobModerationDecisionResult {
+  success: Boolean!
+  reviewId: ID
+  jobPostingId: ID
+  status: String!
+  reason: String
+  errorCode: String
+  errorMessage: String
+}
+
+type JobModerationQueueConnection {
+  edges: [JobModerationQueueEdge!]!
+  pageInfo: PageInfoDto!
+  totalCount: Int!
+}
+
+type JobModerationQueueEdge {
+  cursor: String!
+  node: JobModerationQueueNode!
+}
+
+type JobModerationQueueNode {
+  jobPostingId: UUID!
+  jobTitle: String!
+  organisationName: String
+  status: String!
+  reason: String
+  createdAt: DateTime!
+  updatedAt: DateTime
+}
+
+type JobOffer {
+  id: UUID!
+  applicationId: UUID!
+  organisationId: UUID!
+  createdByUserAccountId: UUID!
+  status: String!
+  offeredCompensationJson: String
+  proposedStartDate: LocalDate
+  expiresAt: DateTime
+  sentAt: DateTime
+  respondedAt: DateTime
+  notes: String
+  createdAt: DateTime!
+  updatedAt: DateTime
+}
+
+type JobPostingDataLoaderPayload {
+  id: UUID!
+  organisationId: UUID!
+  title: String!
+  description: String!
+  engagementMode: String!
+  vacancyCount: Int
+  status: String!
+  postedAt: DateTime
+}
+
+type JobPromotionType {
+  id: UUID!
+  jobPostingId: UUID!
+  promotionProductId: UUID!
+  startDate: DateTime!
+  endDate: DateTime!
+  status: PromotionStatus!
+  startsAt: DateTime!
+  endsAt: DateTime!
+}
+
+type JobPublicationDetails {
+  geographyId: UUID
+  monthlySalaryMin: Decimal
+  monthlySalaryMax: Decimal
+  hasActivePlan: Boolean!
+}
+
+type JobSearchFacetCounts {
+  roleIds: [KeyValuePairOfGuidAndInt32!]!
+  specialisationIds: [KeyValuePairOfGuidAndInt32!]!
+  workModes: [KeyValuePairOfWorkModeAndInt32!]!
+  engagementModes: [KeyValuePairOfEngagementModeAndInt32!]!
+  educationLevelCounts: [KeyValuePairOfStringAndInt32!]!
+  experienceBucketCounts: [KeyValuePairOfStringAndInt32!]!
+  courseCodeCounts: [KeyValuePairOfStringAndInt32!]!
+}
+
+type JobSearchFacetsPayload {
+  roles: [FacetBucket!]!
+  specialisations: [FacetBucket!]!
+  locations: [FacetBucket!]!
+  workModes: [FacetBucket!]!
+  engagementTypes: [FacetBucket!]!
+  experience: [FacetBucket!]!
+  educationLevels: [FacetBucket!]!
+  courses: [FacetBucket!]!
+  shifts: [FacetBucket!]!
+  salaryBands: [FacetBucket!]!
+}
+
+type JobSearchInputType {
+  query: String
+  jobFamilyIds: [UUID!]
+  roleIds: [UUID!]
+  specialisationIds: [UUID!]
+  organisationIndustryCodes: [String!]
+  employerSectors: [String!]
+  educationLevelCodes: [String!]
+  educationCourseCodes: [String!]
+  experience: ExperienceFilterInputType
+  engagementTypes: [EngagementMode!]
+  workModes: [WorkMode!]
+  hiringUrgency: [Urgency!]
+  workplaceTags: [String!]
+  location: JobLocationFilterInputType
+  salary: SalaryFilterInputType
+  shiftTypes: [String!]
+  postedWithin: SearchDatePosted
+  employeeBands: [String!]
+  verifiedEmployerOnly: Boolean
+  directEmployerOnly: Boolean
+  sourceTypes: [String!]
+  hasImmediateCall: Boolean
+  hasWhatsAppContact: Boolean
+  fresherFriendly: Boolean
+  skillIds: [UUID!]
+  languageIds: [UUID!]
+  languageCodes: [String!]
+  credentialTypeIds: [UUID!]
+  assetTypeIds: [UUID!]
+  benefitTypeIds: [UUID!]
+  benefitCodes: [String!]
+  sort: JobSort!
+  first: Int
+  after: String
+}
+
+type JobSearchPageInfo {
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startCursor: String
+  endCursor: String
+}
+
+type JobSearchReadModel {
+  id: UUID!
+  jobPostingId: UUID!
+  organisationId: UUID!
+  organisationName: String!
+  isOrganisationVerified: Boolean!
+  directEmployer: Boolean!
+  sourceType: String
+  title: String!
+  descriptionSnippet: String
+  roleId: UUID
+  roleName: String
+  specialisationId: UUID
+  specialisationName: String
+  workMode: WorkMode!
+  engagementMode: EngagementMode!
+  shiftType: String
+  minExperienceMonths: Int
+  maxExperienceMonths: Int
+  fresherFriendly: Boolean!
+  minSalary: Decimal
+  maxSalary: Decimal
+  payFrequency: PayFrequency
+  currency: String!
+  hasBonus: Boolean!
+  hasIncentive: Boolean!
+  primaryGeographyId: UUID
+  primaryCity: String
+  primaryState: String
+  urgency: Urgency!
+  hasImmediateCall: Boolean!
+  hasWhatsAppContact: Boolean!
+  postedAt: DateTime
+  courseCode: String
+}
+
+type JobSearchResultPage {
+  items: [JobSearchReadModel!]!
+  totalCount: Int!
+  pageInfo: JobSearchPageInfo!
+  facetCounts: JobSearchFacetCounts
+}
+
+type JobTermsResult {
+  isSuccess: Boolean!
+  errorCode: String
+  errorMessage: String
+}
+
+type KeyValuePairOfEngagementModeAndInt32 {
+  key: EngagementMode!
+  value: Int!
+}
+
+type KeyValuePairOfGuidAndInt32 {
+  key: UUID!
+  value: Int!
+}
+
+type KeyValuePairOfStringAndInt32 {
+  key: String!
+  value: Int!
+}
+
+type KeyValuePairOfWorkModeAndInt32 {
+  key: WorkMode!
+  value: Int!
+}
+
+type MarkNotificationReadPayload {
+  success: Boolean!
+  notificationId: UUID
+  errorCode: String
+  errorMessage: String
+}
+
+type MaskedCandidateCard {
+  id: UUID!
+  displayName: String
+  roleName: String
+  specialisationName: String
+  experienceMonths: Int!
+  city: String
+  state: String
+  verificationFlags: [String!]!
+  isSearchable: Boolean!
+}
+
+type MaskedCandidateCardType {
+  id: UUID!
+  displayName: String!
+  alreadyUnlocked: Boolean!
+  contactPhone: String
+  contactEmail: String
+  relationshipStage: String!
+  notesCount: Int!
+  tags: [String!]!
+}
+
+type MissingRecommendedField {
+  fieldCode: String!
+  label: String!
+  actionHint: String
+}
+
+type OrganisationCandidateBlockResult {
+  isSuccess: Boolean!
+  organisationId: UUID
+  candidateProfileId: UUID
+  status: String
+  errorCode: String
+  errorMessage: String
+}
+
+type OrganisationDataLoaderPayload {
+  id: UUID!
   legalName: String!
   tradeName: String
   sector: String
-  employeeBand: String
-  organisationType: String
-  nic2025Code: String
   verificationStatus: String!
+}
+
+type OrganisationIdentifierEvidence {
+  id: UUID!
+  identifierType: String!
+  maskedDisplay: String
+  verificationStatus: String!
+  verificationSource: String
+  verifiedAt: DateTime
   createdAt: DateTime!
-  role: String!
 }
 
 type OrganisationInvitationSummary {
@@ -106,38 +1199,626 @@ type OrganisationInvitationSummary {
   createdAt: DateTime!
 }
 
-type CreateOrganisationPayload {
-  isActive: Boolean!
-  organisationId: ID
-  legalName: String
+type OrganisationSubscriptionType {
+  id: UUID!
+  planId: UUID!
+  planCode: String!
+  planName: String!
+  status: SubscriptionStatusType!
+  currentPeriodStart: DateTime!
+  currentPeriodEnd: DateTime!
+  cancelAtPeriodEnd: Boolean!
+  createdAt: DateTime!
+}
+
+type OrganisationSummary {
+  id: ID!
+  legalName: String!
   tradeName: String
   sector: String
   employeeBand: String
-  role: String
+  organisationType: String
+  nic2025Code: String
+  verificationStatus: String
   createdAt: DateTime
-  errorCode: String
-  errorMessage: String
-}
-
-type InviteMemberPayload {
-  isSuccess: Boolean!
-  invitationId: ID
-  errorCode: String
-  errorMessage: String
-}
-
-type AcceptInvitationPayload {
-  isSuccess: Boolean!
-  organisationId: ID
   role: String
+}
+
+type OrganisationUsageType {
+  freeCandidateUnlockLimit: Int!
+  freeCandidateUnlockUsed: Int!
+  freeCandidateUnlockRemaining: Int!
+}
+
+type OrganisationVerificationDecisionPayload {
+  success: Boolean!
+  organisationId: UUID!
+  status: String
+  reason: String
+  commercialFingerprint: CommercialFingerprintStatus
   errorCode: String
   errorMessage: String
 }
 
-type RevokeInvitationPayload {
-  isSuccess: Boolean!
+type OrganisationVerificationEvidencePayload {
+  organisationId: UUID!
+  legalName: String!
+  tradeName: String
+  verificationStatus: String!
+  commercialFingerprint: CommercialFingerprintStatus!
+  identifiers: [OrganisationIdentifierEvidence!]!
+}
+
+type PageInfoDto {
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startCursor: String
+  endCursor: String
+}
+
+type PaymentTransactionType {
+  id: Long!
+  organisationId: UUID!
+  billingInvoiceId: Long
+  currency: String!
+  amount: Decimal!
+  status: String!
+  transactionType: String!
+  occurredAt: DateTime!
+}
+
+type PersonaResolutionResult {
+  isActive: Boolean!
+  availablePersonas: [UserSessionPersona!]
+  activePersona: UserSessionPersona @cost(weight: "10")
+  errorCode: String @cost(weight: "10")
+  errorMessage: String @cost(weight: "10")
+}
+
+type PlanType {
+  monthlyAmount: Decimal
+  yearlyAmount: Decimal
+  currency: String!
+  freeTrialDays: Int
+  id: UUID!
+  code: String!
+  name: String!
+  description: String
+  isActive: Boolean!
+  createdAt: DateTime!
+}
+
+type PromotionProductType {
+  id: UUID!
+  placementType: PlacementType!
+  duration: Int!
+  creditCost: Decimal!
+  boundedMaxBoost: Int!
+  startDate: DateTime
+  endDate: DateTime
+  status: PromotionStatus!
+  code: String!
+  name: String!
+  defaultDurationHours: Int!
+  maxBoost: Decimal!
+}
+
+type PublicJobPayload {
+  success: Boolean!
+  jobPostingId: UUID
+  title: String
+  slug: String
+  status: String
+  isActive: Boolean!
+  canonicalUrl: String
   errorCode: String
   errorMessage: String
+}
+
+type PurchaseAddOnInputType {
+  addOnType: AddOnType!
+  quantity: Int!
+  organisationId: UUID!
+  currency: String
+}
+
+type PurchaseAddOnResultType {
+  isSuccessful: Boolean!
+  inboxId: UUID
+  redirectUrl: String
+  errorCode: String
+  errorMessage: String
+}
+
+type RecordCandidateContactEventPayload {
+  success: Boolean!
+  eventId: UUID
+  errorCode: String
+  errorMessage: String
+}
+
+type ReportResult {
+  id: ID!
+  status: String!
+}
+
+type RevealCandidateContactPayload {
+  success: Boolean!
+  reveal: CandidateContactRevealReadModel
+  wasAlreadyRevealed: Boolean!
+  errorCode: String
+  errorMessage: String
+}
+
+type RevokeInvitationResult {
+  isSuccess: Boolean!
+  errorCode: String @cost(weight: "10")
+  errorMessage: String @cost(weight: "10")
+}
+
+type RoleDataLoaderPayload {
+  id: Long!
+  canonicalName: String!
+  slug: String!
+  jobFamilyId: Long!
+  isActive: Boolean!
+}
+
+type RoleSummary {
+  id: Long!
+  canonicalName: String!
+  slug: String!
+  jobFamilyId: Long!
+  jobFamilyCode: String
+  jobFamilyName: String
+  taxonomyVersionId: Long!
+  taxonomyVersion: String
+  isActive: Boolean!
+  validFrom: DateTime
+  validTo: DateTime
+  createdAt: DateTime
+}
+
+type RoleTemplateDefaultRequirementsPayload {
+  isSuccess: Boolean!
+  roleId: Long!
+  specialisationId: Long
+  workContextId: Long
+  defaultRequirements: [RoleTemplateDefaultRequirementType!]!
+  errorCode: String
+  errorMessage: String
+}
+
+type RoleTemplateDefaultRequirementType {
+  requirementType: String!
+  value: String!
+  level: String!
+  gate: String!
+  question: String
+}
+
+type SalaryFilterInputType {
+  monthlyMin: Decimal
+  monthlyMax: Decimal
+  minimumMonthlyEquivalent: Decimal
+  includeIncentive: Boolean
+  bonusOffered: Boolean
+  payFrequencies: [String!]
+}
+
+type SavedJobItemType {
+  candidateProfileId: UUID!
+  jobPostingId: UUID!
+  savedAt: DateTime!
+}
+
+type SavedJobsConnection {
+  items: [SavedJobItemType!]!
+  totalCount: Int!
+  nextCursor: String
+  hasNextPage: Boolean!
+}
+
+type SavedJobSearchType {
+  id: UUID!
+  candidateProfileId: UUID!
+  name: String
+  filterJson: String!
+  sortCode: String
+  isDefault: Boolean!
+  filterSchemaVersion: Short!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type SaveJobPayload {
+  success: Boolean!
+  alreadySaved: Boolean!
+  errorCode: String
+  errorMessage: String
+}
+
+type SaveJobSearchPayload {
+  success: Boolean!
+  savedSearch: SavedJobSearchType
+  errorCode: String
+  errorMessage: String
+}
+
+type ScreeningAnswerSummaryType {
+  requirementKey: String!
+  answerJson: String
+  evaluationStatus: String!
+}
+
+type SkillDataLoaderPayload {
+  id: Long!
+  code: String!
+  name: String!
+  isActive: Boolean!
+}
+
+type SkillSummary {
+  id: Long!
+  code: String!
+  name: String!
+  description: String
+  parentCode: String
+  parentName: String
+  taxonomyVersionId: Long!
+  taxonomyVersion: String
+  isActive: Boolean!
+  createdAt: DateTime
+}
+
+type SpecialisationSummary {
+  id: Long!
+  roleId: Long!
+  roleCanonicalName: String
+  roleSlug: String
+  name: String!
+  code: String!
+  parentCode: String
+  parentName: String
+  isActive: Boolean!
+  createdAt: DateTime
+}
+
+type SubscriptionCheckoutResult {
+  success: Boolean!
+  checkoutId: UUID
+  checkoutUrl: String
+  errorCode: String
+  message: String
+  providerSessionId: String
+}
+
+type TaxonomyVersionSummary {
+  id: Long!
+  semanticVersion: String!
+  status: String!
+  releaseNotes: String
+  effectiveFrom: DateTime
+  createdAt: DateTime
+}
+
+type UnlockCandidateProfileResult {
+  success: Boolean!
+  accessSource: String!
+  freeLimit: Int!
+  freeUsed: Int!
+  freeRemaining: Int!
+  paywallRequired: Boolean!
+  errorCode: String
+  errorMessage: String
+}
+
+type UnsaveJobPayload {
+  success: Boolean!
+  wasSaved: Boolean!
+  errorCode: String
+  errorMessage: String
+}
+
+type UpdateCandidateBasicsAndPreferencesResult {
+  isSuccess: Boolean!
+  profile: CandidateBasicsView
+  errorCode: String
+  errorMessage: String
+}
+
+type UpdateCandidateCredentialsAssetsAndPrivacyResult {
+  isSuccess: Boolean!
+  profile: CandidateCredentialsAssetsAndPrivacyView
+  errorCode: String
+  errorMessage: String
+}
+
+type UpdateCandidateStructuredCollectionsResult {
+  isSuccess: Boolean!
+  profile: CandidateStructuredCollectionsView
+  errorCode: String
+  errorMessage: String
+}
+
+type UpdateJobDraftPayload {
+  isSuccess: Boolean!
+  jobPostingId: UUID
+  title: String
+  status: String
+  organisationId: UUID
+  errorCode: String
+  errorMessage: String
+}
+
+type UserSession {
+  id: ID!
+  deviceId: ID!
+  activePersona: UserSessionPersona!
+  createdOn: DateTime!
+  lastActivityOn: DateTime!
+  expiresOn: DateTime!
+  userId: UUID!
+}
+
+type ValidateTrustedOperationPayload {
+  operationId: String!
+  isTrusted: Boolean!
+  status: String!
+  reason: String
+}
+
+type WorkContextSummary {
+  id: Long!
+  roleId: Long!
+  roleCanonicalName: String
+  roleSlug: String
+  code: String!
+  name: String!
+  isActive: Boolean!
+  createdAt: DateTime
+}
+
+input AcceptInvitationInput {
+  invitationId: UUID!
+  acceptedByUserAccountId: UUID!
+}
+
+input AcceptJobOfferInput {
+  organisationId: UUID!
+  offerId: UUID!
+  notes: String
+}
+
+input ApplyToJobInput {
+  candidateProfileId: UUID!
+  jobPostingId: UUID!
+  source: ApplicationSource!
+  screeningAnswers: [ScreeningAnswerInput!]
+  candidateSnapshotJson: String
+  jobSnapshotJson: String
+}
+
+input ApproveOrganisationVerificationInput {
+  organisationId: UUID!
+  reason: String
+  callerUserAccountId: UUID
+  correlationId: String
+}
+
+input CancelInterviewInput {
+  organisationId: UUID!
+  interviewId: UUID!
+  reason: String
+}
+
+input CandidateAssetInput {
+  assetTypeId: Long!
+  ownershipStatus: AssetOwnershipStatus! = OWNED
+}
+
+input CandidateBlockInput {
+  organisationId: ID!
+  candidateProfileId: ID!
+  callerUserAccountId: ID
+  action: String!
+  reason: String
+}
+
+input CandidateCollectionPatchInputOfCandidateAssetInputAndInt64Input {
+  replace: [CandidateAssetInput!]
+  upsert: [CandidateAssetInput!]
+  remove: [Long!]
+}
+
+input CandidateCollectionPatchInputOfCandidateCredentialInputAndGuidInput {
+  replace: [CandidateCredentialInput!]
+  upsert: [CandidateCredentialInput!]
+  remove: [UUID!]
+}
+
+input CandidateCollectionPatchInputOfCandidateEducationInputAndCandidateEducationKeyInput {
+  replace: [CandidateEducationInput!]
+  upsert: [CandidateEducationInput!]
+  remove: [CandidateEducationKeyInput!]
+}
+
+input CandidateCollectionPatchInputOfCandidateLanguageInputAndStringInput {
+  replace: [CandidateLanguageInput!]
+  upsert: [CandidateLanguageInput!]
+  remove: [String!]
+}
+
+input CandidateCollectionPatchInputOfCandidateOccupationInputAndCandidateOccupationKeyInput {
+  replace: [CandidateOccupationInput!]
+  upsert: [CandidateOccupationInput!]
+  remove: [CandidateOccupationKeyInput!]
+}
+
+input CandidateCollectionPatchInputOfCandidateSkillInputAndInt64Input {
+  replace: [CandidateSkillInput!]
+  upsert: [CandidateSkillInput!]
+  remove: [Long!]
+}
+
+input CandidateCredentialInput {
+  credentialTypeId: Long!
+  issuer: String
+  issueDate: LocalDate
+  expiryDate: LocalDate
+  id: UUID!
+}
+
+input CandidateDefaultLocationPatchInput {
+  geographyId: UUID!
+  radiusKm: Decimal
+  willingToRelocateHere: Boolean
+}
+
+input CandidateEducationInput {
+  educationLevelCode: String!
+  courseCode: String
+  fieldOfStudy: String
+  institution: String
+  completionYear: Int
+  isHighest: Boolean! = false
+}
+
+input CandidateEducationKeyInput {
+  educationLevelCode: String!
+  courseCode: String
+}
+
+input CandidateLanguageInput {
+  languageCode: String!
+  speakingLevel: String
+  readingLevel: String
+  writingLevel: String
+}
+
+input CandidateOccupationInput {
+  roleId: Long!
+  specialisationId: Long
+  experienceMonths: Int! = 0
+  isCurrent: Boolean! = false
+  isPrimary: Boolean! = false
+}
+
+input CandidateOccupationKeyInput {
+  roleId: Long!
+  specialisationId: Long
+}
+
+input CandidateSearchInput {
+  jobPostingId: UUID
+  roleIds: [UUID!]
+  specialisationIds: [UUID!]
+  workModes: [String!]
+  engagementModes: [String!]
+  city: String
+  state: String
+  geographyId: UUID
+  minExperienceMonths: Int
+  maxNoticePeriodDays: Int
+  verifiedOnly: Boolean = false
+  languageCodes: [String!]
+  skillIds: [UUID!]
+  credentialTypeIds: [UUID!]
+  sort: String
+  callerUserAccountId: UUID
+}
+
+input CandidateSkillInput {
+  skillId: Long!
+  proficiency: String
+  experienceMonths: Int! = 0
+  lastUsedDate: LocalDate
+}
+
+input CandidateTalentPoolPrivacyPatchInput {
+  discoverability: CandidateDiscoverability
+  grantTalentPoolConsent: Boolean
+  noticeVersion: String
+  consentExpiresAt: DateTime
+}
+
+input CandidateWorkPreferencesPatchInput {
+  preferredEngagementModes: [EngagementMode!]
+  preferredWorkModes: [WorkMode!]
+  preferredShiftTypeCodes: [String!]
+  expectedMonthlyMin: Decimal
+  expectedMonthlyMax: Decimal
+  noticePeriodDays: Int
+  availableFrom: LocalDate
+  willingToRelocate: Boolean
+}
+
+input ChangePlanInputTypeInput {
+  organisationId: UUID!
+  newPlanId: UUID!
+}
+
+input CheckContactAvailabilityInput {
+  candidateProfileId: UUID!
+  jobPostingId: UUID!
+  channel: ContactChannel!
+}
+
+input CompleteInterviewInput {
+  organisationId: UUID!
+  interviewId: UUID!
+  outcome: String
+  notes: String
+}
+
+input CreateCheckoutSessionInputTypeInput {
+  organisationId: UUID!
+  planCode: String!
+  successUrl: String
+  cancelUrl: String
+}
+
+input CreateJobAlertV2Input {
+  candidateProfileId: UUID!
+  savedSearchId: UUID
+  name: String
+  filterJson: String
+  channel: String!
+  frequency: String!
+  timezone: String
+  quietHoursStart: String
+  quietHoursEnd: String
+  explicitChannelOptIn: Boolean!
+}
+
+input CreateJobDraftInput {
+  organisationId: UUID!
+  callerUserAccountId: UUID!
+  title: String!
+  description: String!
+  engagementMode: String!
+  roleId: Long!
+  specialisationId: Long
+  workContextId: Long
+  vacancyCount: Int
+  urgency: String
+  expiresAt: DateTime
+}
+
+input CreateJobOfferInput {
+  organisationId: UUID!
+  applicationId: UUID!
+  offeredCompensationJson: String
+  proposedStartDate: LocalDate
+  expiresAt: DateTime
+  notes: String
+  status: String! = "DRAFT"
+}
+
+input CreateJobShareLinkInput {
+  jobPostingId: UUID!
+  channel: String!
+  candidateProfileId: UUID
 }
 
 input CreateOrganisationInput {
@@ -150,19 +1831,188 @@ input CreateOrganisationInput {
   nic2025Code: String
 }
 
+input DeclineJobOfferInput {
+  organisationId: UUID!
+  offerId: UUID!
+  reason: String
+}
+
+input EmployerCandidateStageInput {
+  organisationId: UUID!
+  candidateProfileId: UUID!
+  stage: String!
+  jobPostingId: UUID
+  ownerUserAccountId: UUID
+  source: String
+}
+
+input ExperienceFilterInput {
+  minMonths: Int
+  maxMonths: Int
+  bucket: String
+}
+
 input InviteMemberInput {
   organisationId: UUID!
   invitedByUserAccountId: UUID!
   inviteeIdentifierType: String!
-  inviteeIdentifierHash: [Int!]!
+  inviteeIdentifierHash: [UnsignedByte!]!
   role: String!
-  tokenHash: [Int!]!
+  tokenHash: [UnsignedByte!]!
   expiresAt: DateTime!
 }
 
-input AcceptInvitationInput {
-  invitationId: UUID!
-  acceptedByUserAccountId: UUID!
+input JobCandidateMatchesInput {
+  organisationId: UUID!
+  jobPostingId: UUID!
+  first: Int! = 20
+  after: String
+  sort: CandidateSearchSort! = EXPERIENCE
+}
+
+input JobLifecycleInput {
+  jobPostingId: UUID!
+  organisationId: UUID!
+  callerUserAccountId: UUID!
+}
+
+input JobLocationFilterInput {
+  geographyIds: [UUID!]
+  latitude: Decimal
+  longitude: Decimal
+  radiusKm: Decimal
+}
+
+input JobModerationDecisionInput {
+  jobPostingId: ID!
+  decision: String!
+  reason: String
+  callerUserAccountId: ID
+  organisationId: ID
+  correlationId: String
+}
+
+input JobSearchInput {
+  query: String
+  jobFamilyIds: [UUID!]
+  roleIds: [UUID!]
+  specialisationIds: [UUID!]
+  organisationIndustryCodes: [String!]
+  employerSectors: [String!]
+  educationLevelCodes: [String!]
+  educationCourseCodes: [String!]
+  experience: ExperienceFilterInput
+  engagementTypes: [EngagementMode!]
+  workModes: [WorkMode!]
+  hiringUrgency: [Urgency!]
+  workplaceTags: [String!]
+  location: JobLocationFilterInput
+  salary: SalaryFilterInput
+  shiftTypes: [String!]
+  postedWithin: SearchDatePosted
+  employeeBands: [String!]
+  verifiedEmployerOnly: Boolean
+  directEmployerOnly: Boolean
+  sourceTypes: [String!]
+  hasImmediateCall: Boolean
+  hasWhatsAppContact: Boolean
+  fresherFriendly: Boolean
+  skillIds: [UUID!]
+  languageIds: [UUID!]
+  languageCodes: [String!]
+  credentialTypeIds: [UUID!]
+  assetTypeIds: [UUID!]
+  benefitTypeIds: [UUID!]
+  benefitCodes: [String!]
+  sort: JobSort! = RELEVANCE
+  first: Int
+  after: String
+}
+
+input JobTermsRequestInput {
+  jobPostingId: UUID!
+  organisationId: UUID!
+  callerUserAccountId: UUID!
+  geographyId: UUID!
+  monthlySalaryMin: Decimal!
+  monthlySalaryMax: Decimal!
+}
+
+input MarkNotificationReadInput {
+  notificationId: UUID!
+  candidateProfileId: UUID
+  organisationId: UUID
+}
+
+input PrepareJobApplicationInput {
+  candidateProfileId: UUID!
+  jobPostingId: UUID!
+  screeningAnswers: [ScreeningAnswerInput!]
+}
+
+input PromotionPurchaseActivationInput {
+  organisationId: UUID!
+  jobPostingId: UUID!
+  promotionProductId: UUID!
+  startDateUtc: DateTime
+  startsAt: DateTime
+  callerUserId: UUID
+  durationHours: Int
+  paymentMode: String = "ENTITLEMENT"
+  idempotencyKey: String
+}
+
+input PurchaseAddOnInputTypeInput {
+  addOnType: AddOnType!
+  quantity: Int!
+  organisationId: UUID!
+  currency: String
+}
+
+input RecordCandidateContactEventInput {
+  candidateProfileId: UUID!
+  jobPostingId: UUID!
+  channel: ContactChannel!
+  candidateApplicationId: UUID
+  outcome: String
+}
+
+input RejectOrganisationVerificationInput {
+  organisationId: UUID!
+  reason: String! = ""
+  callerUserAccountId: UUID
+  correlationId: String
+}
+
+input ReportJobInput {
+  jobPostingId: ID!
+  reasonCode: String!
+  details: String
+}
+
+input ReportMarketplaceInput {
+  targetType: String!
+  targetId: ID!
+  reasonCode: String!
+  details: String
+}
+
+input RescheduleInterviewInput {
+  organisationId: UUID!
+  interviewId: UUID!
+  startAt: DateTime!
+  endAt: DateTime
+  timezone: String
+  locationText: String
+  notes: String
+}
+
+input RevealCandidateContactInput {
+  organisationId: ID!
+  candidateProfileId: ID!
+  jobPostingId: ID
+  idempotencyKey: String
+  callerUserAccountId: UUID
 }
 
 input RevokeInvitationInput {
@@ -170,122 +2020,323 @@ input RevokeInvitationInput {
   revokedByUserAccountId: UUID!
 }
 
-enum GeographyType {
-  Country
-  State
-  District
-  City
-  Locality
-  Pin
+input SalaryFilterInput {
+  monthlyMin: Decimal
+  monthlyMax: Decimal
+  minimumMonthlyEquivalent: Decimal
+  includeIncentive: Boolean
+  bonusOffered: Boolean
+  payFrequencies: [String!]
 }
 
-scalar Long
-
-type JobFamilySummary {
-  id: Long!
-  code: String!
-  name: String!
-  parentCode: String
-  parentName: String
-  taxonomyVersionId: Long!
-  taxonomyVersion: String!
-  isActive: Boolean!
-  createdAt: DateTime!
+input SaveJobInput {
+  candidateProfileId: UUID!
+  jobPostingId: UUID!
 }
 
-type RoleSummary {
-  id: Long!
-  canonicalName: String!
-  slug: String!
-  jobFamilyId: Long!
-  jobFamilyCode: String!
-  jobFamilyName: String!
-  taxonomyVersionId: Long!
-  taxonomyVersion: String!
-  isActive: Boolean!
-  validFrom: DateTime!
-  validTo: DateTime
-  createdAt: DateTime!
+input SaveJobSearchInput {
+  candidateProfileId: UUID!
+  name: String
+  filterJson: String!
+  sortCode: String
+  makeDefault: Boolean!
+  id: UUID
 }
 
-type SpecialisationSummary {
-  id: Long!
-  roleId: Long!
-  roleCanonicalName: String!
-  roleSlug: String!
-  name: String!
-  code: String!
-  parentCode: String
-  parentName: String
-  isActive: Boolean!
-  createdAt: DateTime!
+input ScheduleInterviewInput {
+  organisationId: UUID!
+  applicationId: UUID!
+  interviewType: String!
+  startAt: DateTime!
+  endAt: DateTime
+  timezone: String
+  locationText: String
+  notes: String
 }
 
-type WorkContextSummary {
-  id: Long!
-  roleId: Long!
-  roleCanonicalName: String!
-  roleSlug: String!
-  code: String!
-  name: String!
-  isActive: Boolean!
-  createdAt: DateTime!
+input ScreeningAnswerInput {
+  requirementKey: String!
+  answerJson: String
+  evaluationStatus: String
 }
 
-type SkillSummary {
-  id: Long!
-  code: String!
-  name: String!
+input SendJobOfferInput {
+  organisationId: UUID!
+  offerId: UUID!
+  expiresAt: DateTime
+}
+
+input SwitchPersonaInput {
+  userId: UUID!
+  deviceId: UUID!
+  newPersona: String!
+}
+
+input UnlockCandidateProfileInput {
+  organisationId: UUID!
+  candidateProfileId: UUID!
+  callerUserId: UUID!
+  idempotencyKey: String
+}
+
+input UnsaveJobInput {
+  candidateProfileId: UUID!
+  jobPostingId: UUID!
+}
+
+input UpdateCandidateBasicsAndPreferencesInput {
+  callerUserAccountId: UUID
+  candidateProfileId: UUID
+  displayName: String
+  workPreferences: CandidateWorkPreferencesPatchInput
+  willingToRelocate: Boolean
+  defaultLocation: CandidateDefaultLocationPatchInput
+  correlationId: String
+}
+
+input UpdateCandidateCredentialsAssetsAndPrivacyInput {
+  callerUserAccountId: UUID
+  candidateProfileId: UUID
+  credentials: CandidateCollectionPatchInputOfCandidateCredentialInputAndGuidInput
+  assets: CandidateCollectionPatchInputOfCandidateAssetInputAndInt64Input
+  talentPoolPrivacy: CandidateTalentPoolPrivacyPatchInput
+  correlationId: String
+}
+
+input UpdateCandidateStructuredCollectionsInput {
+  callerUserAccountId: UUID
+  candidateProfileId: UUID
+  occupations: CandidateCollectionPatchInputOfCandidateOccupationInputAndCandidateOccupationKeyInput
+  educations: CandidateCollectionPatchInputOfCandidateEducationInputAndCandidateEducationKeyInput
+  skills: CandidateCollectionPatchInputOfCandidateSkillInputAndInt64Input
+  languages: CandidateCollectionPatchInputOfCandidateLanguageInputAndStringInput
+  correlationId: String
+}
+
+input UpdateJobDraftInput {
+  jobPostingId: UUID!
+  organisationId: UUID!
+  callerUserAccountId: UUID!
+  title: String
   description: String
-  parentCode: String
-  parentName: String
-  taxonomyVersionId: Long!
-  taxonomyVersion: String!
-  isActive: Boolean!
-  createdAt: DateTime!
+  engagementMode: String
+  roleId: Long
+  specialisationId: Long
+  workContextId: Long
+  vacancyCount: Int
+  urgency: String
+  expiresAt: DateTime
 }
 
-type TaxonomyVersionSummary {
-  id: Long!
-  semanticVersion: String!
-  status: String!
-  releaseNotes: String
-  effectiveFrom: DateTime!
-  createdAt: DateTime!
+input ValidateTrustedOperationInput {
+  operationId: String!
+  operationName: String
+  queryHash: String
 }
 
-type GeographySummary {
-  id: ID!
-  type: String!
-  code: String
-  name: String!
-  parentId: ID
-  parentCode: String
-  parentName: String
-  latitude: Float
-  longitude: Float
-  createdAt: DateTime!
+input WithdrawJobOfferInput {
+  organisationId: UUID!
+  offerId: UUID!
+  reason: String
 }
 
-type Query {
-  version: String!
-  health: String!
-  myOrganisations: [OrganisationSummary!]!
-  pendingInvitations(
-    organisationId: UUID!
-    callerUserAccountId: UUID!
-  ): [OrganisationInvitationSummary!]!
-  jobFamilies(taxonomyVersionId: Long, search: String, isActive: Boolean): [JobFamilySummary!]!
-  roles(
-    jobFamilyId: Long
-    taxonomyVersionId: Long
-    search: String
-    isActive: Boolean
-  ): [RoleSummary!]!
-  specialisations(roleId: Long, search: String, isActive: Boolean): [SpecialisationSummary!]!
-  workContexts(roleId: Long, search: String, isActive: Boolean): [WorkContextSummary!]!
-  skills(taxonomyVersionId: Long, search: String, isActive: Boolean): [SkillSummary!]!
-  taxonomyVersions: [TaxonomyVersionSummary!]!
-  geographies(type: GeographyType, search: String, hasCoordinates: Boolean): [GeographySummary!]!
-  geographyHierarchy(type: GeographyType, search: String): [GeographySummary!]!
+enum AddOnType {
+  UNLOCK
+  REVEAL
+  PROMOTION
+  CANDIDATE_UNLOCK
 }
+
+enum ApplicationSource {
+  JOB_FEED
+  SEARCH
+  SAVED
+  ALERT
+  SHARE
+  DIRECT
+}
+
+enum AssetOwnershipStatus {
+  OWNED
+  ACCESS
+  RENTAL
+}
+
+enum CandidateConsentPurpose {
+  JOB_APPLICATION_PROCESSING
+  EMPLOYER_CONTACT
+  TALENT_POOL_DISCOVERY
+  WHATS_APP_JOB_ALERTS
+  IDENTITY_VERIFICATION
+}
+
+enum CandidateConsentStatus {
+  PENDING
+  GRANTED
+  WITHDRAWN
+  EXPIRED
+}
+
+enum CandidateDiscoverability {
+  PRIVATE
+  APPLIED_JOBS_ONLY
+  SEARCHABLE_VERIFIED_EMPLOYERS
+}
+
+enum CandidateProfileStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum CandidateSearchSort {
+  EXPERIENCE
+  NEWEST
+  SALARY
+}
+
+enum CandidateVisibilityStatus {
+  LIMITED
+  DISCOVERABLE
+  HIDDEN
+}
+
+enum ContactChannel {
+  CALL
+  WHATSAPP
+  CHAT
+  SMS
+}
+
+enum EmployerSectorInput {
+  Private
+  Government
+  Psu
+  Ngo
+  Household
+}
+
+enum EngagementMode {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  TEMPORARY
+  INTERNSHIP
+  FREELANCE
+}
+
+enum GeographyType {
+  COUNTRY
+  STATE
+  DISTRICT
+  CITY
+  LOCALITY
+  PIN
+}
+
+enum JobSort {
+  RELEVANCE
+  NEWEST
+  SALARY_HIGH_TO_LOW
+  DISTANCE
+  NEAREST
+}
+
+enum PayFrequency {
+  MONTHLY
+  BI_WEEKLY
+  WEEKLY
+  DAILY
+  HOURLY
+}
+
+enum PlacementType {
+  STANDARD
+  FEATURED
+  PREMIUM
+}
+
+enum PromotionStatus {
+  INACTIVE
+  ACTIVE
+  EXPIRED
+}
+
+enum SearchDatePosted {
+  ANY
+  LAST24_HOURS
+  LAST3_DAYS
+  LAST7_DAYS
+  LAST30_DAYS
+}
+
+enum SubscriptionStatusType {
+  TRIALING
+  ACTIVE
+  SUSPENDED
+  PAST_DUE
+  CANCELED
+  INCOMPLETE
+  INCOMPLETE_EXPIRED
+}
+
+enum UnlockSource {
+  FREE_ALLOWANCE
+  PAID_ENTITLEMENT
+  ADD_ON
+  ADMIN
+}
+
+enum Urgency {
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum UserSessionPersona {
+  CANDIDATE
+  EMPLOYER
+  ADMIN
+}
+
+enum VerificationStatus {
+  UNVERIFIED
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum WorkMode {
+  ONSITE
+  FIELD
+  REMOTE
+  HYBRID
+  HOME_BASED
+}
+
+"The `DateTime` scalar type represents a date and time with time zone offset information."
+scalar DateTime @specifiedBy(url: "https://scalars.graphql.org/chillicream/date-time.html")
+
+"The `Decimal` scalar type represents a decimal floating-point number with high precision."
+scalar Decimal @specifiedBy(url: "https://scalars.graphql.org/chillicream/decimal.html")
+
+"The `LocalDate` scalar type represents a date without time or time zone information."
+scalar LocalDate @specifiedBy(url: "https://scalars.graphql.org/chillicream/local-date.html")
+
+"The `Long` scalar type represents a signed 64-bit integer."
+scalar Long @specifiedBy(url: "https://scalars.graphql.org/chillicream/long.html")
+
+"The `Short` scalar type represents a signed 16-bit integer."
+scalar Short @specifiedBy(url: "https://scalars.graphql.org/chillicream/short.html")
+
+"The `UnsignedByte` scalar type represents an unsigned 8-bit integer."
+scalar UnsignedByte @specifiedBy(url: "https://scalars.graphql.org/chillicream/unsigned-byte.html")
+
+"The `UUID` scalar type represents a Universally Unique Identifier (UUID) as defined by RFC 9562."
+scalar UUID @specifiedBy(url: "https://scalars.graphql.org/chillicream/uuid.html")
+
+"The purpose of the `cost` directive is to define a `weight` for GraphQL types, fields, and arguments. Static analysis can use these weights when calculating the overall cost of a query or response."
+directive @cost(
+  "The `weight` argument defines what value to add to the overall cost for every appearance, or possible appearance, of a type, field, argument, etc."
+  weight: String!
+) on SCALAR | OBJECT | FIELD_DEFINITION | ARGUMENT_DEFINITION | ENUM | INPUT_FIELD_DEFINITION

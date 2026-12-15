@@ -1,0 +1,166 @@
+{
+  "$schema": "https://indiaworks.internal/seed/uat-demo-pack-1.0",
+  "description": "Deterministic UAT/Demo seed pack containing synthetic organisations, subscription plans, taxonomy, candidates, jobs, and boundary edge cases without production PII.",
+  "version": "1.0.0",
+  "semanticVersion": "1.0.0",
+  "status": "Active",
+  "effectiveFrom": "2026-01-01T00:00:00Z",
+  "organisations": [
+    {
+      "id": "11111111-1111-1111-1111-111111111101",
+      "legalName": "Apex Logistics Solutions Pvt Ltd",
+      "tradeName": "Apex Logistics",
+      "industry": "Logistics & Supply Chain",
+      "city": "Bengaluru",
+      "state": "Karnataka",
+      "isVerified": true
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111102",
+      "legalName": "Metro Care Healthcare Services Ltd",
+      "tradeName": "MetroCare",
+      "industry": "Healthcare & Nursing",
+      "city": "Mumbai",
+      "state": "Maharashtra",
+      "isVerified": true
+    },
+    {
+      "id": "11111111-1111-1111-1111-111111111103",
+      "legalName": "BlueCollar Tech Works India LLP",
+      "tradeName": "TechWorks",
+      "industry": "Information Technology",
+      "city": "Delhi NCR",
+      "state": "Delhi",
+      "isVerified": false
+    }
+  ],
+  "subscriptionPlans": [
+    {
+      "planId": "22222222-2222-2222-2222-222222222201",
+      "code": "FREE_EVALUATION",
+      "name": "Free Evaluation Tier",
+      "interval": "Monthly",
+      "currency": "INR",
+      "amount": 0.0,
+      "freeUnlockLimit": 5
+    },
+    {
+      "planId": "22222222-2222-2222-2222-222222222202",
+      "code": "GROWTH_MONTHLY",
+      "name": "Growth Employer Monthly",
+      "interval": "Monthly",
+      "currency": "INR",
+      "amount": 4999.0,
+      "freeUnlockLimit": 50
+    },
+    {
+      "planId": "22222222-2222-2222-2222-222222222203",
+      "code": "ENTERPRISE_ANNUAL",
+      "name": "Enterprise Annual Tier",
+      "interval": "Yearly",
+      "currency": "INR",
+      "amount": 49999.0,
+      "freeUnlockLimit": 500
+    }
+  ],
+  "taxonomy": [
+    {
+      "code": "JOB_FAM_LOGISTICS",
+      "title": "Logistics and Transportation",
+      "roles": ["Warehouse Associate", "Delivery Driver", "Fleet Supervisor"]
+    },
+    {
+      "code": "JOB_FAM_HEALTHCARE",
+      "title": "Healthcare Services",
+      "roles": ["General Duty Assistant", "Phlebotomist", "Caregiver"]
+    },
+    {
+      "code": "JOB_FAM_TECHNICAL",
+      "title": "Technicians and Field Operations",
+      "roles": ["HVAC Technician", "Electrician", "Solar Plant Installer"]
+    }
+  ],
+  "candidates": [
+    {
+      "candidateId": "33333333-3333-3333-3333-333333333301",
+      "syntheticName": "Demo Candidate Alpha",
+      "syntheticEmail": "demo.candidate.alpha@indiaworks.test",
+      "syntheticPhone": "+91-55555-00001",
+      "primaryRole": "Delivery Driver",
+      "city": "Bengaluru",
+      "experienceYears": 3,
+      "isConsentActive": true,
+      "unlockedCount": 5
+    },
+    {
+      "candidateId": "33333333-3333-3333-3333-333333333302",
+      "syntheticName": "Demo Candidate Beta",
+      "syntheticEmail": "demo.candidate.beta@indiaworks.test",
+      "syntheticPhone": "+91-55555-00002",
+      "primaryRole": "Warehouse Associate",
+      "city": "Bengaluru",
+      "experienceYears": 2,
+      "isConsentActive": true,
+      "unlockedCount": 0
+    },
+    {
+      "candidateId": "33333333-3333-3333-3333-333333333303",
+      "syntheticName": "Demo Candidate Gamma",
+      "syntheticEmail": "demo.candidate.gamma@indiaworks.test",
+      "syntheticPhone": "+91-55555-00003",
+      "primaryRole": "General Duty Assistant",
+      "city": "Mumbai",
+      "experienceYears": 4,
+      "isConsentActive": false,
+      "unlockedCount": 1
+    }
+  ],
+  "jobs": [
+    {
+      "jobPostingId": "44444444-4444-4444-4444-444444444401",
+      "organisationId": "11111111-1111-1111-1111-111111111101",
+      "title": "Senior Delivery Executive - Fast Track",
+      "roleCode": "Delivery Driver",
+      "city": "Bengaluru",
+      "salaryMin": 25000,
+      "salaryMax": 35000,
+      "status": "Active",
+      "urgency": "High"
+    },
+    {
+      "jobPostingId": "44444444-4444-4444-4444-444444444402",
+      "organisationId": "11111111-1111-1111-1111-111111111102",
+      "title": "Hospital Patient Care Assistant",
+      "roleCode": "General Duty Assistant",
+      "city": "Mumbai",
+      "salaryMin": 20000,
+      "salaryMax": 28000,
+      "status": "Active",
+      "urgency": "Normal"
+    }
+  ],
+  "edgeCases": [
+    {
+      "caseId": "EDGE-001",
+      "name": "Five Free Unlock Limit Boundary",
+      "description": "Organisation has 5 unlocks used; next unlock must trigger paywall required.",
+      "organisationId": "11111111-1111-1111-1111-111111111101",
+      "expectedStatus": "PAYWALL_REQUIRED"
+    },
+    {
+      "caseId": "EDGE-002",
+      "name": "Candidate Withdrawn Consent",
+      "description": "Candidate has withdrawn discovery consent; must not appear in active employer search.",
+      "candidateId": "33333333-3333-3333-3333-333333333303",
+      "expectedStatus": "DISCOVERY_SUPPRESSED"
+    },
+    {
+      "caseId": "EDGE-003",
+      "name": "Organisation Block Enforced",
+      "description": "Candidate has an active block on employer; employer cannot view or unlock candidate.",
+      "candidateId": "33333333-3333-3333-3333-333333333302",
+      "blockedOrganisationId": "11111111-1111-1111-1111-111111111103",
+      "expectedStatus": "FORBIDDEN"
+    }
+  ]
+}

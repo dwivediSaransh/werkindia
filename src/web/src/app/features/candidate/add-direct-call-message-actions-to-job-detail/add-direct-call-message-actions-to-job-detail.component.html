@@ -1,0 +1,72 @@
+<section class="contact-actions-panel" aria-label="Employer direct contact actions">
+  <h3 class="panel-title">Direct Employer Contact</h3>
+
+  @if (loading()) {
+    <div class="loading-state">
+      <span class="loading-spinner"></span>
+      <span>Checking contact policy & availability...</span>
+    </div>
+  } @else {
+    @if (errorMessage()) {
+      <div class="alert alert-warning" role="alert">
+        {{ errorMessage() }}
+      </div>
+    }
+
+    <div class="actions-grid">
+      <!-- Call Action -->
+      <div class="action-card">
+        <button
+          type="button"
+          class="contact-btn btn-call"
+          [disabled]="!isChannelAvailable('CALL') || actionInProgress()"
+          (click)="initiateContact('CALL')"
+        >
+          <span class="btn-icon">📞</span>
+          <span class="btn-label">Direct Call</span>
+        </button>
+        @if (!isChannelAvailable('CALL')) {
+          <p class="unavailable-reason">{{ getChannelUnavailableReason('CALL') }}</p>
+        }
+      </div>
+
+      <!-- WhatsApp Action -->
+      <div class="action-card">
+        <button
+          type="button"
+          class="contact-btn btn-whatsapp"
+          [disabled]="!isChannelAvailable('WHATSAPP') || actionInProgress()"
+          (click)="initiateContact('WHATSAPP')"
+        >
+          <span class="btn-icon">💬</span>
+          <span class="btn-label">WhatsApp</span>
+        </button>
+        @if (!isChannelAvailable('WHATSAPP')) {
+          <p class="unavailable-reason">{{ getChannelUnavailableReason('WHATSAPP') }}</p>
+        }
+      </div>
+
+      <!-- In-app Chat Action -->
+      <div class="action-card">
+        <button
+          type="button"
+          class="contact-btn btn-chat"
+          [disabled]="!isChannelAvailable('CHAT') || actionInProgress()"
+          (click)="initiateContact('CHAT')"
+        >
+          <span class="btn-icon">✉️</span>
+          <span class="btn-label">Message</span>
+        </button>
+        @if (!isChannelAvailable('CHAT')) {
+          <p class="unavailable-reason">{{ getChannelUnavailableReason('CHAT') }}</p>
+        }
+      </div>
+    </div>
+
+    @if (actionFeedback()) {
+      <div class="alert alert-success" role="status">
+        {{ actionFeedback() }}
+      </div>
+    }
+  }
+</section>

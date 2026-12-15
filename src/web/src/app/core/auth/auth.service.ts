@@ -38,12 +38,14 @@ export interface RequestOtpResponse {
   expiresOn: string;
   maxAttempts: number;
   resendCooldownSeconds: number;
+  deliveryMode?: 'provider' | 'private-staging';
 }
 
 export interface VerifyOtpRequest {
   challengeId: string;
   code: string;
   normalizedIdentifier: string;
+  persona?: 'Candidate' | 'Employer' | 'Admin';
 }
 
 export interface VerifyOtpResponse {
@@ -54,6 +56,8 @@ export interface VerifyOtpResponse {
   deviceId: string;
   accessToken: string;
   expiresOn: string;
+  sessionId?: string;
+  refreshTokenHash?: string;
 }
 
 @Injectable({ providedIn: 'root' })

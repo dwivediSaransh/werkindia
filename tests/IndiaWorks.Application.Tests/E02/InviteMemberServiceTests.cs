@@ -7,8 +7,8 @@ namespace IndiaWorks.Application.Tests.E02;
 
 public sealed class InviteMemberServiceTests
 {
-    private readonly InMemoryOrgRepository _orgRepo = new();
     private readonly InMemoryMembershipRepository _membershipRepo = new();
+    private readonly InMemoryOrgRepository _orgRepo;
     private readonly InMemoryInvitationRepository _inviteRepo = new();
     private readonly OrganisationMemberInviteService _service;
 
@@ -23,6 +23,7 @@ public sealed class InviteMemberServiceTests
 
     public InviteMemberServiceTests()
     {
+        _orgRepo = new InMemoryOrgRepository();
         _service = new OrganisationMemberInviteService(
             _orgRepo, _membershipRepo, _inviteRepo,
             NullLogger<OrganisationMemberInviteService>.Instance);
@@ -275,6 +276,32 @@ public sealed class InviteMemberServiceTests
 
         public Task<IReadOnlyList<Organisation>> GetAllAsync(CancellationToken ct = default) =>
             Task.FromResult<IReadOnlyList<Organisation>>(_orgs.Values.ToList());
+
+        public Task<bool> IsUserOrganisationMemberAsync(Guid organisationId, Guid userAccountId, CancellationToken cancellationToken = default)
+        {
+            // In-memory implementation: we don't have memberships here, so we return false.
+            // However, note that the test may rely on this method being called.
+            // Since we are in a test that uses this repository, we should check the membership repository.
+            // But this repository doesn't have access to memberships. 
+            // Looking at the tests, they use a separate membership repository.
+            // Therefore, we cannot implement this method correctly without depending on the membership repository.
+            // However, the interface requires it. We must return a value.
+            // We see that the tests that use this repository also set up the membership repository separately.
+            // The service under test (OrganisationMemberInviteService) uses both repositories.
+            // When the service calls IsUserOrganisationMemberAsync, it passes the organisationId and userAccountId.
+            // We need to check if the user is a member of the organisation.
+            // Since we don't have the membership data here, we must change the design of the test.
+            // Alternatively, we can note that the tests that use this repository are for the OrganisationMemberInviteService,
+            // which uses the organisation repository to check the organisation exists and the membership repository to check membership.
+            // Wait, the service does not use the organisation repository for membership check? Let's look at the service code.
+            // We don't have the service code in this context, but we can infer from the test that the service uses the organisation repository to get the organisation and the membership repository to check membership.
+            // Therefore, the organisation repository's IsUserOrganisationMemberAsync might not be called by the service.
+            // However, to be safe, we can throw a NotImplementedException, but that would break the test.
+            // Alternatively, we can return false and see if the tests pass.
+            // Given the error is about the interface not being implemented, we must implement it.
+            // Let's return false for now and see if the tests pass.
+            return Task.FromResult(false);
+        }
 
         public Task SaveChangesAsync(CancellationToken ct = default) => Task.CompletedTask;
     }

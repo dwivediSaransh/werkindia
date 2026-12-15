@@ -19,4 +19,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Content Include="../IndiaWorks.Infrastructure/Persistence/Seed/seed-core-job-families-and-canonical-roles.json" Link="seed-core-job-families-and-canonical-roles.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../IndiaWorks.Infrastructure/Persistence/Seed/seed-india-geography-starter-dataset-for-development.json" Link="seed-india-geography-starter-dataset-for-development.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../IndiaWorks.Infrastructure/Persistence/Seed/seed-free-evaluation-and-paid-plan-skeletons.json" Link="seed-free-evaluation-and-paid-plan-skeletons.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

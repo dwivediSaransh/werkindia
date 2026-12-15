@@ -50,7 +50,7 @@ describe('authLink', () => {
     expect(capturedHeaders).toBeUndefined();
   });
 
-  it('attaches Authorization header when a token is set', async () => {
+  it('attaches the application token without replacing the staging access header', async () => {
     store.setSession({
       accessToken: 'test-token-value',
       refreshTokenHash: null,
@@ -85,7 +85,7 @@ describe('authLink', () => {
       .subscribe();
 
     await waitForContextLink();
-    expect(capturedHeaders?.['Authorization']).toBe('Bearer test-token-value');
+    expect(capturedHeaders?.['X-IndiaWorks-Authorization']).toBe('Bearer test-token-value');
   });
 
   it('does not log token values or secrets', async () => {
@@ -124,6 +124,6 @@ describe('authLink', () => {
 
     await waitForContextLink();
     const headers = (emitted[0] as { headers?: Record<string, string> }).headers;
-    expect(headers?.['Authorization']).toBe('Bearer super-secret-jwt');
+    expect(headers?.['X-IndiaWorks-Authorization']).toBe('Bearer super-secret-jwt');
   });
 });

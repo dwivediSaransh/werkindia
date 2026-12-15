@@ -1,0 +1,40 @@
+<main class="container mx-auto p-4 max-w-3xl">
+  <a routerLink="/candidate/jobs">Back to jobs</a>
+  <h1>My profile</h1>
+  @if (vm().state === 'loading') {
+    <p role="status">Loading your profile�</p>
+  }
+  @if (vm().error) {
+    <p role="alert">{{ vm().error }}</p>
+  }
+  @if (vm().state === 'error') {
+    <button type="button" (click)="load()">Try again</button>
+  }
+  @if (vm().state === 'empty' || vm().state === 'success') {
+    <form (ngSubmit)="saveBasics()" class="space-y-4">
+      <label for="profile-name">Your name</label>
+      <input
+        id="profile-name"
+        name="displayName"
+        autocomplete="name"
+        required
+        maxlength="100"
+        [ngModel]="name()"
+        (ngModelChange)="name.set($event)"
+      />
+      <button type="submit" [disabled]="saving()">{{ saving() ? 'Saving�' : 'Save name' }}</button>
+    </form>
+  }
+  @if (vm().profile; as profile) {
+    <p>Profile completion: {{ score() }}%</p>
+    <progress [value]="score()" max="100" aria-label="Profile completion"></progress>
+    <nav aria-label="Profile sections" class="space-y-4">
+      @for (section of sections; track section.route) {
+        <a [routerLink]="['/candidate/profile', section.route]" class="block p-4 border rounded-lg"
+          >{{ section.name }} �
+          {{ isSectionComplete(section, profile) ? 'Review' : 'Add details' }}</a
+        >
+      }
+    </nav>
+  }
+</main>

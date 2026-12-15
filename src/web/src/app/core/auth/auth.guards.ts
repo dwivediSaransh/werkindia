@@ -22,7 +22,7 @@ export const authGuard: CanActivateFn = (route, state) => {
   const loginPath = url.startsWith('/employer')
     ? '/employer/otp-login'
     : url.startsWith('/admin')
-      ? '/candidate/otp-login' // admin uses same OTP flow until admin login story
+      ? '/admin/otp-login'
       : '/candidate/otp-login';
 
   return router.createUrlTree([loginPath], {

@@ -1,0 +1,261 @@
+<div class="drawer-overlay" *ngIf="isOpen" (click)="onClose()" data-testid="drawer-overlay"></div>
+
+<aside
+  *ngIf="isOpen"
+  cdkTrapFocus
+  [cdkTrapFocusAutoCapture]="true"
+  (keydown.escape)="onClose()"
+  aria-modal="true"
+  class="filter-drawer"
+  [class.open]="isOpen"
+  [attr.aria-hidden]="!isOpen"
+  role="dialog"
+  aria-labelledby="filter-drawer-title"
+  data-testid="filter-drawer"
+>
+  <!-- Header -->
+  <header class="drawer-header">
+    <div class="header-title-row">
+      <h2 id="filter-drawer-title" class="drawer-title">Filter Candidates</h2>
+      <span
+        *ngIf="activeFilterCount() > 0"
+        class="active-count-badge"
+        data-testid="active-filter-count"
+      >
+        {{ activeFilterCount() }} active
+      </span>
+    </div>
+    <button
+      type="button"
+      class="close-btn"
+      (click)="onClose()"
+      aria-label="Close filters"
+      data-testid="close-drawer-btn"
+    >
+      &times;
+    </button>
+  </header>
+
+  <!-- Error alert if present -->
+  <div *ngIf="errorMessage" class="error-banner" role="alert" data-testid="drawer-error">
+    <span class="error-icon">&#9888;</span>
+    <span class="error-text">{{ errorMessage }}</span>
+  </div>
+
+  @if (validationError()) {
+    <p class="iw-field-error" role="alert">{{ validationError() }}</p>
+  }
+  <!-- Loading skeleton -->
+  <div *ngIf="loading" class="skeleton-container" data-testid="drawer-loading-skeleton">
+    <div class="skeleton-line full"></div>
+    <div class="skeleton-line half"></div>
+    <div class="skeleton-box"></div>
+    <div class="skeleton-box"></div>
+    <div class="skeleton-line three-quarter"></div>
+  </div>
+
+  <!-- Drawer Body -->
+  <div class="drawer-body" *ngIf="!loading">
+    <!-- Verification Section -->
+    <section class="filter-section verification-section">
+      <label class="toggle-control" data-testid="verification-toggle">
+        <input
+          type="checkbox"
+          [checked]="filters().verifiedOnly"
+          (change)="onVerifiedOnlyToggle()"
+          data-testid="verified-only-checkbox"
+        />
+        <div class="toggle-content">
+          <span class="toggle-title">Verified Profiles Only</span>
+          <span class="toggle-desc"
+            >Show candidates with Aadhaar or certified skill credentials</span
+          >
+        </div>
+      </label>
+    </section>
+
+    <!-- Role Section -->
+    <section class="filter-section">
+      <h3 class="section-title">Job Role</h3>
+      <div class="form-group">
+        <label for="filter-role-input" class="field-label">Role / Designation</label>
+        <input
+          id="filter-role-input"
+          type="text"
+          class="text-input"
+          placeholder="e.g. Electrician, Plumber, CNC Operator"
+          [ngModel]="filters().roleName"
+          (ngModelChange)="onRoleChange($event)"
+          data-testid="role-input"
+        />
+      </div>
+    </section>
+
+    <!-- Location / Geo Section -->
+    <section class="filter-section">
+      <h3 class="section-title">Location (Geo)</h3>
+      <div class="form-group">
+        <label for="filter-city-input" class="field-label">City / Region</label>
+        <input
+          id="filter-city-input"
+          type="text"
+          class="text-input"
+          placeholder="e.g. Mumbai, Pune, Bangalore"
+          [ngModel]="filters().city"
+          (ngModelChange)="onCityChange($event)"
+          data-testid="city-input"
+        />
+      </div>
+    </section>
+
+    <!-- Experience Range -->
+    <section class="filter-section">
+      <h3 class="section-title">Experience</h3>
+      <div class="form-group">
+        <label for="filter-exp-input" class="field-label">Minimum Experience (Months)</label>
+        <input
+          id="filter-exp-input"
+          type="number"
+          min="0"
+          max="360"
+          class="text-input"
+          placeholder="e.g. 12 (1 year), 24 (2 years)"
+          [ngModel]="filters().minExperienceMonths"
+          (ngModelChange)="onMinExperienceChange($event)"
+          data-testid="min-experience-input"
+        />
+      </div>
+    </section>
+
+    <!-- Notice Period -->
+    <section class="filter-section">
+      <h3 class="section-title">Availability / Notice Period</h3>
+      <div class="pill-group" data-testid="notice-pill-group">
+        <button
+          *ngFor="let opt of noticeOptions"
+          type="button"
+          class="filter-pill"
+          [class.active]="filters().maxNoticePeriodDays === opt.value"
+          [attr.aria-pressed]="filters().maxNoticePeriodDays === opt.value"
+          (click)="onNoticeChange(opt.value)"
+          [attr.data-testid]="'notice-pill-' + opt.value"
+        >
+          {{ opt.label }}
+        </button>
+      </div>
+    </section>
+
+    <!-- Work Preferences & Modes -->
+    <section class="filter-section">
+      <h3 class="section-title">Work Mode</h3>
+      <div class="pill-group" data-testid="workmode-pill-group">
+        <button
+          *ngFor="let mode of workModeOptions"
+          type="button"
+          class="filter-pill"
+          [class.active]="isWorkModeSelected(mode.value)"
+          [attr.aria-pressed]="isWorkModeSelected(mode.value)"
+          (click)="toggleWorkMode(mode.value)"
+          [attr.data-testid]="'workmode-pill-' + mode.value"
+        >
+          {{ mode.label }}
+        </button>
+      </div>
+    </section>
+
+    <!-- Shifts -->
+    <section class="filter-section">
+      <h3 class="section-title">Shift Preferences</h3>
+      <div class="pill-group" data-testid="shift-pill-group">
+        <button
+          *ngFor="let shift of shiftOptions"
+          type="button"
+          class="filter-pill"
+          [class.active]="isShiftSelected(shift.value)"
+          [attr.aria-pressed]="isShiftSelected(shift.value)"
+          (click)="toggleShift(shift.value)"
+          [attr.data-testid]="'shift-pill-' + shift.value"
+        >
+          {{ shift.label }}
+        </button>
+      </div>
+    </section>
+
+    <!-- Skills -->
+    <section class="filter-section">
+      <h3 class="section-title">Technical Skills</h3>
+      <div class="pill-group" data-testid="skills-pill-group">
+        <button
+          *ngFor="let skill of skillOptions"
+          type="button"
+          class="filter-pill"
+          [class.active]="isSkillSelected(skill.value)"
+          [attr.aria-pressed]="isSkillSelected(skill.value)"
+          (click)="toggleSkill(skill.value)"
+          [attr.data-testid]="'skill-pill-' + skill.value"
+        >
+          {{ skill.label }}
+        </button>
+      </div>
+    </section>
+
+    <!-- Credentials -->
+    <section class="filter-section">
+      <h3 class="section-title">Credentials & Certifications</h3>
+      <div class="checkbox-list" data-testid="credentials-list">
+        <label
+          *ngFor="let cred of credentialOptions"
+          class="checkbox-item"
+          [attr.data-testid]="'credential-item-' + cred.value"
+        >
+          <input
+            type="checkbox"
+            [checked]="isCredentialSelected(cred.value)"
+            (change)="toggleCredential(cred.value)"
+          />
+          <span>{{ cred.label }}</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- Languages -->
+    <section class="filter-section">
+      <h3 class="section-title">Languages Spoken</h3>
+      <div class="pill-group" data-testid="language-pill-group">
+        <button
+          *ngFor="let lang of languageOptions"
+          type="button"
+          class="filter-pill"
+          [class.active]="isLanguageSelected(lang.value)"
+          [attr.aria-pressed]="isLanguageSelected(lang.value)"
+          (click)="toggleLanguage(lang.value)"
+          [attr.data-testid]="'lang-pill-' + lang.value"
+        >
+          {{ lang.label }}
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Footer Actions -->
+  <footer class="drawer-footer">
+    <button
+      type="button"
+      class="reset-btn"
+      (click)="onReset()"
+      [disabled]="actionPending() || loading"
+      data-testid="reset-filters-btn"
+    >
+      Reset All
+    </button>
+    <button
+      type="button"
+      class="apply-btn"
+      (click)="onApply()"
+      [disabled]="actionPending() || loading"
+      data-testid="apply-filters-btn"
+    >
+      Apply Filters
+    </button>
+  </footer>
+</aside>

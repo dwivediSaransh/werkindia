@@ -11,7 +11,8 @@ public sealed record RequestOtpResponse(
     string Purpose,
     DateTime ExpiresOn,
     int MaxAttempts,
-    int ResendCooldownSeconds);
+    int ResendCooldownSeconds,
+    string DeliveryMode = "provider");
 
 public sealed record RequestOtpErrorResponse(
     string Code,
@@ -21,7 +22,8 @@ public sealed record RequestOtpErrorResponse(
 public sealed record VerifyRequest(
     Guid ChallengeId,
     string Code,
-    string NormalizedIdentifier);
+    string NormalizedIdentifier,
+    string Persona = "Candidate");
 
 public sealed record VerifyResponse(
     Guid AccountId,
@@ -30,7 +32,9 @@ public sealed record VerifyResponse(
     bool IsNewAccount,
     Guid DeviceId,
     string AccessToken,
-    DateTime ExpiresOn);
+    DateTime ExpiresOn,
+    Guid? SessionId = null,
+    string? RefreshTokenHash = null);
 
 public sealed record VerifyErrorResponse(
     string Code,

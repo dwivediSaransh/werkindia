@@ -37,9 +37,10 @@ def identity(pid: int) -> str | None:
 
 def alive(record: dict) -> bool:
     stamp = identity(int(record['pid']))
-    if stamp is not None and not record.get('created'):
+    created = record.get('created') if record.get('created') is not None else record.get('creation_stamp')
+    if stamp is not None and created is None:
         raise ValueError('Missing process creation identity')
-    return stamp is not None and stamp == record['created']
+    return stamp is not None and str(stamp) == str(created)
 
 
 def own_identity(pid: int) -> dict:

@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { AuthSessionStore } from '../../../core/auth/auth-session.store';
 import { FormsModule } from '@angular/forms';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { RouterTestingModule } from '@angular/router/testing';
@@ -84,6 +85,15 @@ describe('BuildEmployerOrganisationSetupUiComponent', () => {
 
     fixture = TestBed.createComponent(BuildEmployerOrganisationSetupUiComponent);
     component = fixture.componentInstance;
+    TestBed.inject(AuthSessionStore).setSession({
+      accessToken: 'test-session',
+      refreshTokenHash: null,
+      userId: 'user-1',
+      deviceId: null,
+      sessionId: null,
+      persona: 'Employer',
+      expiresOn: new Date(Date.now() + 3600000),
+    });
     apolloTesting = TestBed.inject(ApolloTestingController);
     router = TestBed.inject(Router);
     vi.spyOn(router, 'navigate').mockResolvedValue(true);
@@ -342,10 +352,10 @@ describe('BuildEmployerOrganisationSetupUiComponent', () => {
       expect(component.vm().legalName).toBe('Acme Corporation Pvt Ltd');
     });
 
-    it('trims and limits legal name length', () => {
+    it('preserves spaces while entering a legal name', () => {
       component.onLegalNameInput('  Acme  ');
 
-      expect(component.vm().legalName).toBe('Acme');
+      expect(component.vm().legalName).toBe('  Acme  ');
     });
 
     it('clears error when user types', () => {

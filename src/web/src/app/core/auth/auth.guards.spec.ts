@@ -29,6 +29,7 @@ describe('authGuard', () => {
       imports: [RouterTestingModule],
     });
     store = TestBed.inject(AuthSessionStore);
+    store.clearSession();
     router = TestBed.inject(Router);
     vi.spyOn(router, 'createUrlTree').mockReturnValue({} as UrlTree);
   });
@@ -63,10 +64,10 @@ describe('authGuard', () => {
     );
   });
 
-  it('redirects unauthenticated admin route to /candidate/otp-login', () => {
+  it('redirects unauthenticated admin route to /admin/otp-login', () => {
     runAuthGuard('/admin/users');
     expect(router.createUrlTree).toHaveBeenCalledWith(
-      ['/candidate/otp-login'],
+      ['/admin/otp-login'],
       expect.objectContaining({ queryParams: { returnUrl: '/admin/users' } }),
     );
   });
@@ -81,6 +82,7 @@ describe('personaGuard', () => {
       imports: [RouterTestingModule],
     });
     store = TestBed.inject(AuthSessionStore);
+    store.clearSession();
     router = TestBed.inject(Router);
     vi.spyOn(router, 'createUrlTree').mockReturnValue({} as UrlTree);
   });
