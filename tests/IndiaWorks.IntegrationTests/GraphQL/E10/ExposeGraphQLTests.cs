@@ -24,6 +24,8 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
 {
     private readonly WebApplicationFactory<Program> _factory;
     private readonly HttpClient _client;
+    private readonly Guid actor = Guid.NewGuid();
+    private readonly TestMemberships memberships = new();
     private static readonly FakeJobApplicantsQueryRepository _fakeRepo = new();
     private static readonly FakeAccessStateRepository _fakeAccessRepo = new();
     private static readonly FakeRecruitingCrmRepository _fakeCrmRepo = new();
@@ -41,6 +43,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
             });
             builder.ConfigureServices(services =>
             {
+                services.AddSingleton<IndiaWorks.Application.Features.E02.Implement.IOrganisationMembershipRepository>(memberships);
                 services.AddScoped<IJobApplicantsQueryRepository>(_ => _fakeRepo);
                 services.AddScoped<IOrganisationCommercialAccessStateRepository>(_ => _fakeAccessRepo);
                 services.AddScoped<IRecruitingRelationshipStageRepository>(_ => _fakeCrmRepo);
@@ -50,6 +53,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
             });
         });
         _client = _factory.CreateClient();
+        _client.SignIn(_factory, actor);
     }
 
     [Fact]
@@ -57,6 +61,8 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     {
         // Arrange
         var orgId = Guid.NewGuid();
+        memberships.Allow(orgId, actor);
+        _fakeCrmRepo.Memberships[(orgId, actor)] = OrganisationMembership.Create(orgId, actor, OrganisationRole.Recruiter);
         var jobId = Guid.NewGuid();
 
         var job = JobPosting.Create(orgId, "Security Guard", "Security Guard Description", EngagementMode.FullTime);
@@ -150,7 +156,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     }
 
     [Fact]
-    public async Task JobApplicantsV7_ValidationFailed_EmptyOrganisationId_ReturnsErrorCode()
+    public async Task JobApplicantsV7_EmptyOrganisationId_ReturnsForbidden()
     {
         // Arrange
         var query = new
@@ -172,7 +178,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         var content = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.True(content.TryGetProperty("errors", out var errors));
         var code = errors[0].GetProperty("extensions").GetProperty("code").GetString();
-        Assert.Equal("VALIDATION_FAILED", code);
+        Assert.Equal("FORBIDDEN", code);
     }
 
     [Fact]
@@ -180,6 +186,8 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     {
         // Arrange
         var orgId = Guid.NewGuid();
+        memberships.Allow(orgId, actor);
+        _fakeCrmRepo.Memberships[(orgId, actor)] = OrganisationMembership.Create(orgId, actor, OrganisationRole.Recruiter);
         var missingJobId = Guid.NewGuid();
         var query = new
         {
@@ -208,6 +216,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     {
         // Arrange
         var orgOwner = Guid.NewGuid();
+        memberships.Allow(orgOwner, actor);
         var otherOrg = Guid.NewGuid();
         var jobId = Guid.NewGuid();
 
@@ -241,6 +250,8 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     public async Task UpsertEmployerCandidateStage_Mutation_UpdatesStageAndReturnsPayload()
     {
         var orgId = Guid.NewGuid();
+        memberships.Allow(orgId, actor);
+        _fakeCrmRepo.Memberships[(orgId, actor)] = OrganisationMembership.Create(orgId, actor, OrganisationRole.Recruiter);
         var candidateId = Guid.NewGuid();
         _fakeCrmRepo.ExistingCandidates.Add(candidateId);
 
@@ -278,6 +289,8 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     public async Task AssignEmployerCandidateOwner_Mutation_SetsOwner()
     {
         var orgId = Guid.NewGuid();
+        memberships.Allow(orgId, actor);
+        _fakeCrmRepo.Memberships[(orgId, actor)] = OrganisationMembership.Create(orgId, actor, OrganisationRole.Recruiter);
         var candidateId = Guid.NewGuid();
         var ownerId = Guid.NewGuid();
 
@@ -315,6 +328,8 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     public async Task AddEmployerCandidateNote_Mutation_AddsNote()
     {
         var orgId = Guid.NewGuid();
+        memberships.Allow(orgId, actor);
+        _fakeCrmRepo.Memberships[(orgId, actor)] = OrganisationMembership.Create(orgId, actor, OrganisationRole.Recruiter);
         var candidateId = Guid.NewGuid();
         var authorId = Guid.NewGuid();
 
@@ -323,7 +338,8 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         _fakeCrmRepo.Memberships[(orgId, authorId)] = OrganisationMembership.Create(orgId, authorId, OrganisationRole.Recruiter);
 
         var request = new HttpRequestMessage(HttpMethod.Post, "/graphql");
-        request.Headers.Add("X-User-Id", authorId.ToString());
+        memberships.Allow(orgId, authorId);
+        request.Headers.Authorization = TestIdentity.Authorization(_factory, authorId);
         request.Content = JsonContent.Create(new
         {
             query = $@"mutation {{
@@ -355,6 +371,8 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     public async Task TagsAndRelationship_LifecycleMutationsAndQueries_WorkSuccessfully()
     {
         var orgId = Guid.NewGuid();
+        memberships.Allow(orgId, actor);
+        _fakeCrmRepo.Memberships[(orgId, actor)] = OrganisationMembership.Create(orgId, actor, OrganisationRole.Recruiter);
         var candidateId = Guid.NewGuid();
         var userId = Guid.NewGuid();
 
@@ -364,7 +382,8 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
 
         // 1. Add tag
         var addTagMsg = new HttpRequestMessage(HttpMethod.Post, "/graphql");
-        addTagMsg.Headers.Add("X-User-Id", userId.ToString());
+        memberships.Allow(orgId, userId);
+        addTagMsg.Headers.Authorization = TestIdentity.Authorization(_factory, userId);
         addTagMsg.Content = JsonContent.Create(new
         {
             query = $@"mutation {{
@@ -405,7 +424,8 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
 
         // 3. Tag candidate
         var tagCandidateMsg = new HttpRequestMessage(HttpMethod.Post, "/graphql");
-        tagCandidateMsg.Headers.Add("X-User-Id", userId.ToString());
+        memberships.Allow(orgId, userId);
+        tagCandidateMsg.Headers.Authorization = TestIdentity.Authorization(_factory, userId);
         tagCandidateMsg.Content = JsonContent.Create(new
         {
             query = $@"mutation {{
@@ -456,7 +476,8 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
 
         // 5. Untag candidate
         var untagMsg = new HttpRequestMessage(HttpMethod.Post, "/graphql");
-        untagMsg.Headers.Add("X-User-Id", userId.ToString());
+        memberships.Allow(orgId, userId);
+        untagMsg.Headers.Authorization = TestIdentity.Authorization(_factory, userId);
         untagMsg.Content = JsonContent.Create(new
         {
             query = $@"mutation {{

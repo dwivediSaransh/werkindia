@@ -27,13 +27,17 @@ public static partial class CreateVersionedTaxonomySeedImporter
             ? null
             : dataset.ReleaseNotes.Trim();
 
-        var taxonomyVersion = TaxonomyVersion.Create(
-            semanticVersion,
-            effectiveFrom,
-            status,
-            releaseNotes);
-
-        db.TaxonomyVersions.Add(taxonomyVersion);
+        var taxonomyVersion = await db.TaxonomyVersions
+            .SingleOrDefaultAsync(version => version.SemanticVersion == semanticVersion, ct);
+        if (taxonomyVersion is null)
+        {
+            taxonomyVersion = TaxonomyVersion.Create(semanticVersion, effectiveFrom, status, releaseNotes);
+            db.TaxonomyVersions.Add(taxonomyVersion);
+        }
+        else if (status == TaxonomyVersionStatus.Active)
+        {
+            taxonomyVersion.Activate();
+        }
         await db.SaveChangesAsync(ct);
 
         var versionId = taxonomyVersion.Id;
@@ -90,6 +94,7 @@ public static partial class CreateVersionedTaxonomySeedImporter
         if (existing is not null)
         {
             codeToId[row.Code] = existing.Id;
+            slugToId[row.Code] = existing.Id;
             return;
         }
 

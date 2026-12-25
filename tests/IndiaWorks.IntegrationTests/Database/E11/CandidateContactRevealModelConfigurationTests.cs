@@ -109,10 +109,7 @@ public sealed class CandidateContactRevealModelConfigurationTests
     {
         await EnsureCleanEmptyDatabaseAsync(CleanDatabaseName);
         var connectionString = $"Server=localhost;Database={CleanDatabaseName};Trusted_Connection=True;TrustServerCertificate=True;";
-        var previousConnectionString = Environment.GetEnvironmentVariable("ConnectionStrings__IndiaWorksDb");
-        Environment.SetEnvironmentVariable("ConnectionStrings__IndiaWorksDb", connectionString);
-
-        var context = new AppDbContextDesignTimeFactory().CreateDbContext([]);
+        var context = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(connectionString).Options);
 
         try
         {
@@ -194,7 +191,6 @@ public sealed class CandidateContactRevealModelConfigurationTests
         {
             await context.DisposeAsync();
             await ForceDropDatabaseAsync(CleanDatabaseName);
-            Environment.SetEnvironmentVariable("ConnectionStrings__IndiaWorksDb", previousConnectionString);
         }
     }
 

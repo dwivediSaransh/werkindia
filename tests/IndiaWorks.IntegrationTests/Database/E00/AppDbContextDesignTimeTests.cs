@@ -8,6 +8,7 @@ using Xunit;
 
 namespace IndiaWorks.IntegrationTests.Database.E00;
 
+[Collection("Process configuration")]
 public sealed class AppDbContextDesignTimeTests
 {
     private const string DatabaseName = "IndiaWorks_Test_DesignTime";

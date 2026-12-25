@@ -37,9 +37,16 @@ The full canonical browser run also passed: `INDIAWORKS_VERIFY_PUBLICATION=true 
 
 The proposed dependency lockfile repair has zero findings in `npm audit --omit=dev --json`, and its frontend production build passes. Its first test attempt ended with a worker-exit error; the isolated retry using `NODE_OPTIONS=--max-old-space-size=4096 npm test -- --watch=false` exited 0 with all 637 tests passing in 76 files. Frontend lint also passed. The original canonical artifact still contains the old lockfile and remains unqualified; the patch was never spliced into the uploaded bundle.
 
+### Owner launch scope — 25 December 2026
+
+- Initial service area: **Malad, Mumbai**, for both driver and domestic-helper hiring.
+- Both job-seeker applications and client enquiries are required.
+- The owner chose **mobile OTP** for public onboarding. The current staging email adapter does not qualify that requirement; SMS provider selection/account configuration and successful delivery verification remain open. Email OTP must not silently substitute for this choice.
+- A provider trial or free test number is not evidence of unrestricted production SMS delivery. No real vacancy, customer record, campaign or provider switch is created by recording this scope.
+
 ### Production holds and next execution
 
-1. Protect canonical `main` and satisfy its review/check requirements. The existing merged commit is not proof of branch protection. Keep new producer/CI activation within the owner's existing pilot scope.
+1. Canonical `main` protection is verified with required `Jobleu release verification`, strict base freshness, administrator enforcement, resolved conversations, and disabled force pushes/deletion. Satisfy the remaining review/check requirements. Keep new producer/CI activation within the owner's existing pilot scope.
 2. Fix and re-run required integration tests; address the 62 skipped checks explicitly. Resolve frontend production-dependency findings through a reviewed/merged PR and rebuild the new exact canonical SHA. The preparation branch updates only parse5 8.0.1 to 8.1.1, its required entities dependency, and ws 8.22.0 to 8.23.4; it is not an activation source.
 3. Qualify production onboarding. Current staging email recipient allowlists reject the wider public, and the SendGrid adapter supports email OTP only. Do not disable staging restrictions or silently introduce a production provider. Verify the intended applicant and client-enquiry journeys, real vacancies, sender identity, support/privacy details and explicit provider configuration before recruitment traffic.
 4. Recheck the full production release gate, backup/restore and rollback readiness. Retain the old active wrappers/configuration and payment/audit history. Revalidate canonical source identity and digests immediately before switching services.
@@ -375,7 +382,7 @@ Initiate an immediate rollback if ANY of the following conditions persist for mo
    - Apply a surgical forward-fix migration if schema correction is needed.
 
 
-### Access and security remediation � 2026-11-23 (IW8-022 / IW8-126 / IW8-248)
+### Access and security remediation — 2026-11-23 (IW8-022 / IW8-126 / IW8-248)
 
 - The staging IP now presents a publicly trusted short-lived Let's Encrypt IP certificate. Dedicated HTTP challenge hosting and `IndiaWorks-IP-Certificate-Renewal` run every eight hours. Certificate installation updates only the wildcard TLS fallback, preserving all hostname SNI bindings.
 - IIS Basic Authentication is disabled for IndiaWorks Staging only. Anonymous web access reaches product login; JWT authentication still protects private GraphQL operations.

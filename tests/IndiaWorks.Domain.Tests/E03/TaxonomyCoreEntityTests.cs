@@ -6,6 +6,26 @@ namespace IndiaWorks.Domain.Tests.E03;
 public sealed class TaxonomyCoreEntityTests
 {
     [Fact]
+    public void TaxonomyVersion_ActivationIsIdempotentAndPreservesVersionIdentity()
+    {
+        var version = TaxonomyVersion.Create("1.0.0", DateTime.UtcNow);
+        var effectiveFrom = version.EffectiveFrom;
+        version.Activate();
+        version.Activate();
+        Assert.Equal(TaxonomyVersionStatus.Active, version.Status);
+        Assert.Equal("1.0.0", version.SemanticVersion);
+        Assert.Equal(effectiveFrom, version.EffectiveFrom);
+    }
+
+    [Fact]
+    public void TaxonomyVersion_ActivationRejectsRetiredVersions()
+    {
+        var version = TaxonomyVersion.Create("1.0.0", DateTime.UtcNow, TaxonomyVersionStatus.Retired);
+        Assert.Throws<InvalidOperationException>(version.Activate);
+        Assert.Equal(TaxonomyVersionStatus.Retired, version.Status);
+    }
+
+    [Fact]
     public void TaxonomyVersion_Create_SetsProperties()
     {
         var version = TaxonomyVersion.Create(

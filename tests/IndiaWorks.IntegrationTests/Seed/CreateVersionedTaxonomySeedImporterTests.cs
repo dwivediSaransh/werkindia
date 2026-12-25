@@ -16,9 +16,10 @@ public sealed class CreateVersionedTaxonomySeedImporterTests : IClassFixture<Sql
     public CreateVersionedTaxonomySeedImporterTests(SqlServerContainerFixture fixture)
     {
         _fixture = fixture;
+        _fixture.ResetDatabase();
     }
 
-    [Fact(Skip = "Testcontainers SQL Server is not available. Ensure Docker is running.")]
+    [Fact]
     public async Task FreshDatabase_SeedRunner_PersistsTaxonomyVersionAndCodeEntities()
     {
         var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();
@@ -64,7 +65,7 @@ public sealed class CreateVersionedTaxonomySeedImporterTests : IClassFixture<Sql
         Assert.Equal(version.Id, driverRole.TaxonomyVersionId);
     }
 
-    [Fact(Skip = "Testcontainers SQL Server is not available. Ensure Docker is running.")]
+    [Fact]
     public async Task SeedRunner_IsIdempotent_WhenRunTwice()
     {
         var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();
@@ -132,7 +133,7 @@ public sealed class CreateVersionedTaxonomySeedImporterTests : IClassFixture<Sql
             CreateVersionedTaxonomySeedImporter.SeedAsync(context, seedJson));
     }
 
-    [Fact(Skip = "Testcontainers SQL Server is not available. Ensure Docker is running.")]
+    [Fact]
     public async Task FreshDatabase_SeedRunner_DoesNotDuplicateCodesAcrossRuns()
     {
         var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();

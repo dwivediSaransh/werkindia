@@ -42,6 +42,7 @@ public sealed class AuthenticationFlowTests : IClassFixture<WebApplicationFactor
 
             builder.ConfigureServices(services =>
             {
+                services.AddScoped<IAccountRegistrationRepository, TestAccountRegistration>();
                 services.AddSingleton(_otpRepo);
                 services.AddSingleton<IOtpChallengeRepository>(_otpRepo);
                 services.AddSingleton<ITestOtpSender, TestOtpSender>();
@@ -63,7 +64,7 @@ public sealed class AuthenticationFlowTests : IClassFixture<WebApplicationFactor
     [Fact]
     public async Task CompleteAuthenticationFlow_Success_Refresh_And_Logout()
     {
-        var accountId = Guid.NewGuid();
+        var accountId = TestAccountRegistration.AccountId;
         var phone = "+919876543210";
 
         // 1. Request OTP
@@ -130,7 +131,7 @@ public sealed class AuthenticationFlowTests : IClassFixture<WebApplicationFactor
     [Fact]
     public async Task OldTokenReuse_Triggers_Revocation()
     {
-        var accountId = Guid.NewGuid();
+        var accountId = TestAccountRegistration.AccountId;
         var deviceId = Guid.NewGuid();
         var initialHash = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 
@@ -170,7 +171,7 @@ public sealed class AuthenticationFlowTests : IClassFixture<WebApplicationFactor
     [Fact]
     public async Task InvalidOtp_Returns_OtpInvalid_Error()
     {
-        var accountId = Guid.NewGuid();
+        var accountId = TestAccountRegistration.AccountId;
         var phone = "+919876543211";
 
         var reqResponse = await _client.PostAsJsonAsync("/api/auth/otp/request", new

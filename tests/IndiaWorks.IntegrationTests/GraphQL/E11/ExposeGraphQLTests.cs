@@ -51,12 +51,14 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
             {
                 services.AddSingleton<ICandidateSearchProjectionQueryRepository>(_projectionRepo);
                 services.AddSingleton<IOrganisationRepository>(_organisationRepo);
+                services.AddScoped<IOrganisationMembershipRepository, OrganisationMembershipTestAdapter>();
                 services.AddSingleton<ICandidateSearchAuditRepository>(_auditRepo);
                 services.AddSingleton<IEntitlementEvaluatorRepository>(_entitlementRepo);
                 services.AddSingleton<IJobPostingRepository>(_jobPostingRepo);
             });
         });
         _client = _factory.CreateClient();
+        _client.SignIn(_factory, CallerId, "Employer");
     }
 
     [Fact]
@@ -343,7 +345,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     }
 
     [Fact]
-    public async Task JobCandidateMatches_UnauthenticatedCaller_ReturnsForbidden()
+    public async Task JobCandidateMatches_UnauthenticatedCaller_ReturnsUnauthenticated()
     {
         var query = @"
             query Matches($input: JobCandidateMatchesInput!) {
@@ -358,11 +360,11 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
             }
         };
 
-        var response = await _client.PostAsJsonAsync("/graphql", request);
+        var response = await _factory.CreateClient().PostAsJsonAsync("/graphql", request);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
 
         var error = Assert.Single(body.GetProperty("errors").EnumerateArray());
-        Assert.Equal("FORBIDDEN", error.GetProperty("extensions").GetProperty("code").GetString());
+        Assert.Equal("UNAUTHENTICATED", error.GetProperty("extensions").GetProperty("code").GetString());
     }
 
     // ---------- Test Doubles ----------

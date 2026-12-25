@@ -80,6 +80,7 @@ public sealed class CandidateSearchUnlockRevealIntegrationTests : IClassFixture<
                 // Search & Entitlement
                 services.AddSingleton<ICandidateSearchProjectionQueryRepository>(_projectionRepo);
                 services.AddSingleton<IOrganisationRepository>(_organisationRepo);
+                services.AddScoped<IOrganisationMembershipRepository, OrganisationMembershipTestAdapter>();
                 services.AddSingleton<ICandidateSearchAuditRepository>(_auditRepo);
                 services.AddSingleton<IEntitlementEvaluatorRepository>(_entitlementRepo);
                 services.AddSingleton<IJobPostingRepository>(_jobPostingRepo);
@@ -100,6 +101,7 @@ public sealed class CandidateSearchUnlockRevealIntegrationTests : IClassFixture<
             });
         });
         _client = _factory.CreateClient();
+        _client.SignIn(_factory, CallerId, "Employer");
     }
 
     private void ResetState()
@@ -851,10 +853,10 @@ public sealed class CandidateSearchUnlockRevealIntegrationTests : IClassFixture<
             return Task.CompletedTask;
         }
 
-    public Task<bool> ExistsByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken = default)
-    {
-        return Task.FromResult(UsageEvents.Any(e => e.IdempotencyKey == idempotencyKey));
-    }
+        public Task<bool> ExistsByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(UsageEvents.Any(e => e.IdempotencyKey == idempotencyKey));
+        }
 
         public Task SaveChangesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
     }

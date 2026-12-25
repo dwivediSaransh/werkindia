@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.Net.Http.Json;
@@ -18,15 +19,18 @@ public sealed class EnableGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     {
         _factory = factory.WithWebHostBuilder(builder =>
         {
+            builder.ConfigureServices(services => services.AddSingleton<IndiaWorks.Application.Features.E13.Create.IAdminAuditStore, TestAdminAuditStore>());
             builder.ConfigureAppConfiguration((context, config) =>
             {
                 config.AddInMemoryCollection(new Dictionary<string, string?>
                 {
+                    ["IndiaWorks:Security:PlatformAdminUserIds:0"] = Guid.Parse("99999999-1111-4222-8333-444444444444").ToString(),
                     ["ConnectionStrings:IndiaWorksDb"] = "Server=localhost;Database=IndiaWorks_Test;Trusted_Connection=True;TrustServerCertificate=True;"
                 });
             });
         });
         _client = _factory.CreateClient();
+        _client.SignIn(_factory, Guid.Parse("99999999-1111-4222-8333-444444444444"), "Admin");
     }
 
     [Fact]

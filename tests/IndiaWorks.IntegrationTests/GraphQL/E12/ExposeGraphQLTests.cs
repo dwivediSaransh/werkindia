@@ -64,6 +64,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
             });
         });
         _client = _factory.CreateClient();
+        _client.SignIn(_factory, CallerId, "Employer");
     }
 
     [Fact]
@@ -263,7 +264,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     }
 
     [Fact]
-    public async Task PromoteJob_Unauthenticated_ReturnsForbidden()
+    public async Task PromoteJob_Unauthenticated_ReturnsUnauthenticated()
     {
         // Arrange: no callerUserId provided and no JWT claims
         var query = """
@@ -290,7 +291,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         };
 
         // Act
-        var response = await _client.PostAsJsonAsync("/graphql", request);
+        var response = await _factory.CreateClient().PostAsJsonAsync("/graphql", request);
         response.EnsureSuccessStatusCode();
 
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -300,11 +301,11 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         var errorArray = errors.EnumerateArray().ToList();
         Assert.NotEmpty(errorArray);
         var code = errorArray[0].GetProperty("extensions").GetProperty("code").GetString();
-        Assert.Equal("FORBIDDEN", code);
+        Assert.Equal("UNAUTHENTICATED", code);
     }
 
     [Fact]
-    public async Task PromoteJob_EmptyOrganisationId_ReturnsValidationFailed()
+    public async Task PromoteJob_EmptyOrganisationId_ReturnsForbidden()
     {
         // Arrange: empty OrganisationId
         var query = """
@@ -342,7 +343,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         var errorArray = errors.EnumerateArray().ToList();
         Assert.NotEmpty(errorArray);
         var code = errorArray[0].GetProperty("extensions").GetProperty("code").GetString();
-        Assert.Equal("VALIDATION_FAILED", code);
+        Assert.Equal("FORBIDDEN", code);
     }
 
     // ---------- Test Doubles ----------
@@ -521,10 +522,10 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         public Task<IReadOnlyList<EntitlementUsageEvent>> GetAllAsync(CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlyList<EntitlementUsageEvent>>(_events.ToList());
 
-    public Task<bool> ExistsByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken = default)
-    {
-        return Task.FromResult(_events.Any(e => e.IdempotencyKey == idempotencyKey));
-    }
+        public Task<bool> ExistsByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(_events.Any(e => e.IdempotencyKey == idempotencyKey));
+        }
 
         public Task SaveChangesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
     }

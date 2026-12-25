@@ -15,9 +15,10 @@ public sealed class CreatePlanSeedImporterTests : IClassFixture<SqlServerContain
     public CreatePlanSeedImporterTests(SqlServerContainerFixture fixture)
     {
         _fixture = fixture;
+        _fixture.ResetDatabase();
     }
 
-    [Fact(Skip = "Testcontainers SQL Server is not available. Ensure Docker is running.")]
+    [Fact]
     public async Task FreshDatabase_SeedRunner_PersistsPlansVersionsAndEntitlements()
     {
         var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();
@@ -73,7 +74,7 @@ public sealed class CreatePlanSeedImporterTests : IClassFixture<SqlServerContain
         Assert.False(freeContactReveals.Enabled);
     }
 
-    [Fact(Skip = "Testcontainers SQL Server is not available. Ensure Docker is running.")]
+    [Fact]
     public async Task FreshDatabase_SeedRunner_IsIdempotent_WhenRunTwice()
     {
         var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();
