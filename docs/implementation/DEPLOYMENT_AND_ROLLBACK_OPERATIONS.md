@@ -4,6 +4,28 @@
 
 This guide documents operational practices for deploying the IndiaWorks modular monolith (.NET 10, HotChocolate GraphQL, EF Core, Angular standalone web).
 
+## Jobleu production target and source qualification
+
+The owner-selected public brand/domain is `jobleu.com`. Preserve the IndiaWorks repository, modular monolith, EF migration history and stable `IW8-*` story IDs. The owner manages DNS in Spaceship and wants the backend, frontend and database release completed before DNS cutover. Both candidate recruitment and client enquiries are intended; recruitment locations and the supported client-enquiry journey still need confirmation.
+
+**Production activation requires a protected canonical `main`, successful checks on its exact immutable SHA, and an approved release gate.** A merged PR alone does not establish branch protection or a successful producer run. Never deploy a dirty checkout, feature branch, or unmerged preparation PR. Do not enable new CI pipelines outside the owner's existing pilot scope.
+
+For each producer run retain repository URL, canonical branch, SHA, source-archive digest, SDK and dependency lock inputs, command exit codes, test reports, migration-script digest, API/web/worker archive digest and target qualification. Re-query the remote canonical branch before activation. A newer pending/failed producer must block activation rather than selecting an older successful artifact. Store environment-specific credentials separately; retain backup verification and previous service/configuration references in an ACL-protected operator receipt. A failed or incomplete run must explicitly record `ProductionQualified: false`.
+
+### Domain routing contract
+
+- `https://jobleu.com`: Angular frontend. Keep the browser's existing same-origin `/graphql` transport and `/api/` OTP/session routes; IIS forwards them to the .NET API. Health/readiness paths also reach the API. Angular routes and static assets reach the web renderer. The existing application does not require a new frontend framework or a second backend.
+- `https://www.jobleu.com`: redirect to the apex over trusted HTTPS, preserving path/query. Include both hostnames in the certificate and renewal configuration.
+- `https://api.jobleu.com`: optional API hostname if configured; it must forward API routes only, keep authorization intact and never expose SQL Server. A separate API hostname is not required for the Angular frontend's same-origin deployment.
+- Use [jobleu-domain.example.json](jobleu-domain.example.json) as a **non-secret merge example**, not a complete runtime configuration or an automatically loaded settings file. Apply its host/origin/base-URL keys deliberately to the intended service's protected configuration after qualification. The existing `Program.cs` explicitly loads its configured protected JSON file; values there can override standard appsettings/environment inputs. Confirm effective values rather than assuming the example was loaded.
+- Preserve the existing OTP, employer-email, Admin allowlist and payment-provider settings until their production configuration and approvals are verified. Never copy a staging email allowlist into public onboarding without recognizing that it will reject new applicants. Never disable that allowlist in staging. SMS/WhatsApp OTP is not implemented by the SendGrid email adapter.
+
+### Spaceship changes after server qualification
+
+The observed intended Windows server public address is `103.192.198.188`; recheck ownership/address before cutover. Proposed records are apex A to the approved server, `www` CNAME to `jobleu.com`, and an `api` A record only if the optional API hostname is provisioned. Preserve unrelated MX/TXT records, remove conflicting parking A/AAAA records only as part of the approved cutover, and do not add AAAA without a working IPv6 target. Do not claim the domain is live until authoritative DNS and trusted TLS verify.
+
+First verify frontend, GraphQL, authorization, candidate registration/application and employer review against the qualified target. Then perform DNS/TLS cutover and repeat the same tests on the real hostname. Provider callback/base URLs and sender verification must use the approved domain; changing DNS alone does not repair login, email or payment contracts. The complete release decision remains in `docs/runbooks/FINAL_RELEASE_GO_NO_GO_CHECKLIST.md`.
+
 ### 2. Deployment Order Authority
 1. Database schema migrations (EF Core code-first).
 2. Backend API service (`IndiaWorks.Api`).

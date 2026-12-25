@@ -1,12 +1,20 @@
 # IndiaWorks Final UAT Defect Triage & Release Go/No-Go Gate
 
-Evaluation date: 23 November 2026 (Asia/Calcutta).
+Evaluation date: 25 December 2026 (Asia/Calcutta).
 
 **Production decision: NO GO. Public staging is available for controlled E2E testing.**
 
 The earlier October release approval in this document was unsupported by the reopened canonical backlog and has been withdrawn. There is no human product, security or production release sign-off recorded here. The master backlog remains the status authority; test counts do not certify all story acceptance criteria.
 
-## Verified during session continuation
+## Current Jobleu launch qualification
+
+The owner requested `jobleu.com` readiness for candidate recruitment and client enquiries. Clean canonical commit `eb2631adad7712d986070c8444043c1eefe51706` builds, its frontend has 637 passing tests, and disposable SQL validation confirms all 78 migrations with no model drift. The server has the exact same 78 migration IDs; its database backup passed checksum verification.
+
+Production activation remains blocked: `main` is unprotected, the full integration suite has **147 failed / 358 passed / 62 skipped**, and the canonical frontend lockfile has two high production-dependency findings. The focused registration/publication/application/Admin E2E passes but does not override these holds. Staging OTP/employer email remain recipient-restricted and therefore do not establish public onboarding readiness. Candidate artifacts are explicitly unqualified and inactive. See the newest Jobleu section in `PRODUCTION_DEPLOYMENT_SMOKE_TEST_CHECKLIST.md` for commands, provenance, backup and target details.
+
+The dependency correction is prepared on a feature branch for review/merge and new canonical qualification. No production domain, provider switch, migration approval, pipeline activation or advertising campaign is approved by passing a subset of tests.
+
+## Historical verification during the November continuation
 
 - `git fetch origin` and `git rev-list --left-right --count HEAD...origin/main`: local HEAD was 80 commits ahead and zero behind before this continuation; unrelated work was preserved.
 - `dotnet build IndiaWorks.slnx -c Release --no-restore`: passed with zero warnings/errors.

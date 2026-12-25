@@ -1,5 +1,53 @@
 # IndiaWorks Production Deployment and Smoke-Test Checklist
 
+## Jobleu release qualification — 25 December 2026
+
+**State: candidate prepared; production activation BLOCKED.** The owner purchased `jobleu.com`, manages DNS in Spaceship, intends both candidate recruitment and client enquiries, and requested backend/frontend/schema readiness before DNS changes. No domain cutover, public launch, advertising spend or outbound campaign occurred.
+
+Canonical source verified via Git fetch and GitHub: `https://github.com/dwivediSaransh/werkindia`, default branch `main`, merged PR #1, commit `eb2631adad7712d986070c8444043c1eefe51706`. GitHub reports `protected: false`; there are no recorded GitHub Actions producer runs. A local producer validated a clean `git archive` of that exact SHA. Source archive SHA-256: `2B5E6B853F23FBA9637B331C8A119C6F136008B93FF34EA2DCD6B1F260D8F371`. This is not production qualification. The browser is not signed in to GitHub settings, and no branch-protection changes or new pipelines were enabled.
+
+### Server and schema
+
+VPN connectivity was restored. The observed service root is now `C:/Platform/Staging/IndiaWorks`, superseding earlier `C:/IndiaWorksStaging` paths in the historical entries below. API/web/worker are Running. Active release is still `job-details-20261123`; environment is Staging. OTP and employer-email recipient allowlists are enabled, and payment mode remains Live. Existing user data includes two jobs and one application; no paid checkouts were observed.
+
+- A COPY_ONLY/CHECKSUM backup was created and RESTORE VERIFYONLY passed: `C:/Platform/Staging/IndiaWorks/backups/pre-jobleu-eb2631a-20261225.bak` (15,360,512 bytes). Operator-only backup log is retained alongside it.
+- Canonical EF tool 10.0.12 generated the idempotent migration script. It applied twice to a new UUID-named disposable local SQL database, which was then removed. All 78 migrations applied; latest is `20261123045521_IW8_248_DurableAdminAudit`.
+- `dotnet-ef migrations has-pending-model-changes --no-build --configuration Release --project src/backend/IndiaWorks.Infrastructure --startup-project src/backend/IndiaWorks.Api` returned **no model changes**.
+- Compared every canonical migration ID with the server's applied history: exact set match, 78/78, zero pending. No schema update was needed on staging, and the shared database/schema was not rewritten. This proves migration-history alignment, not a comprehensive data/schema-drift audit or a production restore drill.
+
+### Producer results for the canonical SHA
+
+Evidence root: `C:/Users/DELL/AppData/Local/Temp/jobleu-release-eb2631adad77`. The repository-pinned SDK 10.0.401 was installed separately from Microsoft's official archive and its published SHA-512 verified. The repository pin was preserved.
+
+| Verification | Result |
+| --- | --- |
+| `dotnet build IndiaWorks.slnx -c Release` | Passed, zero errors; ten host `LIB` search-path warnings |
+| `dotnet test IndiaWorks.slnx -c Release --no-build --logger trx` | Domain 706 passed; application 768 passed; architecture 1 passed; integration 358 passed, 147 failed, 62 skipped; overall failed |
+| `npm ci` and `npm run build` in `src/web` | Passed; existing bundle/style budget warnings |
+| `npm test -- --watch=false` | 637 passed in 76 files |
+| `npm audit --omit=dev --json` | Canonical lockfile has two high findings: parse5 and ws |
+| `dotnet publish` for API and worker | Passed; candidate API/worker files produced |
+| `INDIAWORKS_VERIFY_PUBLICATION=true INDIAWORKS_VERIFY_APPLICATION_EMAIL=true INDIAWORKS_VERIFY_ADMIN=true node scripts/verify-registration.cjs ../candidate/api` | Passed against disposable SQL: registration, identifier binding, duplicate/replayed OTP rejection, tenant isolation, pricing/free-posting limits, publication/application/email queue, restricted Admin OTP and durable audit |
+
+Integration failures span fixtures/configuration and changed authorization/API contracts. They require triage; neither environmental explanations nor the focused passing E2E can replace a green required suite. Preserve the failure TRX/logs and distinguish skipped tests from executed checks.
+
+The candidate archive contains API, Angular frontend, worker, the EF migration script, a per-file SHA-256 manifest and `producer-receipt.json`. `ProductionQualified` is false and `DO_NOT_ACTIVATE.txt` explains the hold. Archive `jobleu-eb2631adad77-unqualified.zip`, SHA-256 `875543EC7DB8D01003A2668973765069B21C5F6CB4E13358238A6F6E225ECFEE`, is intended only for the server's inactive incoming area. Storage was verified at `C:/Platform/Staging/IndiaWorks/incoming/jobleu-eb2631adad77-875543ec7db8`; server SHA-256 matches the local artifact. Operator `storage-receipt.json` records `Activated: false`, `ProductionQualified: false`, `DatabaseMutated: false` and all existing services Running. An upload is not service activation. No older successful artifact may be substituted for this failed qualification.
+
+The full canonical browser run also passed: `INDIAWORKS_VERIFY_PUBLICATION=true INDIAWORKS_VERIFY_APPLICATION_EMAIL=true node scripts/verify-registration.cjs ../candidate/api src/web/dist/indiaworks-web`. It verified job-detail navigation/reload, full descriptions, mobile layout, application submission, retry/unavailable states and sign-out against a disposable local database. Log: `candidate-browser-e2e.log`.
+
+The proposed dependency lockfile repair has zero findings in `npm audit --omit=dev --json`, and its frontend production build passes. Its first test attempt ended with a worker-exit error; the isolated retry using `NODE_OPTIONS=--max-old-space-size=4096 npm test -- --watch=false` exited 0 with all 637 tests passing in 76 files. Frontend lint also passed. The original canonical artifact still contains the old lockfile and remains unqualified; the patch was never spliced into the uploaded bundle.
+
+### Production holds and next execution
+
+1. Protect canonical `main` and satisfy its review/check requirements. The existing merged commit is not proof of branch protection. Keep new producer/CI activation within the owner's existing pilot scope.
+2. Fix and re-run required integration tests; address the 62 skipped checks explicitly. Resolve frontend production-dependency findings through a reviewed/merged PR and rebuild the new exact canonical SHA. The preparation branch updates only parse5 8.0.1 to 8.1.1, its required entities dependency, and ws 8.22.0 to 8.23.4; it is not an activation source.
+3. Qualify production onboarding. Current staging email recipient allowlists reject the wider public, and the SendGrid adapter supports email OTP only. Do not disable staging restrictions or silently introduce a production provider. Verify the intended applicant and client-enquiry journeys, real vacancies, sender identity, support/privacy details and explicit provider configuration before recruitment traffic.
+4. Recheck the full production release gate, backup/restore and rollback readiness. Retain the old active wrappers/configuration and payment/audit history. Revalidate canonical source identity and digests immediately before switching services.
+5. Follow the Jobleu routing/configuration section in `docs/implementation/DEPLOYMENT_AND_ROLLBACK_OPERATIONS.md`. After the qualified services work, the owner adds Spaceship records and trusted certificates/renewal are verified. DNS currently resolves the apex to registrar landing addresses, with no `www`/`api` record; those observations are not a deployment.
+
+No story was marked DONE by these partial checks. IW8-277 is reopened as BLOCKED for the requested production/domain activation; IW8-278 remains open. The full production decision remains NO GO.
+
+
 ## Job seeker detail-page repair — verified 23 November 2026
 
 User-reported defect: the live card's View details action expanded only a search snippet, while `/candidate/job/:id` rendered an input-only placeholder with no route query. Both the title and View details now use semantic links to the real route. The route uses a typed, schema-generated `JobSeekerJobDetail` query, cancels stale requests, and distinguishes loading, failed/retry and unavailable jobs. The full canonical description is returned separately from the search snippet. The response supplies `jobPostingId` separately from the projection ID; applying always uses the canonical ID. The API's share path now matches `/candidate/job/:id`.
