@@ -46,8 +46,15 @@
       </div>
     }
 
+    @if (vm().identifierType === 'mobile' && persona !== 'Admin') {
+      <iw-firebase-phone-login
+        [persona]="persona === 'Candidate' ? 'Candidate' : 'Employer'"
+        (signedIn)="onFirebaseSignedIn($event)"
+      />
+    }
+
     <!-- Identifier input step -->
-    @if (showIdentifierStep()) {
+    @if (showIdentifierStep() && vm().identifierType === 'email') {
       <form (ngSubmit)="onIdentifierSubmit()" class="identifier-form">
         @if (vm().identifierType === 'mobile') {
           <div class="field">

@@ -1,0 +1,14 @@
+{
+  "IndiaWorks": {
+    "FirebasePhone": {
+      "Enabled": false,
+      "ProjectId": "REPLACE_WITH_PROJECT_ID",
+      "ApiKey": "REPLACE_WITH_FIREBASE_WEB_PUBLIC_API_KEY",
+      "AuthDomain": "REPLACE_WITH_PROJECT_ID.firebaseapp.com",
+      "AppId": "REPLACE_WITH_WEB_APP_ID",
+      "CredentialsFile": "C:\\Platform\\Config\\IndiaWorks\\firebase-service-account.local.json",
+      "RestrictRecipients": true,
+      "AllowedPhoneSha256": []
+    }
+  }
+}
