@@ -1,3 +1,5 @@
+import { FirebasePhoneLoginComponent } from '../../../core/auth/firebase-phone-login.component';
+import { VerifyOtpResponse } from '../../../core/auth/auth.service';
 import {
   Component,
   ChangeDetectionStrategy,
@@ -37,7 +39,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 @Component({
   selector: 'app-employer-otp-login',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, FirebasePhoneLoginComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './employer-otp-login.component.html',
   styleUrl: './employer-otp-login.component.scss',
@@ -90,6 +92,20 @@ export class EmployerOtpLoginComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.clearCountdown();
+  }
+
+  onFirebaseSignedIn(response: VerifyOtpResponse): void {
+    if (this.persona === 'Admin') return;
+    this.store.setSession({
+      accessToken: response.accessToken,
+      refreshTokenHash: response.refreshTokenHash ?? '',
+      userId: response.accountId,
+      deviceId: response.deviceId,
+      sessionId: response.sessionId ?? response.deviceId,
+      persona: this.persona,
+      expiresOn: new Date(response.expiresOn),
+    });
+    this.redirectToEmployer();
   }
 
   onIdentifierTypeChange(type: IdentifierType): void {

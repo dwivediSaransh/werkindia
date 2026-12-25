@@ -1,8 +1,10 @@
+import type { VerifyOtpResponse } from '../../../core/auth/auth.service';
+import { FirebasePhoneAuthService } from '../../../core/auth/firebase-phone-auth.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { RouterTestingModule } from '@angular/router/testing';
-import { Router } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 import { EmployerOtpLoginComponent } from './employer-otp-login.component';
 import { AuthSessionStore } from '../../../core/auth/auth-session.store';
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
@@ -29,6 +31,12 @@ describe('EmployerOtpLoginComponent', () => {
         HttpClientTestingModule,
         RouterTestingModule,
       ],
+      providers: [
+        {
+          provide: FirebasePhoneAuthService,
+          useValue: { configuration: () => Promise.resolve({ enabled: false }) },
+        },
+      ],
       teardown: { destroyAfterEach: true },
     });
 
@@ -43,6 +51,50 @@ describe('EmployerOtpLoginComponent', () => {
   afterEach(() => {
     console.error = originalConsoleError;
     console.log = originalConsoleLog;
+  });
+
+  describe('Firebase session integration', () => {
+    const response: VerifyOtpResponse = {
+      accountId: 'verified-account',
+      displayName: 'Verified user',
+      provider: 'FirebasePhone',
+      isNewAccount: false,
+      deviceId: 'verified-device',
+      sessionId: 'verified-session',
+      accessToken: 'jobleu-access-token',
+      refreshTokenHash: 'jobleu-refresh-token',
+      expiresOn: '2099-01-01T00:00:00Z',
+    };
+    it.each(['Candidate', 'Employer'] as const)(
+      'stores the server session and redirects %s',
+      (persona) => {
+        store.clearSession();
+        TestBed.inject(ActivatedRoute).snapshot.data['persona'] = persona;
+        fixture.destroy();
+        fixture = TestBed.createComponent(EmployerOtpLoginComponent);
+        component = fixture.componentInstance;
+        component.onFirebaseSignedIn(response);
+        expect(store.userId()).toBe(response.accountId);
+        expect(store.accessToken()).toBe(response.accessToken);
+        expect(store.refreshTokenHash()).toBe(response.refreshTokenHash);
+        expect(store.sessionId()).toBe(response.sessionId);
+        expect(store.persona()).toBe(persona);
+        expect(router.navigate).toHaveBeenCalledWith([
+          persona === 'Candidate' ? '/candidate/jobs' : '/employer',
+        ]);
+        store.clearSession();
+      },
+    );
+    it('does not accept phone sign-in for Admin', () => {
+      store.clearSession();
+      TestBed.inject(ActivatedRoute).snapshot.data['persona'] = 'Admin';
+      fixture.destroy();
+      fixture = TestBed.createComponent(EmployerOtpLoginComponent);
+      component = fixture.componentInstance;
+      component.onFirebaseSignedIn(response);
+      expect(store.isAuthenticated()).toBe(false);
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
   });
 
   // ── initial state ──────────────────────────────────────────────────────

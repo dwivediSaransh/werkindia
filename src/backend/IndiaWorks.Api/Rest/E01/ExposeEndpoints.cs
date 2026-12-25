@@ -47,6 +47,7 @@ public static class ExposeEndpoints
         IAccountRegistrationRepository accounts,
         IWebHostEnvironment environment,
         IConfiguration configuration,
+        IndiaWorks.Infrastructure.Auth.FirebasePhoneOptions firebasePhone,
         CancellationToken cancellationToken)
     {
         // Validate payload
@@ -69,6 +70,9 @@ public static class ExposeEndpoints
         {
             return Results.BadRequest(new RequestOtpErrorResponse(OtpErrorCodes.ValidationFailed, "Invalid Channel. Supported values: Sms, Email, Voice."));
         }
+
+        if (firebasePhone.Enabled && channel != OtpChannel.Email)
+            return Results.BadRequest(new RequestOtpErrorResponse("FIREBASE_PHONE_REQUIRED", "Use the mobile verification flow."));
 
         var identifier = request.NormalizedIdentifier.Trim().ToLowerInvariant();
         if (identifier.Length > 200 ||
