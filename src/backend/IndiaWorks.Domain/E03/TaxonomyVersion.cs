@@ -17,6 +17,13 @@ public sealed class TaxonomyVersion
 
     private TaxonomyVersion() { }
 
+    public void Activate()
+    {
+        if (Status == TaxonomyVersionStatus.Retired)
+            throw new InvalidOperationException("A retired taxonomy version cannot be reactivated.");
+        Status = TaxonomyVersionStatus.Active;
+    }
+
     public static TaxonomyVersion Create(
         string semanticVersion,
         DateTime effectiveFrom,

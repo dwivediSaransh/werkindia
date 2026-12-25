@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using System.Net.Http.Json;
 using System.Text.Json;
 using IndiaWorks.Application.Features.E04.Implement;
@@ -14,20 +15,23 @@ using System.Net.Http.Headers;
 
 namespace IndiaWorks.IntegrationTests.GraphQL.E04;
 
-public sealed class CreateGraphQLTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class CreateGraphQLTests : IClassFixture<IndiaWorks.IntegrationTests.Database.SqlServerContainerFixture>, IDisposable
 {
     private readonly WebApplicationFactory<Program> _factory;
     private readonly HttpClient _client;
 
-    public CreateGraphQLTests(WebApplicationFactory<Program> factory)
+    public CreateGraphQLTests(IndiaWorks.IntegrationTests.Database.SqlServerContainerFixture database)
     {
-        _factory = factory.WithWebHostBuilder(builder =>
+        database.ResetDatabase();
+        using (var db = new AppDbContext(new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<AppDbContext>().UseSqlServer(database.ConnectionString).Options)) db.Database.Migrate();
+        _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
+            builder.UseSetting("ConnectionStrings:IndiaWorksDb", database.ConnectionString);
             builder.ConfigureAppConfiguration((context, config) =>
             {
                 config.AddInMemoryCollection(new Dictionary<string, string?>
                 {
-                    ["ConnectionStrings:IndiaWorksDb"] = "Server=localhost;Database=IndiaWorks_Test;Trusted_Connection=True;TrustServerCertificate=True;"
+                    ["ConnectionStrings:IndiaWorksDb"] = database.ConnectionString
                 });
             });
             builder.ConfigureServices(services =>
@@ -46,6 +50,12 @@ public sealed class CreateGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         });
         _client = _factory.CreateClient();
     }
+    public void Dispose()
+    {
+        _client.Dispose();
+        _factory.Dispose();
+    }
+
     private async Task<Guid> SeedDatabaseAsync(AppDbContext db, Guid userId)
     {
         // Clear existing data
@@ -151,7 +161,8 @@ public sealed class CreateGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var actualOrgId = await SeedDatabaseAsync(db, userId);
 
-        var query = new {
+        var query = new
+        {
             query = @"query GetPaymentTransactions($organisationId: UUID!) {
                 getPaymentTransactions(organisationId: $organisationId) {
                     id
@@ -164,14 +175,15 @@ public sealed class CreateGraphQLTests : IClassFixture<WebApplicationFactory<Pro
                     occurredAt
                 }
             }",
-            variables = new {
+            variables = new
+            {
                 organisationId = actualOrgId
             }
         };
 
         // Act
         var request = new HttpRequestMessage(HttpMethod.Post, "/graphql");
-        request.Headers.Add("X-User-Id", userId.ToString());
+        request.Headers.Authorization = TestIdentity.Authorization(_factory, userId);
         request.Content = JsonContent.Create(query);
         var response = await _client.SendAsync(request);
         if (!response.IsSuccessStatusCode)
@@ -200,23 +212,25 @@ public sealed class CreateGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         Assert.Equal("refund", transactions[2].GetProperty("transactionType").GetString());
     }
     [Fact]
-    public async Task GetPaymentTransactions_ReturnsValidationFailed_WhenOrganisationIdIsEmpty()
+    public async Task GetPaymentTransactions_RejectsAnonymousCaller_WhenOrganisationIdIsEmpty()
     {
         // Arrange
-        var query = new { 
+        var query = new
+        {
             query = @"query GetPaymentTransactions($organisationId: UUID!) {
                 getPaymentTransactions(organisationId: $organisationId) {
                     id
                 }
             }",
-            variables = new { 
+            variables = new
+            {
                 organisationId = Guid.Empty
-            } 
+            }
         };
 
         // Act
         var request = new HttpRequestMessage(HttpMethod.Post, "/graphql");
-        request.Headers.Add("X-User-Id", Guid.Empty.ToString());
+        // Deliberately anonymous: a raw caller header is not authentication.
         request.Content = JsonContent.Create(query);
         var response = await _client.SendAsync(request);
 
@@ -227,7 +241,7 @@ public sealed class CreateGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         var errors = content.GetProperty("errors");
         Assert.Equal(1, errors.GetArrayLength());
         var firstError = errors[0];
-        Assert.Equal("VALIDATION_FAILED", firstError.GetProperty("extensions").GetProperty("code").GetString());
+        Assert.Equal("UNAUTHENTICATED", firstError.GetProperty("extensions").GetProperty("code").GetString());
     }
 
     [Fact]
@@ -241,15 +255,17 @@ public sealed class CreateGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         var actualOrgId = await SeedDatabaseAsync(db, userId);
 
         // We'll use a different userId that is not a member
-        var query = new { 
+        var query = new
+        {
             query = @"query GetPaymentTransactions($organisationId: UUID!) {
                 getPaymentTransactions(organisationId: $organisationId) {
                     id
                 }
             }",
-            variables = new { 
+            variables = new
+            {
                 organisationId = actualOrgId
-            } 
+            }
         };
 
         // We need to set the user context to a non-member.
@@ -261,7 +277,7 @@ public sealed class CreateGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         {
             AllowAutoRedirect = true
         });
-        nonMemberClient.DefaultRequestHeaders.Add("X-User-Id", Guid.Parse("33333333-3333-3333-3333-333333333333").ToString());
+        nonMemberClient.SignIn(_factory, Guid.Parse("33333333-3333-3333-3333-333333333333"));
 
         // Act
         var response = await nonMemberClient.PostAsJsonAsync("/graphql", query);
@@ -286,7 +302,8 @@ public sealed class CreateGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var actualOrgId = await SeedDatabaseAsync(db, userId);
 
-        var query = new { 
+        var query = new
+        {
             query = @"query GetInvoices($organisationId: UUID!) {
                 getInvoices(organisationId: $organisationId) {
                     id
@@ -299,14 +316,15 @@ public sealed class CreateGraphQLTests : IClassFixture<WebApplicationFactory<Pro
                     endDate
                 }
             }",
-            variables = new { 
+            variables = new
+            {
                 organisationId = actualOrgId
-            } 
+            }
         };
 
         // Act
         var request = new HttpRequestMessage(HttpMethod.Post, "/graphql");
-        request.Headers.Add("X-User-Id", userId.ToString());
+        request.Headers.Authorization = TestIdentity.Authorization(_factory, userId);
         request.Content = JsonContent.Create(query);
         var response = await _client.SendAsync(request);
 
@@ -328,23 +346,25 @@ public sealed class CreateGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     }
 
     [Fact]
-    public async Task GetInvoices_ReturnsValidationFailed_WhenOrganisationIdIsEmpty()
+    public async Task GetInvoices_RejectsAnonymousCaller_WhenOrganisationIdIsEmpty()
     {
         // Arrange
-        var query = new { 
+        var query = new
+        {
             query = @"query GetInvoices($organisationId: UUID!) {
                 getInvoices(organisationId: $organisationId) {
                     id
                 }
             }",
-            variables = new { 
+            variables = new
+            {
                 organisationId = Guid.Empty
-            } 
+            }
         };
 
         // Act
         var request = new HttpRequestMessage(HttpMethod.Post, "/graphql");
-        request.Headers.Add("X-User-Id", Guid.Empty.ToString());
+        // Deliberately anonymous: a raw caller header is not authentication.
         request.Content = JsonContent.Create(query);
         var response = await _client.SendAsync(request);
 
@@ -355,7 +375,7 @@ public sealed class CreateGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         var errors = content.GetProperty("errors");
         Assert.Equal(1, errors.GetArrayLength());
         var firstError = errors[0];
-        Assert.Equal("VALIDATION_FAILED", firstError.GetProperty("extensions").GetProperty("code").GetString());
+        Assert.Equal("UNAUTHENTICATED", firstError.GetProperty("extensions").GetProperty("code").GetString());
     }
 
     [Fact]
@@ -368,22 +388,24 @@ public sealed class CreateGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var actualOrgId = await SeedDatabaseAsync(db, userId);
 
-        var query = new { 
+        var query = new
+        {
             query = @"query GetInvoices($organisationId: UUID!) {
                 getInvoices(organisationId: $organisationId) {
                     id
                 }
             }",
-            variables = new { 
+            variables = new
+            {
                 organisationId = actualOrgId
-            } 
+            }
         };
 
         var nonMemberClient = _factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             AllowAutoRedirect = true
         });
-        nonMemberClient.DefaultRequestHeaders.Add("X-User-Id", Guid.Parse("33333333-3333-3333-3333-333333333333").ToString());
+        nonMemberClient.SignIn(_factory, Guid.Parse("33333333-3333-3333-3333-333333333333"));
 
         // Act
         var response = await nonMemberClient.PostAsJsonAsync("/graphql", query);

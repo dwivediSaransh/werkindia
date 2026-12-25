@@ -130,6 +130,19 @@ public static partial class CreatePlanSeedImporter
         if (planVersionKeyToId.ContainsKey(key))
             return;
 
+        var currency = row.Currency.Trim().ToUpperInvariant();
+        var existing = await db.SubscriptionPlanVersions.AsNoTracking()
+            .Where(version => version.PlanId == planId && version.Interval == interval
+                && version.Currency == currency && version.Amount == row.Amount
+                && version.TrialDays == row.TrialDays)
+            .OrderByDescending(version => version.CreatedAt)
+            .FirstOrDefaultAsync(ct);
+        if (existing is not null)
+        {
+            planVersionKeyToId[key] = existing.Id;
+            return;
+        }
+
         var version = SubscriptionPlanVersion.Create(planId, interval, row.Currency, row.Amount, row.TrialDays);
         db.SubscriptionPlanVersions.Add(version);
         await db.SaveChangesAsync(ct);

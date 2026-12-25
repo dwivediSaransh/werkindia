@@ -13,27 +13,17 @@ public sealed class E06DatabaseCollection : ICollectionFixture<E06DatabaseFixtur
 
 public sealed class E06DatabaseFixture : IAsyncLifetime
 {
-    public const string DatabaseName = "IndiaWorks_Test_E06";
-    public string ConnectionString { get; } =
-        $"Server=localhost;Database={DatabaseName};Trusted_Connection=True;TrustServerCertificate=True;";
+    private readonly SqlServerContainerFixture database = new();
+    public string ConnectionString => database.ConnectionString;
 
     public async Task InitializeAsync()
     {
-        await ForceDropDatabasesAsync();
-
-        var previousConnectionString = Environment.GetEnvironmentVariable("ConnectionStrings__IndiaWorksDb");
-        Environment.SetEnvironmentVariable("ConnectionStrings__IndiaWorksDb", ConnectionString);
-
-        await using var context = new AppDbContextDesignTimeFactory().CreateDbContext([]);
-        Environment.SetEnvironmentVariable("ConnectionStrings__IndiaWorksDb", previousConnectionString);
-
+        await database.InitializeAsync();
+        await using var context = CreateContext();
         await context.Database.MigrateAsync();
     }
 
-    public async Task DisposeAsync()
-    {
-        await ForceDropDatabasesAsync();
-    }
+    public Task DisposeAsync() => database.DisposeAsync();
 
     public AppDbContext CreateContext()
     {
@@ -73,31 +63,4 @@ public sealed class E06DatabaseFixture : IAsyncLifetime
         await context.Geographies.ExecuteDeleteAsync();
     }
 
-    public static async Task ForceDropDatabasesAsync()
-    {
-        try
-        {
-            SqlConnection.ClearAllPools();
-            var masterConnectionString = "Server=localhost;Database=master;Trusted_Connection=True;TrustServerCertificate=True;";
-            await using var connection = new SqlConnection(masterConnectionString);
-            await connection.OpenAsync();
-
-            await using var cmd = connection.CreateCommand();
-            cmd.CommandText = @"
-                DECLARE @sql NVARCHAR(MAX) = N'';
-                SELECT @sql += N'ALTER DATABASE [' + name + N'] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [' + name + N']; '
-                FROM sys.databases
-                WHERE (name = 'IndiaWorks_Test_E06' OR name = 'IndiaWorks_Test_DesignTime' OR name LIKE 'IndiaWorks_Test_%')
-                  AND name NOT IN ('IndiaWorksDb', 'IndiaWorks_Test');
-                IF LEN(@sql) > 0
-                BEGIN
-                    EXEC sp_executesql @sql;
-                END";
-            await cmd.ExecuteNonQueryAsync();
-        }
-        catch
-        {
-            // Best effort cleanup against local SQL Server
-        }
-    }
 }

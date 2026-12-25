@@ -1,5 +1,14 @@
 # IndiaWorks Operating Standard
 
+## Canonical production source — owner rule
+
+- Production releases must use a verified immutable commit from this repository's protected canonical `main` branch.
+- Feature branches, detached worktree heads, dirty local files and unmerged PRs must never be production sources. Review and merge changes through a PR before building/testing the exact canonical commit.
+- Record repository, commit SHA, canonical branch, successful producer run, artifact digest, target qualification and release/rollback receipts. Recheck source identity and canonical ancestry immediately before activation.
+- Never bypass failed or pending checks, branch protection, provider switches, migration approval or rollback gates. A newer failed/pending build must not silently fall back to an older successful build.
+- Local and isolated non-production validation are allowed. Preserve unrelated changes and worktrees. Do not enable pipelines outside the owner's current pilot scope.
+- This owner instruction was recorded under OPS-WIN-147 on 27 November 2026 and applies to human-assisted and unattended releases.
+
 These instructions apply repo-wide. Treat this workspace as a production implementation backlog and future application repository, not as a disposable planning folder.
 
 ## Mission

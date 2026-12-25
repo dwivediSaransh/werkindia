@@ -24,6 +24,7 @@ public sealed class BootstrapGraphQLTests : IClassFixture<WebApplicationFactory<
             });
         });
         _client = _factory.CreateClient();
+        _client.SignIn(_factory, Guid.Parse("88888888-1111-2222-3333-444444444444"));
     }
 
     [Fact]

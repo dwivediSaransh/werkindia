@@ -34,10 +34,12 @@ public sealed class ImplementGraphQLTests : IClassFixture<WebApplicationFactory<
             builder.ConfigureServices(services =>
             {
                 services.AddSingleton<FakeJobPostingRepository>();
+                services.AddSingleton<IndiaWorks.Application.Features.E13.MarketplaceReport.IMarketplaceReportStore, TestMarketplaceReportStore>();
                 services.AddScoped<IJobPostingRepository>(sp => sp.GetRequiredService<FakeJobPostingRepository>());
             });
         });
         _client = _factory.CreateClient();
+        _client.SignIn(_factory, Guid.Parse("88888888-2222-3333-4444-555555555555"), "Candidate");
     }
 
     [Fact]
@@ -230,7 +232,7 @@ public sealed class ImplementGraphQLTests : IClassFixture<WebApplicationFactory<
                 vacancyCount: 2,
                 urgency: Urgency.Normal,
                 expiresAt: DateTime.UtcNow.AddDays(30));
-            
+
             // Set the Id of the job to ExistingJobId via reflection if necessary, or store by ID
             typeof(JobPosting).GetProperty("Id")?.SetValue(job, ExistingJobId);
             _jobs[ExistingJobId] = job;

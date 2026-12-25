@@ -45,6 +45,7 @@ public sealed class CreateGraphQLTests : IClassFixture<WebApplicationFactory<Pro
             });
         });
         _client = _factory.CreateClient();
+        _client.SignIn(_factory, CallerId, "Candidate");
     }
 
     [Fact]
@@ -157,6 +158,8 @@ public sealed class CreateGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     [Fact]
     public async Task InAppNotifications_EmployerQuery_ReturnsEmployerNotifications()
     {
+        await _membershipRepo.AddAsync(OrganisationMembership.Create(OrgId, CallerId, OrganisationRole.Recruiter));
+        _client.SignIn(_factory, CallerId, "Employer");
         // Arrange
         _deliveryRepo.Clear();
         var employerPref = NotificationPreference.Create(OrgId, "ApplicantReceived", "in-app", true);

@@ -18,6 +18,7 @@ public sealed class MarketplaceReportPersistenceTests : IClassFixture<SqlServerC
     public MarketplaceReportPersistenceTests(SqlServerContainerFixture fixture)
     {
         _fixture = fixture;
+        _fixture.ResetDatabase();
     }
 
     [Fact]
@@ -120,8 +121,7 @@ public sealed class MarketplaceReportPersistenceTests : IClassFixture<SqlServerC
 
     private static async Task RecreateDatabaseAsync(SqlServerContainerFixture fixture)
     {
-        var masterConnectionString = fixture.ConnectionString
-            .Replace($"Database={fixture.DatabaseName}", "Database=master");
+        var masterConnectionString = new SqlConnectionStringBuilder(fixture.ConnectionString) { InitialCatalog = "master" }.ConnectionString;
 
         await using var masterConnection = new SqlConnection(masterConnectionString);
         await masterConnection.OpenAsync();

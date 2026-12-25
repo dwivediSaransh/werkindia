@@ -1,0 +1,14 @@
+{
+  "AllowedHosts": "jobleu.com;www.jobleu.com;api.jobleu.com;localhost;127.0.0.1",
+  "IndiaWorks": {
+    "Cors": {
+      "AllowedOrigins": ["https://jobleu.com", "https://www.jobleu.com"]
+    },
+    "EmployerEmail": {
+      "PublicBaseUrl": "https://jobleu.com"
+    },
+    "Razorpay": {
+      "PublicBaseUrl": "https://jobleu.com"
+    }
+  }
+}

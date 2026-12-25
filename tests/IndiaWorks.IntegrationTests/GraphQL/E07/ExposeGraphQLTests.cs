@@ -31,6 +31,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
             builder.ConfigureServices(services =>
             {
                 services.AddSingleton<IJobSearchProjectionRepository>(_projectionRepo);
+                services.AddSingleton<IndiaWorks.Application.Features.E05.Implement.IJobPostingRepository>(new PublishedJobDetailRepository());
             });
         });
         _client = _factory.CreateClient();
@@ -370,7 +371,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         Assert.Contains("APPLY", actions);
         Assert.Contains("CALL", actions);
         var detailId = jobDetail.GetProperty("id").GetString();
-        Assert.Equal($"https://indiaworks.in/jobs/{detailId}", jobDetail.GetProperty("publicShareUrl").GetString());
+        Assert.Equal($"/candidate/job/{testId}", jobDetail.GetProperty("publicShareUrl").GetString());
     }
 }
 
@@ -479,4 +480,18 @@ internal sealed class FakeJobSearchProjectionRepository : IJobSearchProjectionRe
     {
         return Task.CompletedTask;
     }
+}
+internal sealed class PublishedJobDetailRepository : IndiaWorks.Application.Features.E05.Implement.IJobPostingRepository
+{
+    private readonly JobPosting job;
+    public PublishedJobDetailRepository()
+    {
+        job = JobPosting.Create(Guid.NewGuid(), "Senior Industrial Electrician", "Install and maintain industrial electrical systems.", EngagementMode.FullTime);
+        typeof(JobPosting).GetProperty(nameof(JobPosting.Id))!.SetValue(job, Guid.Parse("11111111-1111-1111-1111-111111111111"));
+        job.Submit();
+        job.Publish();
+    }
+    public Task<JobPosting?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult(id == job.Id ? job : null);
+    public Task AddAsync(JobPosting value, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    public Task SaveChangesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 }

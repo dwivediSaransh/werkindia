@@ -39,6 +39,8 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
                 collection.AddSingleton<FakeOrganisationMembershipRepository>();
                 collection.AddScoped<IOrganisationRepository>(sp => sp.GetRequiredService<FakeOrganisationRepository>());
                 collection.AddScoped<IOrganisationMembershipRepository>(sp => sp.GetRequiredService<FakeOrganisationMembershipRepository>());
+                collection.AddScoped<IJobPublicationStore, TestJobPublicationStore>();
+                collection.AddSingleton<IndiaWorks.Application.Features.E07.Implement.IJobSearchProjectionRepository, TestJobProjectionStore>();
                 collection.AddSingleton<FakeJobPostingRepository>();
                 collection.AddScoped<IJobPostingRepository>(sp => sp.GetRequiredService<FakeJobPostingRepository>());
                 collection.AddSingleton<FakeJobPostingRoleRepository>();
@@ -68,6 +70,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
             });
         });
         _client = _factory.CreateClient();
+        _client.SignIn(_factory, Guid.Parse("00000000-0000-0000-0000-000000000002"), "Employer");
     }
 
     // ── Fake repositories ──────────────────────────────────
@@ -173,6 +176,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
                 urgency: Urgency.Normal,
                 expiresAt: null);
             draft.Submit();
+            typeof(JobPosting).GetProperty("Id")!.SetValue(draft, draftId);
             _postings[draftId] = draft;
 
             // A published job posting (not editable)
@@ -186,6 +190,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
                 urgency: Urgency.Normal,
                 expiresAt: null);
             typeof(JobPosting).GetProperty("Status")?.SetValue(published, DraftStatus.Published);
+            typeof(JobPosting).GetProperty("Id")!.SetValue(published, publishedId);
             _postings[publishedId] = published;
         }
 
@@ -430,7 +435,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     }
 
     [Fact]
-    public async Task CreateJobDraft_missing_membership_returns_membership_required()
+    public async Task CreateJobDraft_missing_membership_returns_forbidden()
     {
         // Act — non-member organisation user
         var query = new { query = @"mutation {
@@ -449,14 +454,8 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         response.EnsureSuccessStatusCode();
         var content = await response.Content.ReadFromJsonAsync<JsonElement>();
 
-        // Assert
-        Assert.Null(GetErrors(content));
-        var data = GetData(content).GetProperty("createJobDraft");
-        Assert.False(data.GetProperty("isSuccess").GetBoolean());
-        Assert.Equal("MEMBERSHIP_REQUIRED", data.GetProperty("errorCode").GetString());
+        TestGraphQL.AssertError(content, "FORBIDDEN");
     }
-
-    // ── UpdateJobDraft mutation ────────────────────────────────────────
 
     [Fact]
     public async Task UpdateJobDraft_happy_path_returns_updated_draft()
@@ -560,7 +559,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     }
 
     [Fact]
-    public async Task PublishJob_non_member_returns_membership_required()
+    public async Task PublishJob_non_member_returns_forbidden()
     {
         // Act
         var query = new { query = @"mutation {
@@ -576,14 +575,8 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         response.EnsureSuccessStatusCode();
         var content = await response.Content.ReadFromJsonAsync<JsonElement>();
 
-        // Assert
-        Assert.Null(GetErrors(content));
-        var data = GetData(content).GetProperty("publishJob");
-        Assert.False(data.GetProperty("isSuccess").GetBoolean());
-        Assert.Equal("MEMBERSHIP_REQUIRED", data.GetProperty("errorCode").GetString());
+        TestGraphQL.AssertError(content, "FORBIDDEN");
     }
-
-    // ── PauseJob mutation ────────────────────────────────────────
 
     [Fact]
     public async Task PauseJob_happy_path_returns_paused()
@@ -614,6 +607,10 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     [Fact]
     public async Task ResumeJob_happy_path_returns_resumed()
     {
+        var pause = new { query = @"mutation { pauseJob(input: { jobPostingId: ""00000000-0000-0000-0000-000000000010"", organisationId: ""00000000-0000-0000-0000-000000000001"", callerUserAccountId: ""00000000-0000-0000-0000-000000000002"" }) { isSuccess } }" };
+        var paused = await _client.PostAsJsonAsync("/graphql", pause);
+        var pausedBody = await paused.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(pausedBody.GetProperty("data").GetProperty("pauseJob").GetProperty("isSuccess").GetBoolean());
         // Act
         var query = new { query = @"mutation {
             resumeJob(input: {

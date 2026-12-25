@@ -11,13 +11,13 @@ namespace IndiaWorks.IntegrationTests.Database.E15;
 
 public sealed class MigrationSmokeAndRollbackTests
 {
-    private const string CurrentLatestMigration = "20261024205729_AddQueryPlanReviewAndProductionIndexes";
+    private const string CurrentLatestMigration = "20261123045521_IW8_248_DurableAdminAudit";
     private const string PreviousBaselineMigration = "20261024115843_AddCandidateAccessAndFunnelAnalytics";
 
     [Fact]
     public void All_Declared_Migrations_Are_Registered_And_Sequential()
     {
-        using var context = new AppDbContextDesignTimeFactory().CreateDbContext([]);
+        using var context = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer("Server=lpc:localhost;Database=IndiaWorks_ModelOnly;Integrated Security=True;TrustServerCertificate=True").Options);
         var migrations = context.Database.GetMigrations().ToList();
 
         Assert.NotEmpty(migrations);
@@ -29,7 +29,7 @@ public sealed class MigrationSmokeAndRollbackTests
     [Fact]
     public void GenerateScript_Idempotent_Produces_Valid_Migration_Bundle_Ddl()
     {
-        using var context = new AppDbContextDesignTimeFactory().CreateDbContext([]);
+        using var context = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer("Server=lpc:localhost;Database=IndiaWorks_ModelOnly;Integrated Security=True;TrustServerCertificate=True").Options);
         var migrator = context.Database.GetService<IMigrator>();
 
         var script = migrator.GenerateScript(
@@ -48,7 +48,7 @@ public sealed class MigrationSmokeAndRollbackTests
     [Fact]
     public void GenerateScript_Rollback_Produces_Down_Ddl_For_Baseline()
     {
-        using var context = new AppDbContextDesignTimeFactory().CreateDbContext([]);
+        using var context = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer("Server=lpc:localhost;Database=IndiaWorks_ModelOnly;Integrated Security=True;TrustServerCertificate=True").Options);
         var migrator = context.Database.GetService<IMigrator>();
 
         var rollbackScript = migrator.GenerateScript(
@@ -64,7 +64,7 @@ public sealed class MigrationSmokeAndRollbackTests
     [Fact]
     public void Schema_Smoke_All_Core_Domain_Entities_Are_Mapped_In_Model()
     {
-        using var context = new AppDbContextDesignTimeFactory().CreateDbContext([]);
+        using var context = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer("Server=lpc:localhost;Database=IndiaWorks_ModelOnly;Integrated Security=True;TrustServerCertificate=True").Options);
         var entityTypes = context.Model.GetEntityTypes().Select(e => e.ClrType.Name).ToHashSet();
 
         // Core entity smoke check across all architecture epics
@@ -102,7 +102,7 @@ public sealed class MigrationSmokeAndRollbackTests
     [Fact]
     public void Rollback_To_Unknown_Migration_Throws_InvalidOperationException()
     {
-        using var context = new AppDbContextDesignTimeFactory().CreateDbContext([]);
+        using var context = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer("Server=lpc:localhost;Database=IndiaWorks_ModelOnly;Integrated Security=True;TrustServerCertificate=True").Options);
         var migrator = context.Database.GetService<IMigrator>();
 
         Assert.Throws<InvalidOperationException>(() =>

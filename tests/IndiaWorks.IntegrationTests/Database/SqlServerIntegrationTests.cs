@@ -7,7 +7,7 @@ namespace IndiaWorks.IntegrationTests.Database;
 
 /// <summary>
 /// Integration tests using SQL Server Testcontainers for real relational behavior.
-/// Requires Docker to be available; tests are skipped gracefully when container cannot start.
+/// Uses an explicitly selected local SQL instance or a Docker SQL Server container.
 /// </summary>
 public sealed class SqlServerIntegrationTests : IClassFixture<SqlServerContainerFixture>
 {
@@ -16,13 +16,12 @@ public sealed class SqlServerIntegrationTests : IClassFixture<SqlServerContainer
     public SqlServerIntegrationTests(SqlServerContainerFixture fixture)
     {
         _fixture = fixture;
+        _fixture.ResetDatabase();
     }
 
-    [Fact(Skip = "Testcontainers SQL Server is not available. Ensure Docker is running.")]
+    [Fact]
     public async Task Testcontainers_SqlServer_RunsMigrations_And_PersistsEntity()
     {
-        // This test is skipped because Docker is not available in the current environment.
-        // When Docker is available, the fixture.IsAvailable will be true and this test will run.
         // Arrange - create context with Testcontainers connection
         var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();
         optionsBuilder.UseSqlServer(_fixture.ConnectionString);
@@ -30,7 +29,7 @@ public sealed class SqlServerIntegrationTests : IClassFixture<SqlServerContainer
         await using var context = new AppDbContext(optionsBuilder.Options);
 
         // Ensure database is created/migrated
-        await context.Database.EnsureCreatedAsync();
+        await context.Database.MigrateAsync();
 
         // Act - insert a valid entity
         var entity = new ExampleEntity { Name = "TestContainer Entity" };
@@ -43,7 +42,7 @@ public sealed class SqlServerIntegrationTests : IClassFixture<SqlServerContainer
         Assert.Equal("TestContainer Entity", retrieved.Name);
     }
 
-    [Fact(Skip = "Testcontainers SQL Server is not available. Ensure Docker is running.")]
+    [Fact]
     public async Task Testcontainers_SqlServer_EnforcesUniqueConstraint()
     {
         // Arrange
@@ -51,7 +50,7 @@ public sealed class SqlServerIntegrationTests : IClassFixture<SqlServerContainer
         optionsBuilder.UseSqlServer(_fixture.ConnectionString);
 
         await using var context = new AppDbContext(optionsBuilder.Options);
-        await context.Database.EnsureCreatedAsync();
+        await context.Database.MigrateAsync();
 
         var entity1 = new ExampleEntity { Name = "Unique Entity" };
         context.ExampleEntities.Add(entity1);
@@ -66,7 +65,7 @@ public sealed class SqlServerIntegrationTests : IClassFixture<SqlServerContainer
         Assert.Equal(2, count);
     }
 
-    [Fact(Skip = "Testcontainers SQL Server is not available. Ensure Docker is running.")]
+    [Fact]
     public async Task Testcontainers_SqlServer_RejectsDuplicatePrimaryKey()
     {
         // Arrange
@@ -74,7 +73,7 @@ public sealed class SqlServerIntegrationTests : IClassFixture<SqlServerContainer
         optionsBuilder.UseSqlServer(_fixture.ConnectionString);
 
         await using var context = new AppDbContext(optionsBuilder.Options);
-        await context.Database.EnsureCreatedAsync();
+        await context.Database.MigrateAsync();
 
         // Insert first entity
         var entity1 = new ExampleEntity { Name = "First" };
@@ -94,7 +93,7 @@ public sealed class SqlServerIntegrationTests : IClassFixture<SqlServerContainer
          });
     }
 
-    [Fact(Skip = "Testcontainers SQL Server is not available. Ensure Docker is running.")]
+    [Fact]
     public async Task Testcontainers_SqlServer_Migration_AppliesOrganisationCommercialAccessState()
     {
         // Arrange
@@ -122,7 +121,7 @@ public sealed class SqlServerIntegrationTests : IClassFixture<SqlServerContainer
         Assert.Equal(AccessProvisioningState.NotProvisioned, retrieved.ProvisioningState);
     }
 
-    [Fact(Skip = "Testcontainers SQL Server is not available. Ensure Docker is running.")]
+    [Fact]
     public async Task Testcontainers_SqlServer_EnforcesOrganisationCommercialAccessStateUniqueIndex()
     {
         // Arrange

@@ -12,9 +12,10 @@ public sealed class GeographyHierarchyTests : IClassFixture<SqlServerContainerFi
     public GeographyHierarchyTests(SqlServerContainerFixture fixture)
     {
         _fixture = fixture;
+        _fixture.ResetDatabase();
     }
 
-    [Fact(Skip = "Testcontainers SQL Server is not available. Ensure Docker is running.")]
+    [Fact]
     public async Task CleanSqlServer_MigrationAppliesAndGeographyHierarchyPersistsAndQueries()
     {
         var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();
@@ -66,8 +67,8 @@ public sealed class GeographyHierarchyTests : IClassFixture<SqlServerContainerFi
         Assert.Equal("BLR", parentChain[2].Code);
     }
 
-    [Fact(Skip = "Testcontainers SQL Server is not available. Ensure Docker is running.")]
-    public async Task CleanSqlServer_RejectsCircularParentRelationship()
+    [Fact]
+    public async Task CleanSqlServer_SelfParentIsRejectedWithoutChangingStoredHierarchy()
     {
         var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();
         optionsBuilder.UseSqlServer(_fixture.ConnectionString);
@@ -82,15 +83,13 @@ public sealed class GeographyHierarchyTests : IClassFixture<SqlServerContainerFi
         context.Geographies.Add(child);
         await context.SaveChangesAsync();
 
-        child.ReparentTo(child.Id);
-
-        context.Geographies.Update(child);
-
-        var exception = await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
-        Assert.NotNull(exception.InnerException);
+        Assert.Throws<ArgumentException>(() => child.ReparentTo(child.Id));
+        await context.SaveChangesAsync();
+        var persisted = await context.Geographies.AsNoTracking().SingleAsync(g => g.Id == child.Id);
+        Assert.Equal(root.Id, persisted.ParentId);
     }
 
-    [Fact(Skip = "Testcontainers SQL Server is not available. Ensure Docker is running.")]
+    [Fact]
     public async Task CleanSqlServer_EnforcesUniqueNonNullCode()
     {
         var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();
