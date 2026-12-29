@@ -275,6 +275,7 @@ public sealed class ImplementTests
         var inviterId = Guid.NewGuid();
         var acceptorId = Guid.NewGuid();
         var inviteeHash = RandomHasher.Compute("invitee@example.com");
+        _invitationRepo.VerifiedEmailHashes.Add(acceptorId, inviteeHash);
 
         var organisationId = await CreateOrganisationAndOwnerMembership(inviterId);
 
@@ -317,6 +318,7 @@ public sealed class ImplementTests
         var inviterId = Guid.NewGuid();
         var acceptorId = Guid.NewGuid();
         var inviteeHash = RandomHasher.Compute("invitee@example.com");
+        _invitationRepo.VerifiedEmailHashes.Add(acceptorId, inviteeHash);
 
         // Create org with only inviter as Owner; acceptor has no membership yet.
         var organisationId = await CreateOrganisationAndOwnerMembership(inviterId);
@@ -365,11 +367,12 @@ public sealed class ImplementTests
     }
 
     [Fact]
-    public async Task AcceptAsync_AlreadyAcceptedInvitation_ReturnsInvitationNotActive()
+    public async Task AcceptAsync_DifferentAccountCannotRedeemAnAcceptedInvitation()
     {
         var inviterId = Guid.NewGuid();
         var acceptorId = Guid.NewGuid();
         var inviteeHash = RandomHasher.Compute("invitee@example.com");
+        _invitationRepo.VerifiedEmailHashes.Add(acceptorId, inviteeHash);
 
         var organisationId = await CreateOrganisationAndOwnerMembership(inviterId);
 
@@ -394,7 +397,7 @@ public sealed class ImplementTests
             AcceptedByUserAccountId: Guid.NewGuid()));
 
         Assert.False(secondAcceptResult.IsSuccess);
-        Assert.Equal("INVITATION_NOT_ACTIVE", secondAcceptResult.ErrorCode);
+        Assert.Equal("INVITATION_NOT_FOUND", secondAcceptResult.ErrorCode);
     }
 
     [Fact]
@@ -683,6 +686,13 @@ public sealed class ImplementTests
 
     private sealed class InMemoryOrganisationInvitationRepository : IOrganisationInvitationRepository
     {
+        public Dictionary<Guid, byte[]> VerifiedEmailHashes { get; } = new();
+
+        public Task<bool> IsVerifiedRecipientAsync(Guid accountId, string identifierType, byte[] identifierHash,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(identifierType == "Email" &&
+                VerifiedEmailHashes.TryGetValue(accountId, out var hash) && hash.SequenceEqual(identifierHash));
+
         private readonly Dictionary<Guid, OrganisationInvitation> _invitations = new();
         public int SaveChangesCount { get; private set; }
 

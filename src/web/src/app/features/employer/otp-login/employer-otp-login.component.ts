@@ -46,6 +46,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 })
 export class EmployerOtpLoginComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   readonly persona: 'Employer' | 'Candidate' | 'Admin' =
     inject(ActivatedRoute).snapshot.data['persona'] === 'Admin'
       ? 'Admin'
@@ -431,6 +432,17 @@ export class EmployerOtpLoginComponent implements OnInit, OnDestroy {
   }
 
   private redirectToEmployer(): void {
+    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+    if (this.persona === 'Employer' && returnUrl) {
+      const invite =
+        /^\/employer\/accept-invitation\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.exec(
+          returnUrl,
+        );
+      if (invite) {
+        void this.router.navigate(['/employer/accept-invitation', invite[1]]);
+        return;
+      }
+    }
     this.router.navigate([
       this.persona === 'Admin'
         ? '/admin'

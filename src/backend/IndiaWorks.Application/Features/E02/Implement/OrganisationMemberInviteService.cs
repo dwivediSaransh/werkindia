@@ -65,6 +65,9 @@ public sealed class OrganisationMemberInviteService(
             return InviteMemberResult.Failure("ROLE_NOT_ALLOWED", "Only Owners and Admins may invite members.");
         }
 
+        if (request.Role == OrganisationRole.Owner)
+            return InviteMemberResult.Failure("ROLE_NOT_ALLOWED", "Owner membership cannot be granted through invitations.");
+
         // Idempotency: revoke any existing pending invitation for same org+invitee before creating new one.
         var existingPending = await invitationRepository.GetPendingByOrgAndInviteeHashAsync(
             request.OrganisationId, request.InviteeIdentifierHash, cancellationToken);
@@ -115,6 +118,13 @@ public sealed class OrganisationMemberInviteService(
                 request.AcceptedByUserAccountId, invitation.OrganisationId);
             return AcceptInvitationResult.Success(invitation.OrganisationId, existingMembership.Role);
         }
+
+        if (!await invitationRepository.IsVerifiedRecipientAsync(request.AcceptedByUserAccountId,
+            invitation.InviteeIdentifierType, invitation.InviteeIdentifierHash, cancellationToken))
+            return AcceptInvitationResult.Failure("INVITATION_NOT_FOUND", "Invitation not found for this verified account.");
+
+        if (invitation.Role == OrganisationRole.Owner)
+            return AcceptInvitationResult.Failure("ROLE_NOT_ALLOWED", "Owner membership cannot be granted through invitations.");
 
         // Validate lifecycle state
         if (invitation.Status != InvitationStatus.Pending)

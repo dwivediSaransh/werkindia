@@ -28,6 +28,9 @@
     <!-- Listing -->
     @if (showListing()) {
       <div class="listing-section">
+        @if (errorMessage()) {
+          <p role="status">{{ errorMessage() }}</p>
+        }
         <!-- Pending invitations -->
         @if (pendingInvitations().length > 0) {
           <section class="invitation-group">
@@ -126,15 +129,16 @@
               id="identifierValue"
               type="text"
               class="text-input"
-              [class.error]="!canSubmitInvite() && inviteeIdentifierValue().length > 0"
+              [class.error]="!identifierValid() && inviteeIdentifierValue().length > 0"
+              [attr.aria-invalid]="!identifierValid() && inviteeIdentifierValue().length > 0"
               placeholder="member@example.com or +919876543210"
               maxlength="255"
               [value]="inviteeIdentifierValue()"
               (input)="onIdentifierValueInput($any($event.target).value)"
             />
-            @if (!canSubmitInvite() && inviteeIdentifierValue().length > 0) {
+            @if (!identifierValid() && inviteeIdentifierValue().length > 0) {
               <span class="field-error" role="alert"
-                >Identifier value must be at least 2 characters.</span
+                >Enter a valid email address or an international phone number.</span
               >
             }
           </div>
@@ -214,7 +218,10 @@
     @if (showSuccess()) {
       <div class="success-state" role="status" aria-live="polite">
         <div class="success-icon-large" aria-hidden="true">✓</div>
-        <h3>Invitation sent</h3>
+        <h3>Invitation created</h3>
+        @if (createdInvitationPath(); as path) {
+          <a [href]="path">Open invitation link</a>
+        }
         <p>{{ errorMessage() }}</p>
         <div class="form-actions form-actions--center">
           <button type="button" class="btn btn-primary btn-full" (click)="onDismissError()">

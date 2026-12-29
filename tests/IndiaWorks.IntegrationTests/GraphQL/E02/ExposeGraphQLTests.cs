@@ -116,6 +116,13 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
 
     private sealed class FakeOrganisationInvitationRepository : IOrganisationInvitationRepository
     {
+        public Dictionary<Guid, byte[]> VerifiedEmailHashes { get; } = new();
+
+        public Task<bool> IsVerifiedRecipientAsync(Guid accountId, string identifierType, byte[] identifierHash,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(identifierType == "Email" &&
+                VerifiedEmailHashes.TryGetValue(accountId, out var hash) && hash.SequenceEqual(identifierHash));
+
         private readonly List<OrganisationInvitation> _invitations = new();
 
         public Task AddAsync(OrganisationInvitation invitation, CancellationToken cancellationToken = default)
@@ -701,6 +708,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         _client.SignIn(_factory, ownerId);
         var inviteeId = Guid.NewGuid();
         var inviteeHash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("invitee@example.com"));
+        _factory.Services.GetRequiredService<FakeOrganisationInvitationRepository>().VerifiedEmailHashes.Add(inviteeId, inviteeHash);
         var tokenHash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("accept-token"));
         var expiresAt = DateTime.UtcNow.AddDays(7);
 
@@ -764,6 +772,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         _client.SignIn(_factory, ownerId);
         var inviteeId = Guid.NewGuid();
         var inviteeHash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("idem@example.com"));
+        _factory.Services.GetRequiredService<FakeOrganisationInvitationRepository>().VerifiedEmailHashes.Add(inviteeId, inviteeHash);
         var tokenHash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("idem-token"));
         var expiresAt = DateTime.UtcNow.AddDays(7);
 
@@ -945,6 +954,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         _client.SignIn(_factory, ownerId);
         var viewerId = Guid.NewGuid();
         var inviteeHash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("viewer@example.com"));
+        _factory.Services.GetRequiredService<FakeOrganisationInvitationRepository>().VerifiedEmailHashes.Add(viewerId, inviteeHash);
         var tokenHash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("viewer-token"));
         var expiresAt = DateTime.UtcNow.AddDays(7);
 

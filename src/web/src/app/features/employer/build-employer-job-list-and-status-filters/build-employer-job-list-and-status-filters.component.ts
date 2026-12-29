@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { JobPublicationComponent } from '../job-publication/job-publication.component';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import {
@@ -44,7 +44,7 @@ const DEFAULT_VIEW_MODEL: ViewModel = {
 @Component({
   selector: 'iw-build-employer-job-list-and-status-filters',
   standalone: true,
-  imports: [CommonModule, JobPublicationComponent],
+  imports: [RouterLink, CommonModule, JobPublicationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './build-employer-job-list-and-status-filters.component.html',
   styleUrl: './build-employer-job-list-and-status-filters.component.scss',

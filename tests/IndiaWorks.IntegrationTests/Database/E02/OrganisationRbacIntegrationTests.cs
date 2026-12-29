@@ -245,6 +245,9 @@ public sealed class OrganisationRbacIntegrationTests : IClassFixture<SqlServerCo
 
         var (orgId, ownerId) = await CreateOrganisationWithOwnerAsync(context);
         var inviteeId = AddUser(context);
+        var login = IndiaWorks.Domain.E01.LoginIdentifier.Create(inviteeId, "Email", "accept1@example.com");
+        login.MarkVerified();
+        context.LoginIdentifiers.Add(login);
         var inviteeHash = CreateHash("accept1@example.com");
         var tokenHash = CreateHash("accept-token-1");
 
@@ -253,6 +256,12 @@ public sealed class OrganisationRbacIntegrationTests : IClassFixture<SqlServerCo
 
         context.OrganisationInvitations.Add(invitation);
         await context.SaveChangesAsync();
+
+        var otherAccountId = AddUser(context);
+        await context.SaveChangesAsync();
+        var denied = await InvitationService(context).AcceptAsync(new AcceptInvitationRequest(invitation.Id, otherAccountId));
+        Assert.Equal("INVITATION_NOT_FOUND", denied.ErrorCode);
+        Assert.False(await context.OrganisationMemberships.AnyAsync(m => m.OrganisationId == orgId && m.UserAccountId == otherAccountId));
 
         // Accept invitation
         var accepted = await InvitationService(context).AcceptAsync(new AcceptInvitationRequest(invitation.Id, inviteeId));
@@ -341,6 +350,9 @@ public sealed class OrganisationRbacIntegrationTests : IClassFixture<SqlServerCo
 
         var (orgId, ownerId) = await CreateOrganisationWithOwnerAsync(context);
         var inviteeId = AddUser(context);
+        var login = IndiaWorks.Domain.E01.LoginIdentifier.Create(inviteeId, "Email", "idem-accept@example.com");
+        login.MarkVerified();
+        context.LoginIdentifiers.Add(login);
         var inviteeHash = CreateHash("idem-accept@example.com");
         var tokenHash = CreateHash("idem-token");
 

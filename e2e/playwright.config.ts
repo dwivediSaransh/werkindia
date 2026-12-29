@@ -1,18 +1,15 @@
 import { defineConfig, devices } from '@playwright/test';
 
-/**
- * IndiaWorks E2E test foundation.
- *
- * baseURL is read from INDIAWORKS_E2E_BASE_URL / INDIAWORKS_BASE_URL / localhost fallback.
- * Set INDIAWORKS_E2E_BASE_URL=https://indiaworks.example.com in CI or staging.
- */
-const baseURL =
-  process.env.INDIAWORKS_E2E_BASE_URL ??
-  process.env.INDIAWORKS_BASE_URL ??
-  'http://localhost:4200';
+const baseURL = process.env.INDIAWORKS_E2E_BASE_URL ?? 'http://127.0.0.1:18473';
+const localFixture = !process.env.INDIAWORKS_E2E_BASE_URL;
 
 export default defineConfig({
   testDir: './tests',
+  webServer: localFixture ? {
+    command: 'node serve-browser-fixture.mjs',
+    url: baseURL,
+    env: { FIREBASE_PHONE_AUTH_ENABLED: 'false' },
+  } : undefined,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,

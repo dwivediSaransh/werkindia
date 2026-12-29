@@ -13,5 +13,8 @@ public interface IOrganisationInvitationRepository
     /// </summary>
     Task<OrganisationInvitation?> GetPendingByOrgAndInviteeHashAsync(
         Guid organisationId, byte[] inviteeIdentifierHash, CancellationToken cancellationToken = default);
+    /// <summary>Checks that the caller owns the verified identifier named by the invitation.</summary>
+    Task<bool> IsVerifiedRecipientAsync(Guid accountId, string identifierType, byte[] identifierHash,
+        CancellationToken cancellationToken = default);
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
 }

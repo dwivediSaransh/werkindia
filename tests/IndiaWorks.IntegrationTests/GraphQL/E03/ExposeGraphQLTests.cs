@@ -118,6 +118,9 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
 
     private sealed class FakeOrganisationInvitationRepository : IOrganisationInvitationRepository
     {
+        public Task<bool> IsVerifiedRecipientAsync(Guid accountId, string identifierType, byte[] identifierHash,
+            CancellationToken cancellationToken = default) => Task.FromResult(false);
+
         private readonly List<OrganisationInvitation> _invitations = new();
 
         public Task AddAsync(OrganisationInvitation invitation, CancellationToken cancellationToken = default)
