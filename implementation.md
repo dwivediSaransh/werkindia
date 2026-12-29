@@ -90,7 +90,7 @@ The generated `.hermes/backlog-index.json` identifies the active sprint and depe
 | Sprint 12 | Promotions, notifications and billing polish    |  2 weeks | Boosts, attribution, notifications, invoices/add-ons                   |      17 |     18 |
 | Sprint 13 | Trust, admin and analytics                      |  2 weeks | Moderation/admin, reporting/blocking, dashboards and audit             |      18 |     20 |
 | Sprint 14 | Hardening, UAT and launch                       | Release-driven | Performance, security, migration, Jobleu login and release qualification | 22 | 25 + TBD |
-| Sprint 15 | Jobleu acquisition pilot                        | TBD | Job-specific Meta, WhatsApp and Google leads, employer enquiries and support | 8 | TBD |
+| Sprint 15 | Jobleu revenue and acquisition pilot            | TBD | First paid India employer, growth channels, market and vendor readiness | 11 | TBD |
 
 The Jobleu delivery and acquisition assignments live in the [release sprint context](docs/sprints/Sprint_14/SPRINT_CONTEXT.md) and [acquisition sprint context](docs/sprints/Sprint_15/SPRINT_CONTEXT.md). The protected-main release process and the final UAT checklist govern public activation.
 
@@ -213,6 +213,12 @@ Contains Hot Chocolate types/resolvers, REST transport endpoints, authentication
 
 Contains background execution for alerts, projection rebuilds, reconciliation and scheduled tasks. Workers invoke application services; business rules are not duplicated in workers.
 
+### SOLID, DRY and KISS in Jobleu
+
+- Keep domain rules and application orchestration in their owning modules. Controllers, resolvers, workers and provider adapters delegate to those use cases.
+- Reuse identity, entitlement, visibility, idempotency and consent behaviour across web, mobile and integrations. Define a small port where a provider or infrastructure dependency varies. Keep straight-line feature code explicit.
+- Scope reads by tenant and market, keep lists bounded, and use measured query plans and queue signals to guide indexing and capacity work. Carry stable error codes and audit outcomes through each entry point.
+
 ## 9. Database / migration workflow
 
 For every schema-changing story:
@@ -252,6 +258,12 @@ dotnet ef migrations add <MeaningfulName> \
 - Subscription plan versions are immutable once sold; new commercial terms require a new version.
 - Quota-like commercial state must use transaction/concurrency protection; two simultaneous unlocks must not turn 4 free unlocks into 6.
 - Audit, payment, usage, application and moderation history use restrictive deletes and remain queryable for operations.
+
+### Market and currency extension
+
+Use the existing Geography hierarchy and stable country codes at integration boundaries. Keep the job's work locality, employer billing market, campaign market, locale and time zone distinct where they serve different purposes. Persist market references where a durable fact needs one. Resolve eligibility on the server from the verified record and enabled-market policy.
+
+Keep stored amounts in the existing decimal model with an explicit currency, preserve the quoted plan version, and convert minor units in a currency-aware provider adapter. Keep reporting totals grouped by currency. Use additive migrations and preserve existing Indian identifiers and history. Rehearse expansion with an isolated second-country fixture. Production configuration enables only approved countries, payment providers and OTP routes.
 
 ## 10. GraphQL implementation rules
 
@@ -316,6 +328,8 @@ GET  /health/ready
 ```
 
 The current foundation exposes REST-style operational endpoints through ASP.NET Core minimal APIs (`/`, `/ready`, `/health`). Feature REST endpoints should live under `src/backend/IndiaWorks.Api/Rest/<Feature>/` as they are implemented. Future uploads/downloads/public redirect transport may also be REST. Do not mirror a GraphQL business mutation in REST.
+
+An approved vendor feed is an integration boundary. Begin with a versioned, read-only published-job contract and documented scopes, rate limits, pagination and error responses. Use supported machine credentials and the same job visibility rules as the product. Keep access disabled until approved and audit its use. Restrict the feed to allowable metadata and canonical apply links.
 
 ## 12. Authentication/session rules
 
@@ -478,6 +492,8 @@ https://<domain>/j/<publicCode>/<slug>
 ```
 
 The same URL must support Android App Links, iOS Universal Links and mobile web fallback. Do not use Firebase Dynamic Links.
+
+Native clients use the typed product GraphQL and session endpoints with the same server-owned identity, persona, tenancy and entitlements as web clients. Keep stable canonical URLs and safe return navigation. Configure OS-verified associations only with approved app identifiers, and test the mobile web fallback before publishing a native client.
 
 ## 20. Alerts and notifications
 

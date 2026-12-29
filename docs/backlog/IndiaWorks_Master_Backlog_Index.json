@@ -1,6 +1,6 @@
 {
   "schema": "indiaworks.hermes.backlog-index.v1",
-  "generatedAt": "2026-12-29T20:30:16.120150+00:00",
+  "generatedAt": "2026-12-29T20:37:10.772298+00:00",
   "activeSprint": "Sprint 0",
   "sourceFiles": {
     "masterBacklog": "docs/backlog/IndiaWorks_Master_Backlog.csv",
@@ -10,19 +10,19 @@
     "sharedGuides": "docs/shared/agent-guides"
   },
   "totals": {
-    "stories": 292,
+    "stories": 295,
     "sprints": 16,
-    "agentPackages": 291,
+    "agentPackages": 294,
     "status": {
       "BLOCKED": 8,
       "DONE": 229,
       "IN PROGRESS": 1,
-      "TODO": 54
+      "TODO": 57
     },
     "priority": {
-      "P0": 271,
-      "P1": 20,
-      "P2": 1,
+      "P0": 272,
+      "P1": 21,
+      "P2": 2,
       "P3": 0
     },
     "layer": {
@@ -50,7 +50,10 @@
       "Acquisition / Meta Lead Ads": 1,
       "Acquisition / Google Ads": 1,
       "Growth Reporting / Support": 1,
-      "Growth / Pilot Activation": 1
+      "Growth / Pilot Activation": 1,
+      "Employer Revenue / Billing": 1,
+      "Regional Extension / SQL Server": 1,
+      "Partner Integration / API": 1
     }
   },
   "nextReadyStoryIds": [],
@@ -765,12 +768,12 @@
       "sprintFolder": "docs/sprints/Sprint_15",
       "backlog": "docs/sprints/Sprint_15/backlog.csv",
       "context": "docs/sprints/Sprint_15/SPRINT_CONTEXT.md",
-      "totalStories": 8,
+      "totalStories": 11,
       "statusCounts": {
         "BLOCKED": 0,
         "DONE": 0,
         "IN PROGRESS": 0,
-        "TODO": 8
+        "TODO": 11
       },
       "dependencyReadyByPriority": [
         "IW8-285"
@@ -805,7 +808,21 @@
           "IW8-284",
           "IW8-287",
           "IW8-288",
-          "IW8-291"
+          "IW8-291",
+          "IW8-293"
+        ],
+        "IW8-293": [
+          "IW8-073",
+          "IW8-076",
+          "IW8-078",
+          "IW8-284"
+        ],
+        "IW8-294": [
+          "IW8-285"
+        ],
+        "IW8-295": [
+          "IW8-248",
+          "IW8-294"
         ]
       },
       "storyIds": [
@@ -816,7 +833,10 @@
         "IW8-289",
         "IW8-290",
         "IW8-291",
-        "IW8-292"
+        "IW8-292",
+        "IW8-293",
+        "IW8-294",
+        "IW8-295"
       ],
       "order": 15
     }
