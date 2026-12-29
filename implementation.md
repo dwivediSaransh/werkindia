@@ -89,7 +89,10 @@ The generated `.hermes/backlog-index.json` identifies the active sprint and depe
 | Sprint 11 | Paid candidate database                         |  2 weeks | Candidate projection, paid search, unlock/reveal, job-based matching   |      17 |     20 |
 | Sprint 12 | Promotions, notifications and billing polish    |  2 weeks | Boosts, attribution, notifications, invoices/add-ons                   |      17 |     18 |
 | Sprint 13 | Trust, admin and analytics                      |  2 weeks | Moderation/admin, reporting/blocking, dashboards and audit             |      18 |     20 |
-| Sprint 14 | Hardening, UAT and launch                       |  2 weeks | Performance, security, accessibility, regression, migration/release    |      17 |     25 |
+| Sprint 14 | Hardening, UAT and launch                       | Release-driven | Performance, security, migration, Jobleu login and release qualification | 22 | 25 + TBD |
+| Sprint 15 | Jobleu acquisition pilot                        | TBD | Job-specific Meta, WhatsApp and Google leads, employer enquiries and support | 8 | TBD |
+
+The Jobleu delivery and acquisition assignments live in the [release sprint context](docs/sprints/Sprint_14/SPRINT_CONTEXT.md) and [acquisition sprint context](docs/sprints/Sprint_15/SPRINT_CONTEXT.md). The protected-main release process and the final UAT checklist govern public activation.
 
 ## 5. Repository structure
 
