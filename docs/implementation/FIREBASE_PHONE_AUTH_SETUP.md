@@ -60,3 +60,7 @@ This document is the operational configuration owner for Firebase phone authenti
 - `cd src/web; npm test -- --watch=false`: 651 passed across 78 files, including Candidate/Employer session-store/redirect and Admin rejection checks. One intermediate run exposed a pre-existing shared-storage promotion fixture leak, corrected by explicit fixture isolation with unchanged assertions.
 - `cd src/web; npm run lint; npm run build`: passed; existing bundle/component style budget warnings remain. `npm audit --omit=dev`: zero findings. Existing package versions were preserved; Firebase adds dependencies.
 - Canonical working-set validation and backlog tests pass. The prior full integration result remains 565 passed / two unchanged release gates failed / zero skipped. Full marketplace browser E2E and actual Firebase authentication remain unqualified. These scoped results do not clear release NO GO.
+
+## Protected-main PR reconciliation
+
+The Firebase source is reconciled with the owner-authorized .NET 11 migration and preserved integration repairs. Current source/qualification evidence is owned by [the migration evidence](../evidence/iw8-279/dotnet11-migration.md). Original release-gate assertions remain identical to main and still fail on missing approval/zero-critical-defect evidence. Firebase runtime/project/HTTPS/SMS qualification is not supplied by these bounded local checks. Keep the provider disabled and release NO GO.
