@@ -1,5 +1,12 @@
 # IndiaWorks Production Deployment and Smoke-Test Checklist
 
+## Required pull request verification
+
+The [Jobleu verification workflow](../../.github/workflows/jobleu-verification.yml) runs for pull requests targeting `main`. It builds and tests the complete .NET solution against disposable Testcontainers SQL where required, builds and tests Angular, audits production npm dependencies, and validates the canonical backlog. The required `Jobleu release verification` job succeeds only when all three jobs succeed. After each merge, update the next pull request from `main` if GitHub requires it and wait for verification of its new merge candidate. Merge in order #2, #4, #3 using the protected branch process.
+
+The two existing production gates remain in the full integration suite. The release decision and the open items needed for approval are tracked in the [final UAT checklist](FINAL_RELEASE_GO_NO_GO_CHECKLIST.md). Production activation also requires the separately verified canonical commit and the existing artifact, target and rollback evidence.
+
+
 ## Jobleu release qualification — 25 December 2026
 
 **State: candidate prepared; production activation BLOCKED.** The owner purchased `jobleu.com`, manages DNS in Spaceship, intends both candidate recruitment and client enquiries, and requested backend/frontend/schema readiness before DNS changes. No domain cutover, public launch, advertising spend or outbound campaign occurred.
