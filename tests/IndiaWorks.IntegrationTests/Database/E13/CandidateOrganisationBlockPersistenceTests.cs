@@ -3,16 +3,13 @@ using IndiaWorks.Domain.E02;
 using IndiaWorks.Domain.E06;
 using IndiaWorks.Domain.E13;
 using IndiaWorks.Infrastructure.Persistence;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace IndiaWorks.IntegrationTests.Database.E13;
 
-public sealed class CandidateOrganisationBlockPersistenceTests
+public sealed class CandidateOrganisationBlockPersistenceTests(SqlServerContainerFixture database) : IClassFixture<SqlServerContainerFixture>
 {
-    private const string DatabaseName = "IndiaWorks_Test_IW8_244";
-
     [Fact]
     public void Model_UsesUniquePairAndRestrictiveForeignKeys()
     {
@@ -36,38 +33,27 @@ public sealed class CandidateOrganisationBlockPersistenceTests
     [Fact]
     public async Task EmptyDatabase_MigratesAndRejectsDuplicatePairAndMissingForeignKey()
     {
-        await RecreateDatabaseAsync();
-        var connectionString =
-            $"Server=localhost;Database={DatabaseName};Trusted_Connection=True;TrustServerCertificate=True;";
+        await using var context = CreateContext(database.ConnectionString);
+        await context.Database.MigrateAsync();
 
-        try
-        {
-            await using var context = CreateContext(connectionString);
-            await context.Database.MigrateAsync();
+        var actor = UserAccount.Create("Candidate");
+        var organisation = Organisation.Create("Example Organisation");
+        var candidate = CandidateProfile.Create(actor.Id, "Candidate");
+        context.AddRange(actor, organisation, candidate);
+        await context.SaveChangesAsync();
 
-            var actor = UserAccount.Create("Candidate");
-            var organisation = Organisation.Create("Example Organisation");
-            var candidate = CandidateProfile.Create(actor.Id, "Candidate");
-            context.AddRange(actor, organisation, candidate);
-            await context.SaveChangesAsync();
+        context.CandidateOrganisationBlocks.Add(CandidateOrganisationBlock.Create(
+            organisation.Id, candidate.Id, actor.Id, "Safety boundary"));
+        await context.SaveChangesAsync();
 
-            context.CandidateOrganisationBlocks.Add(CandidateOrganisationBlock.Create(
-                organisation.Id, candidate.Id, actor.Id, "Safety boundary"));
-            await context.SaveChangesAsync();
+        context.CandidateOrganisationBlocks.Add(CandidateOrganisationBlock.Create(
+            organisation.Id, candidate.Id, actor.Id, "Duplicate"));
+        await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
+        context.ChangeTracker.Clear();
 
-            context.CandidateOrganisationBlocks.Add(CandidateOrganisationBlock.Create(
-                organisation.Id, candidate.Id, actor.Id, "Duplicate"));
-            await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
-            context.ChangeTracker.Clear();
-
-            context.CandidateOrganisationBlocks.Add(CandidateOrganisationBlock.Create(
-                organisation.Id, Guid.NewGuid(), actor.Id, "Missing candidate"));
-            await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
-        }
-        finally
-        {
-            await DropDatabaseAsync();
-        }
+        context.CandidateOrganisationBlocks.Add(CandidateOrganisationBlock.Create(
+            organisation.Id, Guid.NewGuid(), actor.Id, "Missing candidate"));
+        await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
     }
 
     private static AppDbContext CreateContext(string connectionString)
@@ -76,36 +62,5 @@ public sealed class CandidateOrganisationBlockPersistenceTests
             .UseSqlServer(connectionString)
             .Options;
         return new AppDbContext(options);
-    }
-
-    private static async Task RecreateDatabaseAsync()
-    {
-        await ExecuteMasterCommandAsync($"""
-            IF EXISTS (SELECT 1 FROM sys.databases WHERE name = '{DatabaseName}')
-            BEGIN
-                ALTER DATABASE [{DatabaseName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
-                DROP DATABASE [{DatabaseName}];
-            END;
-            CREATE DATABASE [{DatabaseName}];
-            """);
-    }
-
-    private static Task DropDatabaseAsync() => ExecuteMasterCommandAsync($"""
-        IF EXISTS (SELECT 1 FROM sys.databases WHERE name = '{DatabaseName}')
-        BEGIN
-            ALTER DATABASE [{DatabaseName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
-            DROP DATABASE [{DatabaseName}];
-        END;
-        """);
-
-    private static async Task ExecuteMasterCommandAsync(string commandText)
-    {
-        SqlConnection.ClearAllPools();
-        await using var connection = new SqlConnection(
-            "Server=localhost;Database=master;Trusted_Connection=True;TrustServerCertificate=True;");
-        await connection.OpenAsync();
-        await using var command = connection.CreateCommand();
-        command.CommandText = commandText;
-        await command.ExecuteNonQueryAsync();
     }
 }
