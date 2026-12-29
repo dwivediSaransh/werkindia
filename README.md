@@ -74,3 +74,7 @@ When backlog status, dependencies, package paths, or quality metadata change, up
 4. `docs/backlog/IndiaWorks_Master_Backlog_Index.json`
 5. `.hermes/backlog-index.json`
 6. `docs/backlog/IndiaWorks_Quality_Matrix.csv`
+
+## Toolchain candidate — IW8-279
+
+Use installed SDK `11.0.101` and .NET/ASP.NET Core runtime `11.0.1`; active backend projects target `net11.0`. See `docs/evidence/iw8-279/dotnet11-migration.md` for build/test evidence and release prerequisites. This migration does not activate providers or deploy production.
