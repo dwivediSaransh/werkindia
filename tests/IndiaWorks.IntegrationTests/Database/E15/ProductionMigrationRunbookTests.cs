@@ -11,7 +11,7 @@ namespace IndiaWorks.IntegrationTests.Database.E15;
 
 public sealed class ProductionMigrationRunbookTests
 {
-    private const string CurrentLatestMigration = "20261024205729_AddQueryPlanReviewAndProductionIndexes";
+    private const string CurrentLatestMigration = "20261123045521_IW8_248_DurableAdminAudit";
     private const string PreviousBaselineMigration = "20261024115843_AddCandidateAccessAndFunnelAnalytics";
 
     private static string FindRepoRoot()
@@ -45,7 +45,7 @@ public sealed class ProductionMigrationRunbookTests
     [Fact]
     public void Verification_Queries_Target_Existing_Mapped_Tables()
     {
-        using var context = new AppDbContextDesignTimeFactory().CreateDbContext([]);
+        using var context = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer("Server=lpc:localhost;Database=IndiaWorks_ModelOnly;Integrated Security=True;TrustServerCertificate=True").Options);
         var mappedTables = context.Model.GetEntityTypes()
             .Select(t => t.GetTableName())
             .Where(name => !string.IsNullOrEmpty(name))
@@ -71,7 +71,7 @@ public sealed class ProductionMigrationRunbookTests
     [Fact]
     public void Idempotent_Migration_Script_Can_Be_Generated_Without_Errors()
     {
-        using var context = new AppDbContextDesignTimeFactory().CreateDbContext([]);
+        using var context = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer("Server=lpc:localhost;Database=IndiaWorks_ModelOnly;Integrated Security=True;TrustServerCertificate=True").Options);
         var migrator = context.Database.GetService<IMigrator>();
 
         var script = migrator.GenerateScript(
@@ -87,7 +87,7 @@ public sealed class ProductionMigrationRunbookTests
     [Fact]
     public void Controlled_Rollback_Down_Script_Generates_Cleanly()
     {
-        using var context = new AppDbContextDesignTimeFactory().CreateDbContext([]);
+        using var context = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer("Server=lpc:localhost;Database=IndiaWorks_ModelOnly;Integrated Security=True;TrustServerCertificate=True").Options);
         var migrator = context.Database.GetService<IMigrator>();
 
         var rollbackScript = migrator.GenerateScript(

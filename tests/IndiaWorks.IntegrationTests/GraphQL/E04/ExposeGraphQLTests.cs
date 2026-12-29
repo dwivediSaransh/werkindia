@@ -28,9 +28,13 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
             builder.ConfigureServices(services =>
             {
                 services.AddScoped<ISubscriptionPlanRepository, FakeSubscriptionPlanRepository>();
+                var memberships = new TestMemberships();
+                memberships.Allow(Guid.Parse("00000000-0000-0000-0000-000000000001"), Guid.Parse("00000000-0000-0000-0000-000000000002"), IndiaWorks.Domain.E02.OrganisationRole.Owner);
+                services.AddSingleton<IndiaWorks.Application.Features.E02.Implement.IOrganisationMembershipRepository>(memberships);
             });
         });
         _client = _factory.CreateClient();
+        _client.SignIn(_factory, Guid.Parse("00000000-0000-0000-0000-000000000002"));
     }
 
     [Fact]
@@ -63,10 +67,11 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     public async Task CreateCheckoutSession_InvalidPlanCode_ReturnsValidationFailed()
     {
         // Arrange
-        var query = new { 
+        var query = new
+        {
             query = @"mutation {
                 createCheckoutSession(input: {
-                    organisationId: ""00000000-0000-0000-0000-000000000000"",
+                    organisationId: ""00000000-0000-0000-0000-000000000001"",
                     planCode: ""INVALID_PLAN"",
                     successUrl: ""https://example.com/success"",
                     cancelUrl: ""https://example.com/cancel""
@@ -74,7 +79,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
                     sessionId
                     checkoutUrl
                 }
-            }" 
+            }"
         };
 
         // Act

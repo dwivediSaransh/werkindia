@@ -105,6 +105,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     {
         // Arrange
         var userId = Guid.NewGuid();
+        _client.SignIn(_factory, userId);
         var deviceId = Guid.NewGuid();
         var sessionRepo = _factory.Services.GetRequiredService<FakeUserSessionRepository>();
         sessionRepo.Clear();
@@ -153,6 +154,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     {
         // Arrange
         var userId = Guid.NewGuid();
+        _client.SignIn(_factory, userId);
         var sessionRepo = _factory.Services.GetRequiredService<FakeUserSessionRepository>();
         sessionRepo.Clear();
 
@@ -186,6 +188,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     {
         // Arrange
         var userId = Guid.NewGuid();
+        _client.SignIn(_factory, userId);
         var deviceId = Guid.NewGuid();
         var sessionRepo = _factory.Services.GetRequiredService<FakeUserSessionRepository>();
         sessionRepo.Clear();
@@ -238,6 +241,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     {
         // Arrange
         var userId = Guid.NewGuid();
+        _client.SignIn(_factory, userId);
         var deviceId = Guid.NewGuid();
         var mutation = new
         {
@@ -257,6 +261,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     {
         // Arrange
         var userId = Guid.NewGuid();
+        _client.SignIn(_factory, userId);
         var deviceId = Guid.NewGuid();
         var sessionRepo = _factory.Services.GetRequiredService<FakeUserSessionRepository>();
         sessionRepo.Clear();
@@ -285,6 +290,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     {
         // Arrange
         var userId = Guid.NewGuid();
+        _client.SignIn(_factory, userId);
         var deviceId = Guid.NewGuid();
         var sessionRepo = _factory.Services.GetRequiredService<FakeUserSessionRepository>();
         sessionRepo.Clear();
@@ -326,6 +332,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     {
         // Arrange
         var userId = Guid.NewGuid();
+        _client.SignIn(_factory, userId);
         var deviceId = Guid.NewGuid();
         var userIdString = userId.ToString("N");
         var deviceIdString = deviceId.ToString("N");
@@ -344,7 +351,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         // Capture logs - verify no full GUIDs appear
         var logCollector = new List<string>();
         var loggerFactory = _factory.Services.GetRequiredService<Microsoft.Extensions.Logging.ILoggerFactory>();
-        
+
         // Act
         var response2 = await _client.PostAsJsonAsync("/graphql", query);
         response2.EnsureSuccessStatusCode();

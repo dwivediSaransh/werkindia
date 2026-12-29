@@ -63,6 +63,7 @@ public sealed class ImplementGraphQLTests : IClassFixture<WebApplicationFactory<
             builder.ConfigureServices(services =>
             {
                 services.AddSingleton<IOrganisationRepository>(_orgRepo);
+                services.AddScoped<IOrganisationMembershipRepository, OrganisationMembershipTestAdapter>();
                 services.AddSingleton<IEntitlementEvaluatorRepository>(_entitlementRepo);
                 services.AddSingleton<IOrganisationCandidateUnlockRepository>(_unlockRepo);
                 services.AddSingleton<ICandidateBlockedEmployerProvider>(_blockedProvider);
@@ -74,6 +75,7 @@ public sealed class ImplementGraphQLTests : IClassFixture<WebApplicationFactory<
             });
         });
         _client = _factory.CreateClient();
+        _client.SignIn(_factory, CallerUserId, "Employer");
     }
 
     [Fact]
@@ -145,6 +147,7 @@ public sealed class ImplementGraphQLTests : IClassFixture<WebApplicationFactory<
     [Fact]
     public async Task RevealCandidateContact_MissingIdempotencyKey_ReturnsValidationError()
     {
+        _orgRepo.SetIsMember(OrgId, CallerUserId, true);
         var query = @"
             mutation RevealCandidateContact($input: RevealCandidateContactInput!) {
                 revealCandidateContact(input: $input) {
@@ -284,6 +287,7 @@ public sealed class ImplementGraphQLTests : IClassFixture<WebApplicationFactory<
     public async Task RevealCandidateContact_UnauthorisedMember_ReturnsForbidden()
     {
         var nonMemberUserId = Guid.NewGuid();
+        _client.SignIn(_factory, nonMemberUserId);
 
         var query = @"
             mutation RevealCandidateContact($input: RevealCandidateContactInput!) {
@@ -311,9 +315,7 @@ public sealed class ImplementGraphQLTests : IClassFixture<WebApplicationFactory<
 
         var response = await _client.PostAsJsonAsync("/graphql", request);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
-        var data = body.GetProperty("data").GetProperty("revealCandidateContact");
-        Assert.False(data.GetProperty("success").GetBoolean());
-        Assert.Equal(CandidateContactRevealErrorCodes.Forbidden, data.GetProperty("errorCode").GetString());
+        TestGraphQL.AssertError(body, "FORBIDDEN");
     }
 
     // ---------- Mocks & Fakes ----------

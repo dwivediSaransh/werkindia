@@ -15,9 +15,10 @@ public sealed class GeographyStarterSeedTests : IClassFixture<SqlServerContainer
     public GeographyStarterSeedTests(SqlServerContainerFixture fixture)
     {
         _fixture = fixture;
+        _fixture.ResetDatabase();
     }
 
-    [Fact(Skip = "Testcontainers SQL Server is not available. Ensure Docker is running.")]
+    [Fact]
     public async Task FreshDatabase_SeedRunner_PersistsRepresentativeIndiaGeography()
     {
         var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();
@@ -75,7 +76,7 @@ public sealed class GeographyStarterSeedTests : IClassFixture<SqlServerContainer
         Assert.Equal("560038", parentChain[4].Code);
     }
 
-    [Fact(Skip = "Testcontainers SQL Server is not available. Ensure Docker is running.")]
+    [Fact]
     public async Task SeedRunner_IsIdempotent_WhenRunTwice()
     {
         var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();

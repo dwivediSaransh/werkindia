@@ -38,6 +38,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
             });
         });
         _client = _factory.CreateClient();
+        _client.SignIn(_factory, Guid.Parse("00000000-0000-0000-0000-000000000001"));
     }
 
     private sealed class FakeOrganisationRepository : IOrganisationRepository
@@ -168,6 +169,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     {
         // Arrange
         var creatorId = Guid.NewGuid();
+        _client.SignIn(_factory, creatorId);
         var mutation = new
         {
             query = $@"
@@ -216,7 +218,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     }
 
     [Fact]
-    public async Task CreateOrganisation_empty_creatorId_returns_validation_error()
+    public async Task CreateOrganisation_empty_creatorId_returns_forbidden()
     {
         // Arrange
         var mutation = new
@@ -238,11 +240,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         var response = await _client.PostAsJsonAsync("/graphql", mutation);
         var content = await response.Content.ReadFromJsonAsync<JsonElement>();
 
-        // Assert
-        Assert.Null(GetErrors(content));
-        var result = GetData(content).GetProperty("createOrganisation");
-        Assert.False(result.GetProperty("isActive").GetBoolean());
-        Assert.Equal("VALIDATION_FAILED", result.GetProperty("errorCode").GetString());
+        TestGraphQL.AssertError(content, "FORBIDDEN");
     }
 
     [Fact]
@@ -282,6 +280,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     {
         // Arrange - seed data via mutation first
         var userId = Guid.NewGuid();
+        _client.SignIn(_factory, userId);
 
         // Create organisation first
         var createMutation = new
@@ -341,7 +340,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     }
 
     [Fact]
-    public async Task MyOrganisations_emptyUserId_returns_validation_error()
+    public async Task MyOrganisations_emptyUserId_returns_forbidden()
     {
         // Arrange
         var query = new { query = "{ myOrganisations(userId: \"00000000-0000-0000-0000-000000000000\") { id } }" };
@@ -353,7 +352,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         // Assert - GraphQL returns the stable validation code for empty Guid.
         var errors = GetErrors(content);
         Assert.NotNull(errors);
-        Assert.Equal("VALIDATION_FAILED", errors.Value[0].GetProperty("extensions").GetProperty("code").GetString());
+        Assert.Equal("FORBIDDEN", errors.Value[0].GetProperty("extensions").GetProperty("code").GetString());
     }
 
     [Fact]
@@ -361,6 +360,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     {
         // Arrange
         var userId = Guid.NewGuid();
+        _client.SignIn(_factory, userId);
         var query = new
         {
             query = $@"
@@ -390,6 +390,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     {
         // Arrange - create organisation + owner membership
         var creatorId = Guid.NewGuid();
+        _client.SignIn(_factory, creatorId);
         var inviteeHash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("invitee@example.com"));
         var tokenHash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("secure-token-123"));
         var expiresAt = DateTime.UtcNow.AddDays(7);
@@ -485,6 +486,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     {
         // Arrange - create organisation with Owner and a Recruiter
         var ownerId = Guid.NewGuid();
+        _client.SignIn(_factory, ownerId);
         var recruiterId = Guid.NewGuid();
         var inviteeHash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("other@example.com"));
         var tokenHash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("token-456"));
@@ -539,6 +541,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
                     }}
                 }}"
         };
+        _client.SignIn(_factory, recruiterId);
         var response = await _client.PostAsJsonAsync("/graphql", inviteMutation);
         response.EnsureSuccessStatusCode();
         var content = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -551,7 +554,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     }
 
     [Fact]
-    public async Task InviteMember_empty_organisationId_returns_validation_error()
+    public async Task InviteMember_empty_organisationId_returns_forbidden()
     {
         // Arrange - use byte array format for hash fields
         var inviteeHash = new byte[] { 0x61, 0x62, 0x63 }; // "abc"
@@ -582,11 +585,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         var response = await _client.PostAsJsonAsync("/graphql", mutation);
         var content = await response.Content.ReadFromJsonAsync<JsonElement>();
 
-        // Assert
-        Assert.Null(GetErrors(content));
-        var result = GetData(content).GetProperty("inviteMember");
-        Assert.False(result.GetProperty("isSuccess").GetBoolean());
-        Assert.Equal("VALIDATION_FAILED", result.GetProperty("errorCode").GetString());
+        TestGraphQL.AssertError(content, "FORBIDDEN");
     }
 
     [Fact]
@@ -594,6 +593,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     {
         // Arrange - create organisation + owner, then invite two members
         var ownerId = Guid.NewGuid();
+        _client.SignIn(_factory, ownerId);
         var hash1 = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("user1@example.com"));
         var hash2 = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("user2@example.com"));
         var tokenHash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("token"));
@@ -649,6 +649,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     {
         // Arrange - create organisation + owner
         var ownerId = Guid.NewGuid();
+        _client.SignIn(_factory, ownerId);
         var outsiderId = Guid.NewGuid();
 
         var createMutation = new
@@ -678,6 +679,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
                     }}
                 }}"
         };
+        _client.SignIn(_factory, outsiderId);
         var response = await _client.PostAsJsonAsync("/graphql", query);
 
         // Assert - GraphQL returns an error (not a successful response with data)
@@ -688,8 +690,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         var error = errors.Value[0];
         // Error message should indicate authorization failure
         var message = error.GetProperty("message").GetString();
-        Assert.Contains("Owner", message);
-        Assert.Contains("Admin", message);
+        Assert.Equal("FORBIDDEN", error.GetProperty("extensions").GetProperty("code").GetString());
     }
 
     [Fact]
@@ -697,6 +698,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     {
         // Arrange - create organisation + owner, invite a viewer, then accept
         var ownerId = Guid.NewGuid();
+        _client.SignIn(_factory, ownerId);
         var inviteeId = Guid.NewGuid();
         var inviteeHash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("invitee@example.com"));
         var tokenHash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("accept-token"));
@@ -740,6 +742,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
                     }}
                 }}"
         };
+        _client.SignIn(_factory, inviteeId);
         var acceptResponse = await _client.PostAsJsonAsync("/graphql", acceptMutation);
         acceptResponse.EnsureSuccessStatusCode();
         var acceptContent = await acceptResponse.Content.ReadFromJsonAsync<JsonElement>();
@@ -758,6 +761,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     {
         // Arrange - create organisation, invite, accept once
         var ownerId = Guid.NewGuid();
+        _client.SignIn(_factory, ownerId);
         var inviteeId = Guid.NewGuid();
         var inviteeHash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("idem@example.com"));
         var tokenHash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("idem-token"));
@@ -798,6 +802,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
                     }}
                 }}"
         };
+        _client.SignIn(_factory, inviteeId);
         var firstResponse = await _client.PostAsJsonAsync("/graphql", firstAccept);
         firstResponse.EnsureSuccessStatusCode();
         var firstContent = await firstResponse.Content.ReadFromJsonAsync<JsonElement>();
@@ -864,6 +869,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     {
         // Arrange - create organisation + owner, invite a member
         var ownerId = Guid.NewGuid();
+        _client.SignIn(_factory, ownerId);
         var inviteeHash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("revoke@example.com"));
         var tokenHash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("revoke-token"));
         var expiresAt = DateTime.UtcNow.AddDays(7);
@@ -936,6 +942,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     {
         // Arrange - create organisation with Owner and a Viewer member (who accepted their invite)
         var ownerId = Guid.NewGuid();
+        _client.SignIn(_factory, ownerId);
         var viewerId = Guid.NewGuid();
         var inviteeHash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("viewer@example.com"));
         var tokenHash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("viewer-token"));
@@ -975,8 +982,10 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
                     }}
                 }}"
         };
+        _client.SignIn(_factory, viewerId);
         await _client.PostAsJsonAsync("/graphql", acceptMutation);
 
+        _client.SignIn(_factory, ownerId);
         // Now invite a second person
         var secondInviteeHash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("second@example.com"));
         var secondTokenHash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("second-token"));
@@ -998,6 +1007,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
                     }}
                 }}"
         };
+        _client.SignIn(_factory, viewerId);
         var response = await _client.PostAsJsonAsync("/graphql", revokeMutation);
         response.EnsureSuccessStatusCode();
         var content = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -1045,6 +1055,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     {
         // Arrange
         var ownerId = Guid.NewGuid();
+        _client.SignIn(_factory, ownerId);
         var inviteeHash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("privacy@example.com"));
         var tokenHash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("privacy-token"));
         var expiresAt = DateTime.UtcNow.AddDays(7);

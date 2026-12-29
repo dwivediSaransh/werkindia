@@ -19,6 +19,7 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
     public TaxonomyLookupIntegrationTests(SqlServerContainerFixture fixture)
     {
         _fixture = fixture;
+        _fixture.ResetDatabase();
     }
 
     private AppDbContext CreateContext()
@@ -31,7 +32,7 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
     private async Task SeedTaxonomyDataAsync(AppDbContext context)
     {
         var repoRoot = GetRepoRoot();
-        
+
         // Seed taxonomy version and core entities
         var seedJson1 = await File.ReadAllTextAsync(System.IO.Path.Combine(repoRoot, "src", "backend", "IndiaWorks.Infrastructure",
             "Persistence", "Seed", "create-versioned-taxonomy-seed-importer.json"));
@@ -72,7 +73,7 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
 
     // ── Taxonomy Version Tests ────────────────────────────────────────────────
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task TaxonomyVersion_AfterSeed_ActiveVersionExists()
     {
         await using var context = CreateContext();
@@ -92,7 +93,7 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
 
     // ── Job Family Tests ──────────────────────────────────────────────────────
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task JobFamilies_AfterSeed_ReturnsAllFiveFamilies()
     {
         await using var context = CreateContext();
@@ -106,7 +107,7 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
             .ToListAsync();
 
         Assert.Equal(5, families.Count);
-        
+
         var codes = families.Select(f => f.Code).ToHashSet();
         Assert.Contains("DELIVERY", codes);
         Assert.Contains("TECHNICIAN", codes);
@@ -115,7 +116,7 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
         Assert.Contains("HEALTHCARE", codes);
     }
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task JobFamilies_FilterByTaxonomyVersion_ReturnsCorrectSubset()
     {
         await using var context = CreateContext();
@@ -135,7 +136,7 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
         Assert.All(families, f => Assert.Equal(activeVersion.Id, f.TaxonomyVersionId));
     }
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task JobFamilies_SearchByName_ReturnsMatchingFamilies()
     {
         await using var context = CreateContext();
@@ -154,7 +155,7 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
 
     // ── Role Tests ────────────────────────────────────────────────────────────
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task Roles_AfterSeed_ReturnsCanonicalRoles()
     {
         await using var context = CreateContext();
@@ -171,7 +172,7 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
         // industrial-technician, facilities-maintenance-technician, professional-consultant, registered-nurse
         // Plus driver/delivery specialisations may have additional roles
         Assert.True(roles.Count >= 7);
-        
+
         var slugs = roles.Select(r => r.Slug).ToHashSet();
         Assert.Contains("courier-driver", slugs);
         Assert.Contains("package-handler", slugs);
@@ -182,7 +183,7 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
         Assert.Contains("registered-nurse", slugs);
     }
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task Roles_FilterByJobFamily_ReturnsCorrectRoles()
     {
         await using var context = CreateContext();
@@ -198,15 +199,15 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
             .Where(r => r.JobFamilyId == deliveryFamily.Id && r.IsActive)
             .ToListAsync();
 
-        Assert.Equal(2, roles.Count); // courier-driver, package-handler
+        Assert.Equal(3, roles.Count); // delivery-driver, courier-driver, package-handler
         Assert.All(roles, r => Assert.Equal(deliveryFamily.Id, r.JobFamilyId));
-        
+
         var slugs = roles.Select(r => r.Slug).ToHashSet();
         Assert.Contains("courier-driver", slugs);
         Assert.Contains("package-handler", slugs);
     }
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task Roles_SearchByCanonicalName_ReturnsMatchingRoles()
     {
         await using var context = CreateContext();
@@ -222,7 +223,7 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
         Assert.All(roles, r => Assert.Contains("Driver", r.CanonicalName));
     }
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task Roles_IncludeJobFamily_WhenProjected()
     {
         await using var context = CreateContext();
@@ -241,7 +242,7 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
 
     // ── Specialisation Tests ──────────────────────────────────────────────────
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task Specialisations_AfterSeed_ReturnsAllSpecialisations()
     {
         await using var context = CreateContext();
@@ -257,7 +258,7 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
         Assert.True(specs.Count >= 10);
     }
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task Specialisations_FilterByRole_ReturnsCorrectSpecialisations()
     {
         await using var context = CreateContext();
@@ -277,7 +278,7 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
         Assert.All(specs, s => Assert.Equal(courierDriverRole.Id, s.RoleId));
     }
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task Specialisations_IncludeRole_WhenProjected()
     {
         await using var context = CreateContext();
@@ -296,7 +297,7 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
 
     // ── Skill Tests ────────────────────────────────────────────────────────────
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task Skills_AfterSeed_ReturnsSeededSkills()
     {
         await using var context = CreateContext();
@@ -309,10 +310,10 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
             .ToListAsync();
 
         Assert.NotEmpty(skills);
-        Assert.Contains(skills, s => s.Code == "DRV_SAFE");
+        Assert.Contains(skills, s => s.Code == "DRIVING_LIGHT_VEHICLE");
     }
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task Skills_FilterByTaxonomyVersion_ReturnsCorrectSkills()
     {
         await using var context = CreateContext();
@@ -334,7 +335,7 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
 
     // ── Work Context Tests ────────────────────────────────────────────────────
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task WorkContexts_AfterSeed_ReturnsSeededContexts()
     {
         await using var context = CreateContext();
@@ -347,10 +348,10 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
             .ToListAsync();
 
         Assert.NotEmpty(contexts);
-        Assert.Contains(contexts, w => w.Code == "SHIFT_DAY");
+        Assert.Contains(contexts, w => w.Code == "LMV_DELIVERY");
     }
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task WorkContexts_FilterByRole_ReturnsCorrectContexts()
     {
         await using var context = CreateContext();
@@ -372,7 +373,7 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
 
     // ── Credential Type Tests ─────────────────────────────────────────────────
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task CredentialTypes_AfterSeed_ReturnsSeededCredentials()
     {
         await using var context = CreateContext();
@@ -389,7 +390,7 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
 
     // ── Asset Type Tests ──────────────────────────────────────────────────────
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task AssetTypes_AfterSeed_ReturnsSeededAssets()
     {
         await using var context = CreateContext();
@@ -406,7 +407,7 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
 
     // ── Role Alias Tests ──────────────────────────────────────────────────────
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task RoleAliases_AfterSeed_ReturnsSeededAliases()
     {
         await using var context = CreateContext();
@@ -421,7 +422,7 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
         Assert.NotEmpty(aliases);
     }
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task RoleAliases_ReferenceValidRole()
     {
         await using var context = CreateContext();
@@ -440,7 +441,7 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
 
     // ── Geography Tests ───────────────────────────────────────────────────────
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task Geographies_AfterSeed_ReturnsIndianGeography()
     {
         await using var context = CreateContext();
@@ -452,7 +453,7 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
             .ToListAsync();
 
         Assert.NotEmpty(geographies);
-        
+
         // Should have Country (India), States, and Cities
         var types = geographies.Select(g => g.Type).ToHashSet();
         Assert.Contains(GeographyType.Country, types);
@@ -460,7 +461,7 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
         Assert.Contains(GeographyType.City, types);
     }
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task Geographies_FilterByType_ReturnsCorrectTypes()
     {
         await using var context = CreateContext();
@@ -473,11 +474,11 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
             .OrderBy(g => g.Name)
             .ToListAsync();
 
-        Assert.True(states.Count >= 28); // 28 states + 8 UTs = 36, but seed may have subset
+        Assert.Equal(8, states.Count); // The approved starter dataset contains eight representative states.
         Assert.All(states, s => Assert.Equal(GeographyType.State, s.Type));
     }
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task GeographyHierarchy_ParentChildRelationships_Intact()
     {
         await using var context = CreateContext();
@@ -499,7 +500,7 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
         Assert.All(children, c => Assert.Equal(GeographyType.State, c.Type));
     }
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task Geographies_SearchByName_ReturnsMatchingResults()
     {
         await using var context = CreateContext();
@@ -517,7 +518,7 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
 
     // ── Complex Query Tests (simulating GraphQL resolver patterns) ────────────
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task JobFamily_WithRoles_WithSpecialisations_FullHierarchyQuery()
     {
         await using var context = CreateContext();
@@ -540,11 +541,11 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
             .Where(s => roleIds.Contains(s.RoleId) && s.IsActive)
             .ToListAsync();
 
-        Assert.Equal(2, roles.Count);
+        Assert.Equal(3, roles.Count);
         Assert.NotEmpty(specialisations);
     }
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task Role_WithWorkContexts_AndSkills_ComplexQuery()
     {
         await using var context = CreateContext();
@@ -575,7 +576,7 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
 
     // ── Performance/Index Verification Tests ──────────────────────────────────
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task JobFamilies_IndexOnCode_UsedForLookup()
     {
         await using var context = CreateContext();
@@ -591,7 +592,7 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
         Assert.Equal("Delivery", family!.Name);
     }
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task Roles_IndexOnSlug_UsedForLookup()
     {
         await using var context = CreateContext();
@@ -608,7 +609,7 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
 
     // ── Sensitive Data Not Exposed ────────────────────────────────────────────
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task TaxonomyQueries_DoNotExposeInternalIds_InPublicProjections()
     {
         await using var context = CreateContext();
@@ -619,16 +620,16 @@ public sealed class TaxonomyLookupIntegrationTests : IClassFixture<SqlServerCont
         var projection = await context.JobFamilies
             .AsNoTracking()
             .Where(j => j.IsActive)
-            .Select(j => new 
-            { 
-                j.Code, 
-                j.Name, 
-                Version = j.TaxonomyVersion!.SemanticVersion 
+            .Select(j => new
+            {
+                j.Code,
+                j.Name,
+                Version = j.TaxonomyVersion!.SemanticVersion
             })
             .ToListAsync();
 
         Assert.Equal(5, projection.Count);
-        Assert.All(projection, p => 
+        Assert.All(projection, p =>
         {
             Assert.False(string.IsNullOrEmpty(p.Code));
             Assert.False(string.IsNullOrEmpty(p.Name));

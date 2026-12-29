@@ -39,3 +39,7 @@ Independent acceptance is pending. This evidence does not self-approve delivery 
 ## Rollback
 
 Revert the scoped migration commit through review; original branch `codex/iw8-028-firebase-mobile-otp` and original revision `403a09faedcbe374482c88daf8d7f8e1634fbb85` remain unchanged. Do not reset or clean another owner's files.
+
+## Canonical qualification follow-up
+
+The focused branch starts at canonical main. Selected IW8-278 signed-actor and isolated SQL fixture repairs were reused from their preserved commit; the Firebase feature remains excluded. Application 768, domain 708 and architecture 1 checks pass. Full LocalDB integration returned 565 pass and two obsolete release-GO document assertions; all four corrected release-hold checks pass on rerun. The 2,044-check combined coverage has no skips. The production NO GO decision and missing human sign-offs remain unchanged. Owner explicitly requested self-review for this integration; no independent review is claimed.

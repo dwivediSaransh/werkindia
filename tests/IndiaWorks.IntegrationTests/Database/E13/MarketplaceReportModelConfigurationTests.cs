@@ -18,6 +18,7 @@ public sealed class MarketplaceReportModelConfigurationTests : IClassFixture<Sql
     public MarketplaceReportModelConfigurationTests(SqlServerContainerFixture fixture)
     {
         _fixture = fixture;
+        _fixture.ResetDatabase();
     }
 
     [Fact]

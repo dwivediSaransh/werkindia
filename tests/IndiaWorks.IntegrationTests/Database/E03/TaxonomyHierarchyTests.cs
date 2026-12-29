@@ -12,9 +12,10 @@ public sealed class TaxonomyHierarchyTests : IClassFixture<SqlServerContainerFix
     public TaxonomyHierarchyTests(SqlServerContainerFixture fixture)
     {
         _fixture = fixture;
+        _fixture.ResetDatabase();
     }
 
-    [Fact(Skip = "Testcontainers SQL Server is not available. Ensure Docker is running.")]
+    [Fact]
     public async Task CleanSqlServer_MigrationAppliesAndTaxonomyPersistsAndQueries()
     {
         var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();
@@ -70,7 +71,7 @@ public sealed class TaxonomyHierarchyTests : IClassFixture<SqlServerContainerFix
         Assert.Equal(freshRole.Id, freshWorkContext.RoleId);
     }
 
-    [Fact(Skip = "Testcontainers SQL Server is not available. Ensure Docker is running.")]
+    [Fact]
     public async Task CleanSqlServer_RejectsDuplicateJobFamilyCodeWithinVersion()
     {
         var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();
@@ -95,7 +96,7 @@ public sealed class TaxonomyHierarchyTests : IClassFixture<SqlServerContainerFix
         });
     }
 
-    [Fact(Skip = "Testcontainers SQL Server is not available. Ensure Docker is running.")]
+    [Fact]
     public async Task CleanSqlServer_RejectsDuplicateRoleSlugWithinVersion()
     {
         var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();
@@ -105,10 +106,12 @@ public sealed class TaxonomyHierarchyTests : IClassFixture<SqlServerContainerFix
         await context.Database.MigrateAsync();
 
         var version = TaxonomyVersion.Create("1.0.0", DateTime.UtcNow, TaxonomyVersionStatus.Active);
-        var family = JobFamily.Create("ENG", "Engineering", version.Id);
-
         context.TaxonomyVersions.Add(version);
+        await context.SaveChangesAsync();
+        var family = JobFamily.Create("ENG", "Engineering", version.Id);
         context.JobFamilies.Add(family);
+        await context.SaveChangesAsync();
+
         await context.SaveChangesAsync();
 
         var first = Role.Create("Backend Engineer", "backend-engineer", family.Id, version.Id);
@@ -123,7 +126,7 @@ public sealed class TaxonomyHierarchyTests : IClassFixture<SqlServerContainerFix
         });
     }
 
-    [Fact(Skip = "Testcontainers SQL Server is not available. Ensure Docker is running.")]
+    [Fact]
     public async Task CleanSqlServer_RejectsDuplicateRoleAliasWithinRole()
     {
         var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();
@@ -133,12 +136,15 @@ public sealed class TaxonomyHierarchyTests : IClassFixture<SqlServerContainerFix
         await context.Database.MigrateAsync();
 
         var version = TaxonomyVersion.Create("1.0.0", DateTime.UtcNow, TaxonomyVersionStatus.Active);
-        var family = JobFamily.Create("ENG", "Engineering", version.Id);
-        var role = Role.Create("Backend Engineer", "backend-engineer", family.Id, version.Id);
-
         context.TaxonomyVersions.Add(version);
+        await context.SaveChangesAsync();
+        var family = JobFamily.Create("ENG", "Engineering", version.Id);
         context.JobFamilies.Add(family);
+        await context.SaveChangesAsync();
+        var role = Role.Create("Backend Engineer", "backend-engineer", family.Id, version.Id);
         context.Roles.Add(role);
+        await context.SaveChangesAsync();
+
         await context.SaveChangesAsync();
 
         var first = RoleAlias.Create(role.Id, "backend dev");
@@ -153,7 +159,7 @@ public sealed class TaxonomyHierarchyTests : IClassFixture<SqlServerContainerFix
         });
     }
 
-    [Fact(Skip = "Testcontainers SQL Server is not available. Ensure Docker is running.")]
+    [Fact]
     public async Task CleanSqlServer_CascadeDeletesRoleAliasesWhenRoleIsDeleted()
     {
         var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();
@@ -163,15 +169,18 @@ public sealed class TaxonomyHierarchyTests : IClassFixture<SqlServerContainerFix
         await context.Database.MigrateAsync();
 
         var version = TaxonomyVersion.Create("1.0.0", DateTime.UtcNow, TaxonomyVersionStatus.Active);
+        context.TaxonomyVersions.Add(version);
+        await context.SaveChangesAsync();
         var family = JobFamily.Create("ENG", "Engineering", version.Id);
+        context.JobFamilies.Add(family);
+        await context.SaveChangesAsync();
         var role = Role.Create("Backend Engineer", "backend-engineer", family.Id, version.Id);
+        context.Roles.Add(role);
+        await context.SaveChangesAsync();
         var alias = RoleAlias.Create(role.Id, "backend dev");
         var spec = Specialisation.Create(role.Id, "Distributed Systems", "DS");
         var workContext = WorkContext.Create(role.Id, "SHIFT_DAYTIME", "Daytime Shift");
 
-        context.TaxonomyVersions.Add(version);
-        context.JobFamilies.Add(family);
-        context.Roles.Add(role);
         context.RoleAliases.Add(alias);
         context.Specialisations.Add(spec);
         context.WorkContexts.Add(workContext);

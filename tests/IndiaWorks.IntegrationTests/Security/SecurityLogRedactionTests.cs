@@ -90,6 +90,7 @@ public sealed class SecurityLogRedactionTests : IClassFixture<WebApplicationFact
 
             builder.ConfigureServices(services =>
             {
+                services.AddScoped<IAccountRegistrationRepository, TestAccountRegistration>();
                 services.AddSingleton<IOtpChallengeRepository, InMemoryOtpChallengeRepository>();
                 services.AddSingleton<IOtpSender, DevelopmentOtpSender>();
             });
@@ -100,7 +101,7 @@ public sealed class SecurityLogRedactionTests : IClassFixture<WebApplicationFact
     public async Task RequestOtp_DoesNotLog_RawOtp_Or_SensitiveTokens()
     {
         var client = _factory.CreateClient();
-        var accountId = Guid.NewGuid();
+        var accountId = TestAccountRegistration.AccountId;
         var rawPhone = "+919876543210";
 
         var payload = new RequestOtpRequest(

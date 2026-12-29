@@ -20,7 +20,7 @@ public sealed class SqlServerContainerFixture : IAsyncLifetime
         SqlConnectionStringBuilder settings;
         if (!string.IsNullOrWhiteSpace(local))
         {
-            if (local != "lpc:localhost" && local != "localhost" && local != ".\\SQLEXPRESS")
+            if (local != "lpc:localhost" && local != "localhost" && local != ".\\SQLEXPRESS" && local != @"(localdb)\MSSQLLocalDB")
                 throw new InvalidOperationException("Test SQL endpoint must be an explicitly selected local instance.");
             settings = new() { DataSource = local, IntegratedSecurity = true, TrustServerCertificate = true };
         }
