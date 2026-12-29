@@ -2,7 +2,9 @@
 
 ## Required pull request verification
 
-The [Jobleu verification workflow](../../.github/workflows/jobleu-verification.yml) runs for pull requests targeting `main`. It builds and tests the complete .NET solution against disposable Testcontainers SQL where required, builds and tests Angular, audits production npm dependencies, and validates the canonical backlog. The required `Jobleu release verification` job succeeds only when all three jobs succeed. After each merge, update the next pull request from `main` if GitHub requires it and wait for verification of its new merge candidate. Merge in order #2, #4, #3 using the protected branch process.
+The [Jobleu verification workflow](../../.github/workflows/jobleu-verification.yml) runs for pull requests targeting `main`. It builds and tests the complete .NET solution on the Windows runner using disposable SQL Server LocalDB databases, builds and tests Angular, audits production npm dependencies, and validates the canonical backlog. The required `Jobleu release verification` job succeeds only when all three jobs succeed. After each merge, update the next pull request from `main` if GitHub requires it and wait for verification of its new merge candidate. Merge in order #2, #4, #3 using the protected branch process.
+
+The [initial hosted run](https://github.com/dwivediSaransh/werkindia/actions/runs/52513671225) exposed Windows-specific path handling in architecture tests and SQL authentication or endpoint failures on Ubuntu. The backend job now runs on Windows with an explicit LocalDB instance. Four tests that previously connected directly to a workstation SQL instance now use the shared fixture, which creates a unique database per test class. All test assertions remain in place.
 
 The two existing production gates remain in the full integration suite. The release decision and the open items needed for approval are tracked in the [final UAT checklist](FINAL_RELEASE_GO_NO_GO_CHECKLIST.md). Production activation also requires the separately verified canonical commit and the existing artifact, target and rollback evidence.
 
