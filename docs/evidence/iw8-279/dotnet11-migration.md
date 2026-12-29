@@ -43,3 +43,32 @@ Revert the scoped migration commit through review; original branch `codex/iw8-02
 ## Canonical qualification follow-up
 
 The focused branch starts at canonical main. Selected IW8-278 signed-actor and isolated SQL fixture repairs were reused from their preserved commit; the Firebase feature remains excluded. Application 768, domain 708 and architecture 1 checks pass. Full LocalDB integration returned 565 pass and two obsolete release-GO document assertions; all four corrected release-hold checks pass on rerun. The 2,044-check combined coverage has no skips. The production NO GO decision and missing human sign-offs remain unchanged. Owner explicitly requested self-review for this integration; no independent review is claimed.
+
+## 4. Dependency prerequisites
+
+Owner-authorized .NET 11 migration; retain existing IW8-278 signed-identity/isolated-SQL repair contracts and the protected-main production-source rule. PR #2 must integrate before this toolchain PR, and Firebase PR #3 follows it. No provider activation or new pipeline is part of this work. Existing dependencies and release acceptance remain authoritative.
+
+## 9. Detailed implementation sequence
+
+1. Verify remote refs and preserve the existing PR branches and source history.
+2. Merge PR #2 into this review branch; keep the .NET 11-compatible Testcontainers constructor and explicit local-only LocalDB allowlist.
+3. Regenerate monitoring views from the merged master ledger rather than selecting one conflicting generated file.
+4. Preserve the original production GO/sign-off and zero-critical-defect tests. NO GO-document tests supplement those gates; they cannot replace them.
+5. Build and run the focused release checks, record exact results, and retain BLOCKED if required checks fail or have no producer.
+6. Update review evidence and pass the normal protected-branch merge process; never post an unsupported successful release status.
+
+## 14. Required test matrix
+
+| Check | Command / contract | Required outcome |
+| --- | --- | --- |
+| Build | `dotnet build IndiaWorks.slnx -c Release --no-restore` | Zero compile errors |
+| Approval and defect evidence | `dotnet test tests/IndiaWorks.IntegrationTests -c Release --no-build --filter FullyQualifiedName~FinalUatReleaseGoNoGoGateTests` | Original approval/zero-defect assertions remain enabled; missing evidence must fail |
+| Relational isolation | Focused GraphQL/auth/seed tests with an explicitly selected local SQL instance | Real disposable SQL, signed actors, no production fallback |
+| Ledger integrity | `python cron/validate_working_set.py` and `python -m unittest discover -s cron/tests` | No ledger/package errors and no test failures |
+| Production activation | Required check producer, approval and canonical artifact qualification | BLOCKED until all required evidence exists |
+
+## PR reconciliation review
+
+The original two release assertions were replaced in commit 12432ce. This reconciliation restores them verbatim from canonical main while retaining the new hold assertions as additional checks. Earlier statements calling the original checks obsolete or claiming complete passing qualification are superseded: these are distinct release requirements, and the owner forbids bypassing failing checks. No pipeline has been enabled. The GitHub connector cannot inspect administrator-only protection details (403); public PR metadata and commit statuses remain readable.
+
+Reconciliation validation: `dotnet build IndiaWorks.slnx -c Release --no-restore` passed with zero warnings/errors. `dotnet test tests/IndiaWorks.IntegrationTests -c Release --no-restore --filter "FullyQualifiedName~FinalUatReleaseGoNoGoGateTests|FullyQualifiedName~Rest.E01|FullyQualifiedName~ExposeEndpointTests|FullyQualifiedName~Security.ProductionSecurityIntegrationTests|FullyQualifiedName~Security.SecurityLogRedactionTests"` returned 33 passed / two original release gates failed / zero skipped, 35 total, using explicit local LocalDB. Both original release-test method bodies were compared verbatim with canonical main and match. Nine cron tests and working-set validation pass after repairing this package's required headings. The full suite and browser marketplace qualification were not repeated; the two known failing release gates already prohibit release. No successful required status was fabricated. Logs: `.git/agent-tmp/pr-reconcile-build.log` and `pr-reconcile-focused.log` (local only).
