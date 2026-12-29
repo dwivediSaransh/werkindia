@@ -11,7 +11,7 @@ public sealed class PackageBaselineTests
         var root = FindRepositoryRoot();
 
         using var globalJson = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "global.json")));
-        Assert.Equal("10.0.401", globalJson.RootElement.GetProperty("sdk").GetProperty("version").GetString());
+        Assert.Equal("11.0.101", globalJson.RootElement.GetProperty("sdk").GetProperty("version").GetString());
 
         var packages = XDocument.Load(Path.Combine(root, "Directory.Packages.props"))
             .Descendants("PackageVersion")

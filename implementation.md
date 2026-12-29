@@ -39,7 +39,7 @@ If an agent finds a material contradiction, stop the story and report it rather 
 
 ### Backend
 
-- .NET **10 LTS**, ASP.NET Core 10, C# 14.
+- .NET **11**, ASP.NET Core 11, pinned SDK **11.0.101** (owner-authorized IW8-279 migration).
 - Hot Chocolate **16.6.7 stable**.
 - EF Core **10.0.12**, SQL Server provider.
 - Modular monolith. Do not create microservices in this implementation backlog.

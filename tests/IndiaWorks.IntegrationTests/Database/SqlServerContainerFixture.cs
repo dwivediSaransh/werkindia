@@ -20,14 +20,14 @@ public sealed class SqlServerContainerFixture : IAsyncLifetime
         SqlConnectionStringBuilder settings;
         if (!string.IsNullOrWhiteSpace(local))
         {
-            if (local != "lpc:localhost" && local != "localhost" && local != ".\\SQLEXPRESS")
+            if (local != "lpc:localhost" && local != "localhost" && local != ".\\SQLEXPRESS" && local != @"(localdb)\MSSQLLocalDB")
                 throw new InvalidOperationException("Test SQL endpoint must be an explicitly selected local instance.");
             settings = new() { DataSource = local, IntegratedSecurity = true, TrustServerCertificate = true };
         }
         else
         {
             var password = "Test!" + Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
-            container = new ContainerBuilder().WithImage("mcr.microsoft.com/mssql/server:2022-CU16-ubuntu-22.04")
+            container = new ContainerBuilder("mcr.microsoft.com/mssql/server:2022-CU16-ubuntu-22.04")
                 .WithEnvironment("ACCEPT_EULA", "Y").WithEnvironment("MSSQL_SA_PASSWORD", password)
                 .WithPortBinding(1433, true)
                 .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("SQL Server is now ready for client connections."))
