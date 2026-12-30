@@ -1,6 +1,6 @@
 import { Injectable, signal, computed, inject, WritableSignal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
-import { firstValueFrom, Observable } from 'rxjs';
+import { filter, firstValueFrom, Observable } from 'rxjs';
 import {
   GeographyType as GeneratedGeographyType,
   JobFamiliesDocument,
@@ -54,6 +54,7 @@ interface TaxonomyQueryResult<TData> {
   data?: TData | null;
   error?: unknown;
   errors?: readonly unknown[];
+  loading?: boolean;
 }
 
 // ── Service ──────────────────────────────────────────────────────────────────
@@ -314,7 +315,9 @@ export class TaxonomyLookupService {
     cache.update((c) => ({ ...c, loading: true, error: null, errorCode: null }));
 
     try {
-      const result = await firstValueFrom(queryRef.valueChanges);
+      const result = await firstValueFrom(
+        queryRef.valueChanges.pipe(filter((value) => !value.loading)),
+      );
       const resultErrors = result.errors ?? this.extractGraphQLErrors(result.error);
       if (result.error || (resultErrors && resultErrors.length > 0)) {
         const sourceError = result.error ?? resultErrors?.[0];

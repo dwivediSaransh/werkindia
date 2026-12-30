@@ -20,6 +20,12 @@ import {
   JobDescriptionPreviewResult,
   JobDraftSaveResult,
 } from '../build-job-description-preview-and-save-draft-step/build-job-description-preview-and-save-draft-step.component';
+import {
+  BuildVacancyUrgencyAndJobLocationWizardStepComponent,
+  DraftUrgency,
+  DraftWorkLocation,
+  isValidHiringRadius,
+} from '../build-vacancy-urgency-and-job-location-wizard-step/build-vacancy-urgency-and-job-location-wizard-step.component';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -76,13 +82,29 @@ const WIZARD_STEPS: WizardStep[] = [
 
 const DRAFT_STORAGE_KEY = 'indiaworks_job_draft_id';
 const DRAFTS_LIST_KEY = 'indiaworks_job_drafts';
+const SAVED_LOCATIONS = gql`
+  query ResumeDraftLocations($jobPostingId: UUID!, $organisationId: UUID!) {
+    jobPublicationDetails(jobPostingId: $jobPostingId, organisationId: $organisationId) {
+      locations {
+        geographyId
+        name
+        candidateRadiusKm
+      }
+    }
+  }
+`;
 
 // ── Component ──────────────────────────────────────────────────────────────
 
 @Component({
   selector: 'iw-create-angular-employer-job-wizard-shell',
   standalone: true,
-  imports: [FormsModule, RouterLink, BuildJobDescriptionPreviewAndSaveDraftStepComponent],
+  imports: [
+    FormsModule,
+    RouterLink,
+    BuildJobDescriptionPreviewAndSaveDraftStepComponent,
+    BuildVacancyUrgencyAndJobLocationWizardStepComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './create-angular-employer-job-wizard-shell.component.html',
   styleUrl: './create-angular-employer-job-wizard-shell.component.scss',
@@ -113,6 +135,12 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit {
   description = '';
   engagementMode = 'FullTime';
   vacancyCount = 1;
+  urgency: DraftUrgency = 'Normal';
+  readonly locations = signal<DraftWorkLocation[] | null>(null);
+  readonly locationsLoading = signal(false);
+  readonly locationsError = signal(false);
+  private locationRequest = 0;
+  private locationsEdited = false;
 
   readonly vm = signal<ViewModel>({
     state: 'loading',
@@ -163,6 +191,10 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit {
 
   readonly hasDrafts = computed(() => this.vm().drafts.length > 0);
   readonly draftId = computed(() => this.vm().draftId);
+  readonly savedDraftId = computed(() => {
+    const id = this.vm().draftId;
+    return id?.includes('-') ? id : null;
+  });
   readonly errorMessage = computed(() => this.vm().errorMessage);
   readonly errorCode = computed(() => this.vm().errorCode);
   readonly submitLoading = computed(() => this.vm().submitLoading);
@@ -226,7 +258,7 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit {
     return {
       organisationId: this.organisationId,
       callerUserAccountId: this.session.userId() ?? '',
-      jobPostingId: this.vm().draftId?.includes('-') ? this.vm().draftId : null,
+      jobPostingId: this.savedDraftId(),
       title: this.title,
       description: this.description,
       engagementMode: this.engagementMode,
@@ -234,8 +266,14 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit {
       vacancyCount: this.vacancyCount,
       specialisationId: null,
       workContextId: null,
-      urgency: 'Normal',
+      urgency: this.urgency,
       expiresAt: null,
+      locations: this.locationsEdited
+        ? this.locations()?.map(({ geographyId, candidateRadiusKm }) => ({
+            geographyId,
+            candidateRadiusKm,
+          }))
+        : undefined,
       summary: [
         {
           id: 'role',
@@ -244,7 +282,21 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit {
             this.roles().find((role) => role.id === Number(this.roleId))?.canonicalName ?? '',
           ],
         },
-        { id: 'vacancy', label: 'Vacancies', items: [String(this.vacancyCount)] },
+        {
+          id: 'vacancy',
+          label: 'Vacancy and locations',
+          items: [
+            'Vacancies: ' + this.vacancyCount,
+            'Urgency: ' + this.urgency,
+            ...(this.locations() ?? []).map(
+              (location) =>
+                location.name +
+                (location.candidateRadiusKm === null
+                  ? ''
+                  : ' · ' + location.candidateRadiusKm + ' km'),
+            ),
+          ],
+        },
       ],
     };
   }
@@ -260,6 +312,7 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit {
       JSON.stringify({ userId: this.session.userId(), organisationId: this.organisationId }),
     );
     const previousId = this.vm().draftId;
+    this.locationsEdited = false;
     this.title = result.title;
     this.vm.update((v) => ({
       ...v,
@@ -438,6 +491,7 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit {
     this.validationMessage.set(null);
     const roleStep = this.vm().currentStep === 'role';
     const vacancyStep = this.vm().currentStep === 'vacancy';
+    if (vacancyStep && this.locationsLoading()) return;
     if (
       (roleStep && (!this.organisationId || !this.title.trim() || Number(this.roleId) <= 0)) ||
       (vacancyStep &&
@@ -452,6 +506,15 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit {
       );
       return;
     }
+    if (
+      vacancyStep &&
+      this.locations()?.some((location) => !isValidHiringRadius(location.candidateRadiusKm))
+    ) {
+      this.validationMessage.set(
+        'Enter a valid hiring radius for each location or leave it blank.',
+      );
+      return;
+    }
     const idx = this.currentStepIndex();
     if (idx < this.vm().steps.length - 1) {
       const nextStep = this.vm().steps[idx + 1];
@@ -462,6 +525,13 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit {
 
   onFieldChanged(): void {
     this.vm.update((v) => ({ ...v, isDirty: true }));
+  }
+
+  onLocationsChanged(locations: DraftWorkLocation[]): void {
+    this.locations.set(locations);
+    this.locationsEdited = true;
+    this.validationMessage.set(null);
+    this.onFieldChanged();
   }
   onDescriptionStepChanged(step: 'description' | 'preview'): void {
     this.vm.update((v) => ({ ...v, currentStep: step, isDirty: true }));
@@ -571,6 +641,12 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit {
     this.roleId = 0;
     this.engagementMode = 'FullTime';
     this.vacancyCount = 1;
+    this.urgency = 'Normal';
+    this.locationRequest++;
+    this.locations.set(null);
+    this.locationsEdited = false;
+    this.locationsLoading.set(false);
+    this.locationsError.set(false);
     this.validationMessage.set(null);
   }
 
@@ -584,6 +660,8 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit {
       this.roleId = input.roleId;
       this.engagementMode = input.engagementMode;
       this.vacancyCount = input.vacancyCount ?? 1;
+      this.urgency =
+        input.urgency === 'High' || input.urgency === 'Urgent' ? input.urgency : 'Normal';
     }
     this.vm.update((v) => ({
       ...v,
@@ -599,6 +677,42 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit {
       errorMessage: null,
     }));
     this.persistDraftId();
+    if (!draft.isNew) void this.loadSavedLocations();
+  }
+
+  async loadSavedLocations(): Promise<void> {
+    const jobPostingId = this.savedDraftId();
+    if (!jobPostingId || this.locationsLoading()) return;
+
+    const request = ++this.locationRequest;
+    this.locationsLoading.set(true);
+    this.locationsError.set(false);
+    try {
+      const result = await firstValueFrom(
+        this.apollo.query<{
+          jobPublicationDetails: {
+            locations: Array<Omit<DraftWorkLocation, 'name'> & { name: string | null }>;
+          } | null;
+        }>({
+          query: SAVED_LOCATIONS,
+          variables: { jobPostingId, organisationId: this.organisationId },
+          fetchPolicy: 'network-only',
+        }),
+      );
+      if (request !== this.locationRequest) return;
+      const locations = result.data?.jobPublicationDetails?.locations;
+      if (result.error || !locations) throw new Error('DRAFT_LOCATIONS_UNAVAILABLE');
+      this.locations.set(
+        locations.map((location) => ({
+          ...location,
+          name: location.name ?? 'Saved location',
+        })),
+      );
+    } catch {
+      if (request === this.locationRequest) this.locationsError.set(true);
+    } finally {
+      if (request === this.locationRequest) this.locationsLoading.set(false);
+    }
   }
 
   private persistDraftState(): void {

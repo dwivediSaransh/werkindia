@@ -1,154 +1,111 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { BuildVacancyUrgencyAndJobLocationWizardStepComponent } from './build-vacancy-urgency-and-job-location-wizard-step.component';
-import { FormsModule } from '@angular/forms';
-import { CommonModule } from '@angular/common';
-import { Apollo } from 'apollo-angular';
+import { ApolloTestingController, ApolloTestingModule } from 'apollo-angular/testing';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  BuildVacancyUrgencyAndJobLocationWizardStepComponent,
+  DraftWorkLocation,
+  isValidHiringRadius,
+} from './build-vacancy-urgency-and-job-location-wizard-step.component';
+
+const LOCALITY: DraftWorkLocation = {
+  geographyId: '11111111-1111-1111-1111-111111111111',
+  name: 'Malad, Mumbai',
+  candidateRadiusKm: null,
+};
+
+const CITY: DraftWorkLocation = {
+  geographyId: '22222222-2222-2222-2222-222222222222',
+  name: 'Mumbai',
+  candidateRadiusKm: 5,
+};
 
 describe('BuildVacancyUrgencyAndJobLocationWizardStepComponent', () => {
-  let component: BuildVacancyUrgencyAndJobLocationWizardStepComponent;
   let fixture: ComponentFixture<BuildVacancyUrgencyAndJobLocationWizardStepComponent>;
+  let component: BuildVacancyUrgencyAndJobLocationWizardStepComponent;
+  let requests: ApolloTestingController;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [BuildVacancyUrgencyAndJobLocationWizardStepComponent, FormsModule, CommonModule],
-      providers: [{ provide: Apollo, useValue: {} }],
+      imports: [BuildVacancyUrgencyAndJobLocationWizardStepComponent, ApolloTestingModule],
     }).compileComponents();
-
     fixture = TestBed.createComponent(BuildVacancyUrgencyAndJobLocationWizardStepComponent);
     component = fixture.componentInstance;
+    requests = TestBed.inject(ApolloTestingController);
     fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  afterEach(() => requests.verify());
+
+  it('searches canonical locations, prevents duplicate searches, and emits a real geography ID', async () => {
+    const changed = vi.fn();
+    component.locationsChange.subscribe(changed);
+    component.searchText = ' Malad ';
+    const searching = component.search();
+    expect(component.results().loading).toBe(true);
+    await component.search();
+    const request = requests.expectOne('Geographies');
+    expect(request.operation.variables).toEqual({ type: 'LOCALITY', search: 'Malad' });
+    request.flush({
+      data: {
+        geographies: [
+          {
+            id: LOCALITY.geographyId,
+            name: 'Malad',
+            type: 'LOCALITY',
+            parentName: 'Mumbai',
+            parentId: CITY.geographyId,
+            parentCode: null,
+            code: null,
+            latitude: null,
+            longitude: null,
+            createdAt: '2026-01-01T00:00:00Z',
+          },
+        ],
+      },
+    });
+    await searching;
+    component.add(LOCALITY.geographyId);
+    expect(changed).toHaveBeenCalledWith([LOCALITY]);
+    fixture.componentRef.setInput('locations', [LOCALITY]);
+    fixture.detectChanges();
+    component.add(LOCALITY.geographyId);
+    expect(changed).toHaveBeenCalledTimes(1);
   });
 
-  it('should transition to wizard state after loading data', async () => {
-    // Wait for ngOnInit to complete and then wait for the delay in loadInitialData
-    await fixture.whenStable();
-    // Wait for the delay (10ms) plus a bit more to ensure the state update has happened
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(component.vm().state).toBe('wizard');
+  it('shows a search error, retries by postal code, and renders empty results', async () => {
+    component.geographyType = 'PIN';
+    component.searchText = '400064';
+    const failure = component.search();
+    requests.expectOne('Geographies').graphqlErrors([{ message: 'Unavailable' }]);
+    await failure;
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role=alert]').textContent).toContain(
+      'Search again',
+    );
+
+    const retry = component.search();
+    const request = requests.expectOne('Geographies');
+    expect(request.operation.variables).toEqual({ type: 'PIN', search: '400064' });
+    request.flush({ data: { geographies: [] } });
+    await retry;
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('No locations match');
   });
 
-  it('should update vacancy count when a vacancy is selected', async () => {
-    // Trigger ngOnInit to load data
-    await fixture.whenStable();
-    // Wait for data to load (10ms delay in loadInitialData plus a bit more)
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    console.log('vacancies:', component.vm().vacancies);
-    component.onVacancySelect('vac_3');
-    expect(component.vm().vacancyCount).toBe('6-10 positions');
-  });
-
-  it('should update urgency level when an urgency is selected', async () => {
-    await fixture.whenStable();
-    // Wait for the data to load (vacancies, urgencies, jobLocations arrays to be non-empty)
-    let attempts = 0;
-    let dataLoaded = false;
-    while (attempts < 10) {
-      const vacancies = component.vm().vacancies;
-      const urgencies = component.vm().urgencies;
-      const jobLocations = component.vm().jobLocations;
-      if (vacancies.length > 0 && urgencies.length > 0 && jobLocations.length > 0) {
-        dataLoaded = true;
-        break;
-      }
-      await new Promise((resolve) => setTimeout(resolve, 10));
-      attempts++;
-    }
-    expect(dataLoaded).toBeTruthy();
-
-    component.onUrgencySelect('urg_2');
-    expect(component.vm().urgencyLevel).toBe('Within 1 month');
-  });
-
-  it('should update job location details when a location is selected', async () => {
-    await fixture.whenStable();
-    // Wait for the data to load (vacancies, urgencies, jobLocations arrays to be non-empty)
-    let attempts = 0;
-    let dataLoaded = false;
-    while (attempts < 10) {
-      const vacancies = component.vm().vacancies;
-      const urgencies = component.vm().urgencies;
-      const jobLocations = component.vm().jobLocations;
-      if (vacancies.length > 0 && urgencies.length > 0 && jobLocations.length > 0) {
-        dataLoaded = true;
-        break;
-      }
-      await new Promise((resolve) => setTimeout(resolve, 10));
-      attempts++;
-    }
-    expect(dataLoaded).toBeTruthy();
-
-    component.onJobLocationSelect('loc_4');
-    expect(component.vm().jobLocationDetails?.type).toBe('locality');
-    expect(component.vm().jobLocationDetails?.value).toBe('Connaught Place');
-  });
-
-  it('should show loading state initially', async () => {
-    await fixture.whenStable();
-    // Initially loading, then after data load becomes wizard
-    // We can check the showLoading signal
-    expect(component.showLoading()).toBeTruthy();
-  });
-
-  it('should handle submit with valid selections', async () => {
-    await fixture.whenStable();
-    // Wait for data to load (10ms delay in loadInitialData plus a bit more)
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    component.onVacancySelect('vac_1');
-    component.onUrgencySelect('urg_1');
-    component.onJobLocationSelect('loc_1');
-    // Submit
-    component.onSubmit();
-    // Wait for submitting to complete
-    await fixture.whenStable();
-    await new Promise((resolve) => setTimeout(resolve, 1200)); // 1000ms submit delay + 200ms buffer
-    expect(component.vm().state).toBe('success');
-  });
-
-  it('should show error when submitting without vacancy count', async () => {
-    await fixture.whenStable();
-    // Wait for data to load (10ms delay in loadInitialData plus a bit more)
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    // Don't select vacancy
-    component.onUrgencySelect('urg_1');
-    component.onJobLocationSelect('loc_1');
-    component.onSubmit();
-    expect(component.vm().state).toBe('error');
-    expect(component.vm().errorCode).toBe('VALIDATION_FAILED');
-    expect(component.vm().errorMessage).toContain('Please select a vacancy count');
-  });
-
-  it('should reset form to initial state', async () => {
-    await fixture.whenStable();
-    // Wait for data to load (10ms delay in loadInitialData plus a bit more)
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    // Set some state
-    component.onVacancySelect('vac_2');
-    component.onUrgencySelect('urg_2');
-    component.onJobLocationSelect('loc_2');
-    component.onSubmit();
-    // Wait for success
-    await fixture.whenStable();
-    await new Promise((resolve) => setTimeout(resolve, 1200)); // 1000ms submit delay + 200ms buffer
-    expect(component.vm().state).toBe('success');
-    // Reset
-    component.onReset();
-    await fixture.whenStable();
-    expect(component.vm().state).toBe('wizard');
-    expect(component.vm().currentStep).toBe('vacancy');
-    expect(component.vm().selectedVacancyId).toBeNull();
-    expect(component.vm().selectedUrgencyId).toBeNull();
-    expect(component.vm().selectedJobLocationId).toBeNull();
-    expect(component.vm().vacancyCount).toBeNull();
-    expect(component.vm().urgencyLevel).toBeNull();
-    expect(component.vm().jobLocationDetails).toBeNull();
+  it('orders the primary location and updates or removes only the selected location', () => {
+    fixture.componentRef.setInput('locations', [LOCALITY, CITY]);
+    fixture.detectChanges();
+    const changed = vi.fn();
+    component.locationsChange.subscribe(changed);
+    component.makePrimary(1);
+    expect(changed).toHaveBeenLastCalledWith([CITY, LOCALITY]);
+    component.updateRadius(0, 12.25);
+    expect(changed).toHaveBeenLastCalledWith([{ ...LOCALITY, candidateRadiusKm: 12.25 }, CITY]);
+    component.remove(0);
+    expect(changed).toHaveBeenLastCalledWith([CITY]);
+    expect(isValidHiringRadius(0)).toBe(false);
+    expect(isValidHiringRadius(12.256)).toBe(false);
+    expect(isValidHiringRadius(12.25)).toBe(true);
+    expect(isValidHiringRadius(null)).toBe(true);
   });
 });
-
-// ── Helper Functions ───────────────────────────────────────────────────────
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
