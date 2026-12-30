@@ -12,6 +12,12 @@ The owner-selected public brand/domain is `jobleu.com`. Preserve the IndiaWorks 
 
 For each producer run retain repository URL, canonical branch, SHA, source-archive digest, SDK and dependency lock inputs, command exit codes, test reports, migration-script digest, API/web/worker archive digest and target qualification. Re-query the remote canonical branch before activation. A newer pending/failed producer must block activation rather than selecting an older successful artifact. Store environment-specific credentials separately; retain backup verification and previous service/configuration references in an ACL-protected operator receipt. A failed or incomplete run must explicitly record `ProductionQualified: false`.
 
+### Canonical build and handoff
+
+The [verification workflow](../../.github/workflows/jobleu-verification.yml) runs the same checks on a pull request and after a push to `main`. A successful run on protected `main` packages the exact checked SHA for Neev Windows. The artifact name includes the SHA and run attempt. It contains `jobleu.zip` with the API, worker, Angular browser and SSR bundle, and idempotent EF SQL script. The accompanying `provenance.json` identifies the producer run and records the archive, SQL, source archive and web lockfile SHA-256 digests.
+
+Before qualifying the target, match the latest successful producer attempt for the current remote `main` SHA and verify both the GitHub artifact digest and the ZIP and SQL digests in the receipt. The build uses no Neev credentials, sends no traffic to the target and applies no migrations. Use the [production smoke checklist](../runbooks/PRODUCTION_DEPLOYMENT_SMOKE_TEST_CHECKLIST.md) to qualify the target and record the separate activation and rollback receipts.
+
 ### Domain routing contract
 
 - `https://jobleu.com`: Angular frontend. Keep the browser's existing same-origin `/graphql` transport and `/api/` OTP/session routes; IIS forwards them to the .NET API. Health/readiness paths also reach the API. Angular routes and static assets reach the web renderer. The existing application does not require a new frontend framework or a second backend.
