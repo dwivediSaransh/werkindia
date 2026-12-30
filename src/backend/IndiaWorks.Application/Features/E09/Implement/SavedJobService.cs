@@ -1,125 +1,99 @@
-using System;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
+using System.Globalization;
 using IndiaWorks.Domain.E09;
 using Microsoft.Extensions.Logging;
 
 namespace IndiaWorks.Application.Features.E09.Implement;
 
-/// <summary>
-/// Service managing candidate saved jobs.
-/// Provides idempotent save, idempotent unsave, and scoped query operations.
-/// </summary>
-public sealed class SavedJobService(
-    ISavedJobRepository savedJobRepository,
-    ILogger<SavedJobService> logger)
+public sealed class SavedJobService(ISavedJobRepository savedJobRepository, ILogger<SavedJobService> logger)
 {
-    public async Task<SaveJobResult> SaveJobAsync(
-        SaveJobRequest request,
-        CancellationToken cancellationToken = default)
+    private const string AccessDenied = "Saved jobs belong to the signed-in candidate.";
+    private const string ProfileRequired = "Create a candidate profile before saving a job.";
+
+    public async Task<SaveJobResult> SaveJobAsync(Guid caller, SaveJobRequest request, CancellationToken cancellationToken = default)
     {
-        if (request.CandidateProfileId == Guid.Empty)
-            return SaveJobResult.Fail(SavedJobErrorCodes.ValidationFailed, "CandidateProfileId cannot be empty.");
-        if (request.JobPostingId == Guid.Empty)
-            return SaveJobResult.Fail(SavedJobErrorCodes.ValidationFailed, "JobPostingId cannot be empty.");
+        if (caller == Guid.Empty || request.CandidateProfileId == Guid.Empty || request.JobPostingId == Guid.Empty)
+            return SaveJobResult.Fail(SavedJobErrorCodes.ValidationFailed, "Candidate and job are required.");
 
         try
         {
-            var alreadySaved = await savedJobRepository.ExistsAsync(
-                request.CandidateProfileId, request.JobPostingId, cancellationToken);
+            var (profileId, allowed) = await ResolveProfileAsync(caller, request.CandidateProfileId, cancellationToken);
+            if (!allowed) return SaveJobResult.Fail(SavedJobErrorCodes.Forbidden, AccessDenied);
+            if (profileId is null) return SaveJobResult.Fail(SavedJobErrorCodes.NotFound, ProfileRequired);
+            if (!await savedJobRepository.IsOpenPostingAsync(request.JobPostingId, cancellationToken))
+                return SaveJobResult.Fail(SavedJobErrorCodes.NotFound, "This job is unavailable.");
 
-            if (alreadySaved)
-            {
-                logger.LogInformation("Job {JobId} already saved by candidate {CandidateId} (idempotent)",
-                    request.JobPostingId, request.CandidateProfileId);
-                return SaveJobResult.Ok(alreadySaved: true);
-            }
-
-            var savedJob = SavedJob.Create(request.CandidateProfileId, request.JobPostingId);
-            await savedJobRepository.AddAsync(savedJob, cancellationToken);
-
-            logger.LogInformation("Job {JobId} successfully saved by candidate {CandidateId}",
-                request.JobPostingId, request.CandidateProfileId);
-
-            return SaveJobResult.Ok(alreadySaved: false);
+            var saved = SavedJob.Create(profileId.Value, request.JobPostingId);
+            var added = await savedJobRepository.TryAddAsync(saved, cancellationToken);
+            return SaveJobResult.Ok(alreadySaved: !added);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogError(ex, "Error saving job {JobId} for candidate {CandidateId}",
-                request.JobPostingId, request.CandidateProfileId);
-            return SaveJobResult.Fail(SavedJobErrorCodes.InternalError, "An unexpected error occurred while saving the job.");
+            logger.LogError("Saved job write failed with {ErrorType}", ex.GetType().Name);
+            return SaveJobResult.Fail(SavedJobErrorCodes.InternalError, "Unable to save this job.");
         }
     }
 
-    public async Task<UnsaveJobResult> UnsaveJobAsync(
-        UnsaveJobRequest request,
-        CancellationToken cancellationToken = default)
+    public async Task<UnsaveJobResult> UnsaveJobAsync(Guid caller, UnsaveJobRequest request, CancellationToken cancellationToken = default)
     {
-        if (request.CandidateProfileId == Guid.Empty)
-            return UnsaveJobResult.Fail(SavedJobErrorCodes.ValidationFailed, "CandidateProfileId cannot be empty.");
-        if (request.JobPostingId == Guid.Empty)
-            return UnsaveJobResult.Fail(SavedJobErrorCodes.ValidationFailed, "JobPostingId cannot be empty.");
+        if (caller == Guid.Empty || request.CandidateProfileId == Guid.Empty || request.JobPostingId == Guid.Empty)
+            return UnsaveJobResult.Fail(SavedJobErrorCodes.ValidationFailed, "Candidate and job are required.");
 
         try
         {
-            var existing = await savedJobRepository.GetAsync(
-                request.CandidateProfileId, request.JobPostingId, cancellationToken);
+            var (profileId, allowed) = await ResolveProfileAsync(caller, request.CandidateProfileId, cancellationToken);
+            if (!allowed) return UnsaveJobResult.Fail(SavedJobErrorCodes.Forbidden, AccessDenied);
+            if (profileId is null) return UnsaveJobResult.Ok(wasSaved: false);
 
-            if (existing is null)
-            {
-                logger.LogInformation("Job {JobId} was not saved by candidate {CandidateId} (idempotent unsave)",
-                    request.JobPostingId, request.CandidateProfileId);
-                return UnsaveJobResult.Ok(wasSaved: false);
-            }
-
-            await savedJobRepository.RemoveAsync(existing, cancellationToken);
-
-            logger.LogInformation("Job {JobId} unsaved by candidate {CandidateId}",
-                request.JobPostingId, request.CandidateProfileId);
-
-            return UnsaveJobResult.Ok(wasSaved: true);
+            var removed = await savedJobRepository.RemoveAsync(profileId.Value, request.JobPostingId, cancellationToken);
+            return UnsaveJobResult.Ok(wasSaved: removed);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogError(ex, "Error unsaving job {JobId} for candidate {CandidateId}",
-                request.JobPostingId, request.CandidateProfileId);
-            return UnsaveJobResult.Fail(SavedJobErrorCodes.InternalError, "An unexpected error occurred while unsaving the job.");
+            logger.LogError("Saved job removal failed with {ErrorType}", ex.GetType().Name);
+            return UnsaveJobResult.Fail(SavedJobErrorCodes.InternalError, "Unable to remove this saved job.");
         }
     }
 
-    public async Task<MySavedJobsResult> GetMySavedJobsAsync(
-        Guid candidateProfileId,
-        int first = 20,
-        string? after = null,
-        CancellationToken cancellationToken = default)
+    public async Task<MySavedJobsResult> GetMySavedJobsAsync(Guid caller, Guid candidateProfileId, int first = 20,
+        string? after = null, CancellationToken cancellationToken = default)
     {
-        if (candidateProfileId == Guid.Empty)
-            return MySavedJobsResult.Fail(SavedJobErrorCodes.ValidationFailed, "CandidateProfileId cannot be empty.");
+        if (caller == Guid.Empty || candidateProfileId == Guid.Empty)
+            return MySavedJobsResult.Fail(SavedJobErrorCodes.ValidationFailed, "Candidate is required.");
 
-        int skip = 0;
-        if (!string.IsNullOrWhiteSpace(after) && int.TryParse(after, out var parsedSkip) && parsedSkip >= 0)
-        {
-            skip = parsedSkip;
-        }
-
-        var pageSize = Math.Clamp(first, 1, 100);
+        var skip = 0;
+        if (!string.IsNullOrWhiteSpace(after) &&
+            !int.TryParse(after, NumberStyles.None, CultureInfo.InvariantCulture, out skip))
+            return MySavedJobsResult.Fail(SavedJobErrorCodes.InvalidCursor, "Invalid saved jobs cursor.");
 
         try
         {
-            var totalCount = await savedJobRepository.CountByCandidateAsync(candidateProfileId, cancellationToken);
-            var items = await savedJobRepository.GetByCandidateAsync(candidateProfileId, skip, pageSize, cancellationToken);
+            var (profileId, allowed) = await ResolveProfileAsync(caller, candidateProfileId, cancellationToken);
+            if (!allowed) return MySavedJobsResult.Fail(SavedJobErrorCodes.Forbidden, AccessDenied);
+            if (profileId is null) return MySavedJobsResult.Ok([], 0);
 
-            var dtos = items.Select(x => new SavedJobSummary(x.CandidateProfileId, x.JobPostingId, x.SavedAt)).ToList();
-
-            string? nextCursor = (skip + items.Count < totalCount) ? (skip + items.Count).ToString() : null;
-
-            return MySavedJobsResult.Ok(dtos, totalCount, nextCursor);
+            var totalCount = await savedJobRepository.CountByCandidateAsync(profileId.Value, cancellationToken);
+            var items = await savedJobRepository.GetByCandidateAsync(
+                profileId.Value, skip, Math.Clamp(first, 1, 100), cancellationToken);
+            var next = items.Count > 0 && skip < totalCount - items.Count
+                ? (skip + items.Count).ToString(CultureInfo.InvariantCulture)
+                : null;
+            return MySavedJobsResult.Ok(
+                items.Select(x => new SavedJobSummary(x.CandidateProfileId, x.JobPostingId, x.SavedAt)).ToArray(),
+                totalCount, next);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.LogError(ex, "Error retrieving saved jobs for candidate {CandidateId}", candidateProfileId);
-            return MySavedJobsResult.Fail(SavedJobErrorCodes.InternalError, "An error occurred retrieving saved jobs.");
+            logger.LogError("Saved job list failed with {ErrorType}", ex.GetType().Name);
+            return MySavedJobsResult.Fail(SavedJobErrorCodes.InternalError, "Unable to retrieve saved jobs.");
         }
+    }
+
+    private async Task<(Guid? ProfileId, bool Allowed)> ResolveProfileAsync(Guid caller, Guid suppliedId,
+        CancellationToken cancellationToken)
+    {
+        var profileId = await savedJobRepository.FindProfileIdAsync(caller, cancellationToken);
+
+        // The existing web client also sends the authenticated user's account ID.
+        return (profileId, suppliedId == caller || suppliedId == profileId);
     }
 }

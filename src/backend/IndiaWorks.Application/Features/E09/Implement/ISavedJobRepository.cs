@@ -8,10 +8,10 @@ namespace IndiaWorks.Application.Features.E09.Implement;
 
 public interface ISavedJobRepository
 {
-    Task<bool> ExistsAsync(Guid candidateProfileId, Guid jobPostingId, CancellationToken cancellationToken = default);
-    Task<SavedJob?> GetAsync(Guid candidateProfileId, Guid jobPostingId, CancellationToken cancellationToken = default);
-    Task AddAsync(SavedJob savedJob, CancellationToken cancellationToken = default);
-    Task RemoveAsync(SavedJob savedJob, CancellationToken cancellationToken = default);
+    Task<Guid?> FindProfileIdAsync(Guid userAccountId, CancellationToken cancellationToken);
+    Task<bool> IsOpenPostingAsync(Guid jobPostingId, CancellationToken cancellationToken);
+    Task<bool> TryAddAsync(SavedJob savedJob, CancellationToken cancellationToken);
+    Task<bool> RemoveAsync(Guid candidateProfileId, Guid jobPostingId, CancellationToken cancellationToken);
     Task<IReadOnlyList<SavedJob>> GetByCandidateAsync(Guid candidateProfileId, int skip, int take, CancellationToken cancellationToken = default);
     Task<int> CountByCandidateAsync(Guid candidateProfileId, CancellationToken cancellationToken = default);
 }

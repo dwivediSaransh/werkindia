@@ -16,29 +16,26 @@ public sealed class SavedJobServiceTests
     {
         private readonly List<SavedJob> _store = new();
 
-        public Task<bool> ExistsAsync(Guid candidateProfileId, Guid jobPostingId, CancellationToken cancellationToken = default)
-        {
-            var exists = _store.Any(x => x.CandidateProfileId == candidateProfileId && x.JobPostingId == jobPostingId);
-            return Task.FromResult(exists);
-        }
+        public Dictionary<Guid, Guid> Profiles { get; } = new();
 
-        public Task<SavedJob?> GetAsync(Guid candidateProfileId, Guid jobPostingId, CancellationToken cancellationToken = default)
-        {
-            var item = _store.FirstOrDefault(x => x.CandidateProfileId == candidateProfileId && x.JobPostingId == jobPostingId);
-            return Task.FromResult(item);
-        }
+        public Task<Guid?> FindProfileIdAsync(Guid userAccountId, CancellationToken cancellationToken) =>
+            Task.FromResult(Profiles.TryGetValue(userAccountId, out var id) ? (Guid?)id : null);
 
-        public Task AddAsync(SavedJob savedJob, CancellationToken cancellationToken = default)
+        public Task<bool> IsOpenPostingAsync(Guid jobPostingId, CancellationToken cancellationToken) =>
+            Task.FromResult(true);
+
+        public Task<bool> ExistsAsync(Guid candidateProfileId, Guid jobPostingId) =>
+            Task.FromResult(_store.Any(x => x.CandidateProfileId == candidateProfileId && x.JobPostingId == jobPostingId));
+
+        public async Task<bool> TryAddAsync(SavedJob savedJob, CancellationToken cancellationToken)
         {
+            if (await ExistsAsync(savedJob.CandidateProfileId, savedJob.JobPostingId)) return false;
             _store.Add(savedJob);
-            return Task.CompletedTask;
+            return true;
         }
 
-        public Task RemoveAsync(SavedJob savedJob, CancellationToken cancellationToken = default)
-        {
-            _store.RemoveAll(x => x.CandidateProfileId == savedJob.CandidateProfileId && x.JobPostingId == savedJob.JobPostingId);
-            return Task.CompletedTask;
-        }
+        public Task<bool> RemoveAsync(Guid candidateProfileId, Guid jobPostingId, CancellationToken cancellationToken) =>
+            Task.FromResult(_store.RemoveAll(x => x.CandidateProfileId == candidateProfileId && x.JobPostingId == jobPostingId) > 0);
 
         public Task<IReadOnlyList<SavedJob>> GetByCandidateAsync(
             Guid candidateProfileId, int skip, int take, CancellationToken cancellationToken = default)
@@ -64,10 +61,12 @@ public sealed class SavedJobServiceTests
     {
         var repo = new InMemorySavedJobRepository();
         var service = new SavedJobService(repo, NullLogger<SavedJobService>.Instance);
+        var user = Guid.NewGuid();
         var candidateId = Guid.NewGuid();
+        repo.Profiles[user] = candidateId;
         var jobId = Guid.NewGuid();
 
-        var result = await service.SaveJobAsync(new SaveJobRequest(candidateId, jobId));
+        var result = await service.SaveJobAsync(user, new SaveJobRequest(user, jobId));
 
         Assert.True(result.Success);
         Assert.False(result.AlreadySaved);
@@ -79,11 +78,13 @@ public sealed class SavedJobServiceTests
     {
         var repo = new InMemorySavedJobRepository();
         var service = new SavedJobService(repo, NullLogger<SavedJobService>.Instance);
+        var user = Guid.NewGuid();
         var candidateId = Guid.NewGuid();
+        repo.Profiles[user] = candidateId;
         var jobId = Guid.NewGuid();
 
-        await service.SaveJobAsync(new SaveJobRequest(candidateId, jobId));
-        var secondResult = await service.SaveJobAsync(new SaveJobRequest(candidateId, jobId));
+        await service.SaveJobAsync(user, new SaveJobRequest(candidateId, jobId));
+        var secondResult = await service.SaveJobAsync(user, new SaveJobRequest(candidateId, jobId));
 
         Assert.True(secondResult.Success);
         Assert.True(secondResult.AlreadySaved);
@@ -95,11 +96,13 @@ public sealed class SavedJobServiceTests
     {
         var repo = new InMemorySavedJobRepository();
         var service = new SavedJobService(repo, NullLogger<SavedJobService>.Instance);
+        var user = Guid.NewGuid();
         var candidateId = Guid.NewGuid();
+        repo.Profiles[user] = candidateId;
         var jobId = Guid.NewGuid();
 
-        await service.SaveJobAsync(new SaveJobRequest(candidateId, jobId));
-        var unsaveResult = await service.UnsaveJobAsync(new UnsaveJobRequest(candidateId, jobId));
+        await service.SaveJobAsync(user, new SaveJobRequest(candidateId, jobId));
+        var unsaveResult = await service.UnsaveJobAsync(user, new UnsaveJobRequest(candidateId, jobId));
 
         Assert.True(unsaveResult.Success);
         Assert.True(unsaveResult.WasSaved);
@@ -111,10 +114,12 @@ public sealed class SavedJobServiceTests
     {
         var repo = new InMemorySavedJobRepository();
         var service = new SavedJobService(repo, NullLogger<SavedJobService>.Instance);
+        var user = Guid.NewGuid();
         var candidateId = Guid.NewGuid();
+        repo.Profiles[user] = candidateId;
         var jobId = Guid.NewGuid();
 
-        var unsaveResult = await service.UnsaveJobAsync(new UnsaveJobRequest(candidateId, jobId));
+        var unsaveResult = await service.UnsaveJobAsync(user, new UnsaveJobRequest(candidateId, jobId));
 
         Assert.True(unsaveResult.Success);
         Assert.False(unsaveResult.WasSaved);
@@ -125,23 +130,27 @@ public sealed class SavedJobServiceTests
     {
         var repo = new InMemorySavedJobRepository();
         var service = new SavedJobService(repo, NullLogger<SavedJobService>.Instance);
+        var user = Guid.NewGuid();
         var candidateId = Guid.NewGuid();
+        repo.Profiles[user] = candidateId;
+        var otherUser = Guid.NewGuid();
         var otherCandidateId = Guid.NewGuid();
+        repo.Profiles[otherUser] = otherCandidateId;
 
         for (int i = 0; i < 5; i++)
         {
-            await service.SaveJobAsync(new SaveJobRequest(candidateId, Guid.NewGuid()));
+            await service.SaveJobAsync(user, new SaveJobRequest(candidateId, Guid.NewGuid()));
         }
-        await service.SaveJobAsync(new SaveJobRequest(otherCandidateId, Guid.NewGuid()));
+        await service.SaveJobAsync(otherUser, new SaveJobRequest(otherCandidateId, Guid.NewGuid()));
 
-        var page1 = await service.GetMySavedJobsAsync(candidateId, first: 3);
+        var page1 = await service.GetMySavedJobsAsync(user, candidateId, first: 3);
 
         Assert.True(page1.Success);
         Assert.Equal(5, page1.TotalCount);
         Assert.Equal(3, page1.Items.Count);
         Assert.NotNull(page1.NextCursor);
 
-        var page2 = await service.GetMySavedJobsAsync(candidateId, first: 3, after: page1.NextCursor);
+        var page2 = await service.GetMySavedJobsAsync(user, candidateId, first: 3, after: page1.NextCursor);
 
         Assert.True(page2.Success);
         Assert.Equal(2, page2.Items.Count);
@@ -154,11 +163,11 @@ public sealed class SavedJobServiceTests
         var repo = new InMemorySavedJobRepository();
         var service = new SavedJobService(repo, NullLogger<SavedJobService>.Instance);
 
-        var saveResult = await service.SaveJobAsync(new SaveJobRequest(Guid.Empty, Guid.NewGuid()));
+        var saveResult = await service.SaveJobAsync(Guid.NewGuid(), new SaveJobRequest(Guid.Empty, Guid.NewGuid()));
         Assert.False(saveResult.Success);
         Assert.Equal(SavedJobErrorCodes.ValidationFailed, saveResult.ErrorCode);
 
-        var unsaveResult = await service.UnsaveJobAsync(new UnsaveJobRequest(Guid.NewGuid(), Guid.Empty));
+        var unsaveResult = await service.UnsaveJobAsync(Guid.NewGuid(), new UnsaveJobRequest(Guid.NewGuid(), Guid.Empty));
         Assert.False(unsaveResult.Success);
         Assert.Equal(SavedJobErrorCodes.ValidationFailed, unsaveResult.ErrorCode);
     }
