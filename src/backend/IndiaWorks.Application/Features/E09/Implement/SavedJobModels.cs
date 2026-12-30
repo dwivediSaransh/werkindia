@@ -8,6 +8,7 @@ public static class SavedJobErrorCodes
     public const string ValidationFailed = "VALIDATION_FAILED";
     public const string NotFound = "NOT_FOUND";
     public const string Forbidden = "FORBIDDEN";
+    public const string InvalidCursor = "INVALID_CURSOR";
     public const string InternalError = "INTERNAL_ERROR";
 }
 

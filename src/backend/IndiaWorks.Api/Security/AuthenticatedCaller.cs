@@ -17,6 +17,14 @@ public static class AuthenticatedCaller
         return caller;
     }
 
+    public static Guid RequireCandidate(IHttpContextAccessor accessor)
+    {
+        var caller = Require(accessor);
+        if (!string.Equals(accessor.HttpContext?.User.FindFirst("persona")?.Value, "Candidate", StringComparison.OrdinalIgnoreCase))
+            throw new GraphQLException(ErrorBuilder.New().SetCode("FORBIDDEN").SetMessage("Candidate sign-in is required.").Build());
+        return caller;
+    }
+
     public static Guid Require(IHttpContextAccessor? accessor, Guid? supplied = null)
     {
         if (accessor?.HttpContext?.User.Identity?.IsAuthenticated != true || !Guid.TryParse(accessor?.HttpContext?.User.FindFirst("sub")?.Value, out var userId) || userId == Guid.Empty)

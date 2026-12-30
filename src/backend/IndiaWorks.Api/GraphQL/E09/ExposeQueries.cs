@@ -6,11 +6,12 @@ using HotChocolate;
 using HotChocolate.Types;
 using IndiaWorks.Application.Features.E09.Implement;
 using IndiaWorks.Api.GraphQL.E09.Types;
+using IndiaWorks.Api.Security;
 
 namespace IndiaWorks.Api.GraphQL.E09;
 
 [ExtendObjectType(OperationTypeNames.Query)]
-public sealed class SavedJobQueries
+public sealed class SavedJobQueries(IHttpContextAccessor accessor)
 {
     [GraphQLDescription("Returns saved jobs scoped to the specified candidate profile.")]
     public async Task<SavedJobsConnection> MySavedJobs(
@@ -21,6 +22,7 @@ public sealed class SavedJobQueries
         CancellationToken cancellationToken)
     {
         var result = await savedJobService.GetMySavedJobsAsync(
+            AuthenticatedCaller.RequireCandidate(accessor),
             candidateProfileId,
             first ?? 20,
             after,

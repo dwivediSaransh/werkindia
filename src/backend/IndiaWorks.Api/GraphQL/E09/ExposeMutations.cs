@@ -4,11 +4,12 @@ using HotChocolate;
 using HotChocolate.Types;
 using IndiaWorks.Application.Features.E09.Implement;
 using IndiaWorks.Api.GraphQL.E09.Types;
+using IndiaWorks.Api.Security;
 
 namespace IndiaWorks.Api.GraphQL.E09;
 
 [ExtendObjectType(OperationTypeNames.Mutation)]
-public sealed class SavedJobMutations
+public sealed class SavedJobMutations(IHttpContextAccessor accessor)
 {
     [GraphQLDescription("Idempotently saves (bookmarks) a job posting for a candidate.")]
     public async Task<SaveJobPayload> SaveJob(
@@ -17,7 +18,7 @@ public sealed class SavedJobMutations
         CancellationToken cancellationToken)
     {
         var request = new SaveJobRequest(input.CandidateProfileId, input.JobPostingId);
-        var result = await savedJobService.SaveJobAsync(request, cancellationToken);
+        var result = await savedJobService.SaveJobAsync(AuthenticatedCaller.RequireCandidate(accessor), request, cancellationToken);
 
         return new SaveJobPayload
         {
@@ -35,7 +36,7 @@ public sealed class SavedJobMutations
         CancellationToken cancellationToken)
     {
         var request = new UnsaveJobRequest(input.CandidateProfileId, input.JobPostingId);
-        var result = await savedJobService.UnsaveJobAsync(request, cancellationToken);
+        var result = await savedJobService.UnsaveJobAsync(AuthenticatedCaller.RequireCandidate(accessor), request, cancellationToken);
 
         return new UnsaveJobPayload
         {
