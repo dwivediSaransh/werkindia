@@ -24,8 +24,10 @@ public sealed class JobLinkService(
     {
         if (request.JobPostingId == Guid.Empty)
             return CreateJobShareLinkResult.Fail(JobLinkErrorCodes.ValidationFailed, "JobPostingId cannot be empty.");
-        if (string.IsNullOrWhiteSpace(request.Channel))
-            return CreateJobShareLinkResult.Fail(JobLinkErrorCodes.ValidationFailed, "Channel cannot be empty.");
+        if (!JobShareLink.IsValidChannel(request.Channel))
+            return CreateJobShareLinkResult.Fail(JobLinkErrorCodes.ValidationFailed, "Channel must be a valid channel code.");
+        if (request.CandidateProfileId == Guid.Empty)
+            return CreateJobShareLinkResult.Fail(JobLinkErrorCodes.ValidationFailed, "Candidate profile ID cannot be empty.");
 
         try
         {
@@ -52,7 +54,7 @@ public sealed class JobLinkService(
             var shareUrl = $"{BaseCanonicalUrl}{publicLink.PublicCode}?s={shareLink.Id:N}";
 
             logger.LogInformation("Created share link {ShareLinkId} for job {JobId} via channel {Channel}",
-                shareLink.Id, request.JobPostingId, request.Channel);
+                shareLink.Id, request.JobPostingId, shareLink.Channel);
 
             return CreateJobShareLinkResult.Ok(shareLink.Id, shareUrl);
         }

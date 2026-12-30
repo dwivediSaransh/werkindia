@@ -14,7 +14,7 @@ public sealed class JobPublicLinkConfiguration : IEntityTypeConfiguration<JobPub
 
         builder.Property(x => x.PublicCode)
             .IsRequired()
-            .HasMaxLength(32)
+            .HasMaxLength(JobPublicLink.PublicCodeMaxLength)
             .IsUnicode(false);
 
         builder.HasIndex(x => x.PublicCode)
@@ -22,7 +22,7 @@ public sealed class JobPublicLinkConfiguration : IEntityTypeConfiguration<JobPub
             .HasDatabaseName("UQ_JobPublicLink_Code");
 
         builder.Property(x => x.Slug)
-            .HasMaxLength(220)
+            .HasMaxLength(JobPublicLink.SlugMaxLength)
             .IsUnicode(true);
 
         builder.Property(x => x.IsActive)

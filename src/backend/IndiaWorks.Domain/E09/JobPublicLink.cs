@@ -9,6 +9,9 @@ namespace IndiaWorks.Domain.E09;
 /// </summary>
 public sealed class JobPublicLink
 {
+    public const int PublicCodeMaxLength = 32;
+    public const int SlugMaxLength = 220;
+
     public Guid JobPostingId { get; private set; }
     public string PublicCode { get; private set; } = default!;
     public string? Slug { get; private set; }
@@ -29,14 +32,22 @@ public sealed class JobPublicLink
     {
         if (jobPostingId == Guid.Empty)
             throw new ArgumentException("JobPostingId cannot be empty.", nameof(jobPostingId));
-        if (string.IsNullOrWhiteSpace(publicCode))
-            throw new ArgumentException("PublicCode cannot be empty.", nameof(publicCode));
+        var code = publicCode?.Trim();
+        if (string.IsNullOrEmpty(code) || code.Length > PublicCodeMaxLength ||
+            code.Any(character => !char.IsAsciiLetterOrDigit(character) && character is not '-' and not '_'))
+            throw new ArgumentException("Public code must be a URL-safe code within the supported length.", nameof(publicCode));
+
+        var slugValue = string.IsNullOrWhiteSpace(slug) ? null : slug.Trim();
+        if (slugValue is not null && (slugValue.Length > SlugMaxLength || slugValue is "." or ".." ||
+            slugValue.Any(character => char.IsWhiteSpace(character) || char.IsControl(character) ||
+                character is '/' or '\\' or '?' or '#' or '%')))
+            throw new ArgumentException("Slug must be one URL path segment within the supported length.", nameof(slug));
 
         return new JobPublicLink
         {
             JobPostingId = jobPostingId,
-            PublicCode = publicCode.Trim(),
-            Slug = string.IsNullOrWhiteSpace(slug) ? null : slug.Trim(),
+            PublicCode = code,
+            Slug = slugValue,
             IsActive = isActive,
             CreatedAt = createdAt ?? DateTime.UtcNow
         };
