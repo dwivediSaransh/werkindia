@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace IndiaWorks.Infrastructure.Persistence.Repositories.E05;
 
-public sealed class EfJobPostingRepository(AppDbContext dbContext) : IJobPostingRepository
+public sealed class EfJobPostingRepository(AppDbContext dbContext) : IJobPostingRepository, IJobDraftRequirementStore
 {
     public async Task<IReadOnlyList<EmployerJobSummary>> GetEmployerJobsAsync(Guid organisationId, CancellationToken cancellationToken = default)
     {
@@ -28,6 +28,25 @@ public sealed class EfJobPostingRepository(AppDbContext dbContext) : IJobPosting
             .Include(x => x.JobScreeningQuestions).AsSplitQuery()
             .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
     }
+
+    public async Task LoadAsync(JobPosting job, DraftJobRequirementsInput patch, CancellationToken cancellationToken)
+    {
+        var entry = dbContext.Entry(job);
+        if (patch.Experience is not null)
+            await entry.Collection(row => row.JobExperienceRequirements).LoadAsync(cancellationToken);
+        if (patch.Education is not null)
+            await entry.Collection(row => row.JobEducationRequirements).LoadAsync(cancellationToken);
+        if (patch.Languages is not null)
+            await entry.Collection(row => row.JobLanguageRequirements).LoadAsync(cancellationToken);
+        if (patch.Skills is not null)
+            await entry.Collection(row => row.JobSkillRequirements).LoadAsync(cancellationToken);
+        if (patch.Credentials is not null)
+            await entry.Collection(row => row.JobCredentialRequirements).LoadAsync(cancellationToken);
+        if (patch.Assets is not null)
+            await entry.Collection(row => row.JobAssetRequirements).LoadAsync(cancellationToken);
+    }
+
+    public void TrackAdded(object requirement) => dbContext.Add(requirement);
 
     public async Task<IReadOnlyList<JobPosting>> GetPublishedPostingsAsync(DateTime? sinceUtc = null, int limit = 1000, CancellationToken cancellationToken = default)
     {
