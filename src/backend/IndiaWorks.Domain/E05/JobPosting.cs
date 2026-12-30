@@ -44,6 +44,11 @@ public sealed class JobPosting
     public ICollection<JobInterviewWindow> JobInterviewWindows { get; private set; } = new List<JobInterviewWindow>();
     public ICollection<JobPublicationEvent> JobPublicationEvents { get; private set; } = new List<JobPublicationEvent>();
 
+    public JobLocation? GetPrimaryLocation() => JobLocations
+        .OrderByDescending(location => location.IsPrimary)
+        .ThenBy(location => location.CreatedAt)
+        .ThenBy(location => location.Id)
+        .FirstOrDefault();
 
     private JobPosting()
     {

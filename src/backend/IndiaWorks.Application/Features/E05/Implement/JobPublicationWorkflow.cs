@@ -67,11 +67,8 @@ public sealed class JobPublicationWorkflow(IJobPublicationStore store, IOrganisa
 
     private static Guid? PrimaryCityId(JobLocation? location)
     {
-        var geography = location?.Geography;
-        if (geography is null) return location?.GeographyId;
-        if (geography.Type == GeographyType.Pin) geography = geography.Parent;
-        if (geography?.Type == GeographyType.Locality) geography = geography.Parent;
-        return geography?.Type == GeographyType.City ? geography.Id : null;
+        if (location?.Geography is null) return location?.GeographyId;
+        return location.GetGeographyHierarchy().FirstOrDefault(geography => geography.Type == GeographyType.City)?.Id;
     }
 
     public async Task<JobTermsResult> ActivateFreeEvaluationAsync(Guid organisationId, Guid caller, CancellationToken ct)

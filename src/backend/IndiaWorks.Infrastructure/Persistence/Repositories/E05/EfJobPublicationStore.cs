@@ -22,9 +22,8 @@ public sealed class EfJobPublicationStore(AppDbContext db) : IJobPublicationStor
         });
     }
 
-    public Task<JobPosting?> LoadAsync(Guid id, CancellationToken ct) => db.JobPostings
+    public Task<JobPosting?> LoadAsync(Guid id, CancellationToken ct) => EfJobPostingRepository.IncludeGeographyHierarchy(db.JobPostings)
         .Include(x => x.JobPostingRole).ThenInclude(x => x.Role)
-        .Include(x => x.JobLocations).ThenInclude(x => x.Geography).ThenInclude(x => x!.Parent).ThenInclude(x => x!.Parent)
         .Include(x => x.JobExperienceRequirements).Include(x => x.JobEducationRequirements)
         .Include(x => x.JobSkillRequirements).Include(x => x.JobLanguageRequirements)
         .Include(x => x.JobCredentialRequirements).Include(x => x.JobAssetRequirements)

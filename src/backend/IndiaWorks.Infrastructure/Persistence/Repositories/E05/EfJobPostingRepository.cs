@@ -22,7 +22,7 @@ public sealed class EfJobPostingRepository(AppDbContext dbContext) : IJobPosting
 
     public async Task<JobPosting?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        return await dbContext.JobPostings
+        return await IncludeGeographyHierarchy(dbContext.JobPostings)
             .Include(x => x.JobCredentialRequirements).Include(x => x.JobEducationRequirements)
             .Include(x => x.JobSkillRequirements).Include(x => x.JobLanguageRequirements)
             .Include(x => x.JobScreeningQuestions).AsSplitQuery()
@@ -50,9 +50,8 @@ public sealed class EfJobPostingRepository(AppDbContext dbContext) : IJobPosting
 
     public async Task<IReadOnlyList<JobPosting>> GetPublishedPostingsAsync(DateTime? sinceUtc = null, int limit = 1000, CancellationToken cancellationToken = default)
     {
-        var query = dbContext.JobPostings
+        var query = IncludeGeographyHierarchy(dbContext.JobPostings)
             .Include(x => x.JobPostingRole)
-            .Include(x => x.JobLocations)
             .Include(x => x.JobExperienceRequirements)
             .Include(x => x.JobSkillRequirements)
             .Include(x => x.JobLanguageRequirements)
@@ -60,7 +59,8 @@ public sealed class EfJobPostingRepository(AppDbContext dbContext) : IJobPosting
             .Include(x => x.JobAssetRequirements)
             .Include(x => x.JobBenefits)
             .Include(x => x.JobContactWindows)
-            .Where(x => x.Status == DraftStatus.Published);
+            .Where(x => x.Status == DraftStatus.Published)
+            .AsSplitQuery();
 
         if (sinceUtc.HasValue)
         {
@@ -69,9 +69,19 @@ public sealed class EfJobPostingRepository(AppDbContext dbContext) : IJobPosting
 
         return await query
             .OrderBy(x => x.UpdatedAt ?? x.PostedAt ?? x.CreatedAt)
+            .ThenBy(x => x.Id)
             .Take(limit)
             .ToListAsync(cancellationToken);
     }
+
+    internal static IQueryable<JobPosting> IncludeGeographyHierarchy(IQueryable<JobPosting> postings)
+        => postings.Include(posting => posting.JobLocations)
+            .ThenInclude(location => location.Geography)
+            .ThenInclude(geography => geography!.Parent)
+            .ThenInclude(geography => geography!.Parent)
+            .ThenInclude(geography => geography!.Parent)
+            .ThenInclude(geography => geography!.Parent)
+            .ThenInclude(geography => geography!.Parent);
 
     public async Task SaveChangesAsync(CancellationToken cancellationToken = default)
     {

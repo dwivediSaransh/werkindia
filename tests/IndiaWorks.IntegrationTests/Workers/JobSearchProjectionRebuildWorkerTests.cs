@@ -2,6 +2,7 @@ using System.Diagnostics;
 using IndiaWorks.Application;
 using IndiaWorks.Application.Features.E07.Implement;
 using IndiaWorks.Domain.E02;
+using IndiaWorks.Domain.E03;
 using IndiaWorks.Domain.E05;
 using IndiaWorks.Domain.E06;
 using IndiaWorks.Domain.E07;
@@ -30,6 +31,17 @@ public sealed class JobSearchProjectionRebuildWorkerTests(SqlServerContainerFixt
         verified.UpdateVerificationStatus(VerificationStatus.Verified);
         var jobs = Enumerable.Range(1, 5).Select(number =>
             PublishedJob(number == 1 ? verified.Id : unverified.Id, $"Driver {number}")).ToArray();
+        var country = Geography.Create(GeographyType.Country, "India");
+        var state = Geography.Create(GeographyType.State, "Maharashtra", parentId: country.Id);
+        var district = Geography.Create(GeographyType.District, "Mumbai Suburban", parentId: state.Id);
+        var city = Geography.Create(GeographyType.City, "Mumbai", parentId: district.Id);
+        var locality = Geography.Create(GeographyType.Locality, "Malad", parentId: city.Id);
+        var pin = Geography.Create(GeographyType.Pin, "Malad West", parentId: locality.Id);
+        var secondCity = Geography.Create(GeographyType.City, "Pune", parentId: state.Id);
+        db.AddRange(country, state, district, city, locality, pin, secondCity);
+        jobs[0].JobLocations.Add(JobLocation.Create(jobs[0].Id, geographyId: secondCity.Id));
+        jobs[0].JobLocations.Add(JobLocation.Create(jobs[0].Id, geographyId: pin.Id,
+            latitude: 19.187m, longitude: 72.848m, isPrimary: true));
         var stale = StaleProjection(jobs[0]);
         stale.AddLanguage("en", "English", isRequired: true);
         db.AddRange(unverified, verified);
@@ -52,6 +64,17 @@ public sealed class JobSearchProjectionRebuildWorkerTests(SqlServerContainerFixt
 
         var through = DateTime.UtcNow.AddMinutes(1);
         await using var services = BuildServices(through);
+        await using (var projectionScope = services.CreateAsyncScope())
+        {
+            var projector = projectionScope.ServiceProvider.GetRequiredService<JobSearchProjectorService>();
+            var projected = await projector.ProjectJobByIdAsync(jobs[0].Id, verified.LegalName, isOrgVerified: true);
+            Assert.True(projected.IsSuccess);
+            Assert.NotNull(projected.Projection);
+            Assert.Equal(pin.Id, projected.Projection.PrimaryGeographyId);
+            Assert.Equal(city.Name, projected.Projection.PrimaryCity);
+            Assert.Equal(state.Name, projected.Projection.PrimaryState);
+        }
+
         var worker = services.GetRequiredService<JobSearchProjectionRebuildWorker>();
         var result = await worker.ExecuteRebuildAsync(new(BatchSize: 2));
 
@@ -68,6 +91,21 @@ public sealed class JobSearchProjectionRebuildWorkerTests(SqlServerContainerFixt
         Assert.Equal(22_000m, first.MaxSalary);
         Assert.Equal(refreshedAt, first.LastRefreshedAt);
         Assert.Equal(publishedAt, first.PostedAt);
+        Assert.Equal(pin.Id, first.PrimaryGeographyId);
+        Assert.Equal("Mumbai", first.PrimaryCity);
+        Assert.Equal("Maharashtra", first.PrimaryState);
+        Assert.Equal(19.187m, first.Latitude);
+        Assert.Equal(72.848m, first.Longitude);
+        var indexedLocations = await db.Set<JobSearchGeographyBridge>().AsNoTracking()
+            .Where(row => row.JobSearchProjectionId == first.Id).ToListAsync();
+        Assert.Equal(2, indexedLocations.Count);
+        var mainLocation = Assert.Single(indexedLocations, row => row.IsPrimary);
+        Assert.Equal(pin.Id, mainLocation.GeographyId);
+        Assert.Equal(city.Name, mainLocation.City);
+        Assert.Equal(state.Name, mainLocation.State);
+        var otherLocation = Assert.Single(indexedLocations, row => !row.IsPrimary);
+        Assert.Equal(secondCity.Id, otherLocation.GeographyId);
+        Assert.Equal(secondCity.Name, otherLocation.City);
         var foreign = Assert.Single(rows, row => row.JobPostingId == jobs[1].Id);
         Assert.Equal("USD", foreign.Currency);
         Assert.Equal(30_000m, foreign.MinSalary);
