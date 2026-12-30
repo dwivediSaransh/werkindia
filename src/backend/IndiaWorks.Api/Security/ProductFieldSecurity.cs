@@ -8,7 +8,7 @@ public static class ProductFieldSecurity
 {
     private static readonly HashSet<string> PublicQueries = new(StringComparer.Ordinal)
     {
-        "health", "jobSearch", "jobSearchFacets", "jobFeed", "jobDetail",
+        "health", "jobSearch", "jobSearchFacets", "jobFeed", "jobDetail", "publicJob",
         "jobFamilies", "roles", "specialisations", "workContexts", "skills",
         "taxonomyVersions", "geographies", "geographyHierarchy", "subscriptionPlans", "getPlans", "promotionProducts"
     };

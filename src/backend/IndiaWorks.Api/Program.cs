@@ -25,6 +25,7 @@ using IndiaWorks.Api.Options;
 using IndiaWorks.Api.Routing;
 using IndiaWorks.Api.Rest.E01;
 using IndiaWorks.Api.Rest.E04;
+using IndiaWorks.Api.Rest.E09;
 using IndiaWorks.Application;
 using IndiaWorks.Contracts.Health;
 using IndiaWorks.Domain;
@@ -270,6 +271,7 @@ app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false }
 app.MapAuthOtpEndpoints();
 app.MapFirebasePhoneEndpoints();
 app.MapPaymentWebhookEndpoints();
+app.MapPublicJobLinkEndpoints();
 
 app.MapGraphQL("/graphql");
 
