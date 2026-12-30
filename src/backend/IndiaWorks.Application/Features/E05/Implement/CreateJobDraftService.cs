@@ -145,7 +145,8 @@ public sealed class CreateJobDraftService(
         if (request.Requirements is { } requirements &&
             await DraftJobRequirements.GetErrorAsync(requirements, requirementReferences, cancellationToken) is { } requirementError)
         {
-            return CreateJobDraftResult.Fail(CreateJobDraftErrorCodes.ValidationFailed, requirementError);
+            return CreateJobDraftResult.Fail(CreateJobDraftErrorCodes.ValidationFailed, requirementError.Message,
+                errorField: requirementError.Field);
         }
 
         // 7. Create domain entities

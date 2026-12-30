@@ -5,6 +5,8 @@ type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 export type Incremental<T> =
   T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
 import { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/core';
+export type ApplicationGate = 'BLOCK' | 'NONE' | 'WARN';
+
 export type ChangePlanInputTypeInput = {
   newPlanId: string;
   organisationId: string;
@@ -17,6 +19,22 @@ export type CreateCheckoutSessionInputTypeInput = {
   successUrl?: string | null | undefined;
 };
 
+export type CreateJobDraftInput = {
+  callerUserAccountId: string;
+  description: string;
+  engagementMode: string;
+  expiresAt?: string | null | undefined;
+  locations?: Array<JobDraftLocationInput> | null | undefined;
+  organisationId: string;
+  requirements?: DraftJobRequirementsInput | null | undefined;
+  roleId: number;
+  specialisationId?: number | null | undefined;
+  title: string;
+  urgency?: string | null | undefined;
+  vacancyCount?: number | null | undefined;
+  workContextId?: number | null | undefined;
+};
+
 export type CreateOrganisationInput = {
   creatorUserAccountId: string;
   employeeBand?: string | null | undefined;
@@ -25,6 +43,53 @@ export type CreateOrganisationInput = {
   organisationType?: string | null | undefined;
   sector?: EmployerSectorInput | null | undefined;
   tradeName?: string | null | undefined;
+};
+
+export type DraftEducationRequirementInput = {
+  courseCode?: string | null | undefined;
+  educationLevelCode: string;
+  gate?: ApplicationGate;
+  level?: RequirementLevel;
+};
+
+export type DraftExperiencePolicy = 'ANY' | 'EXPERIENCED' | 'FRESHER';
+
+export type DraftExperienceRequirementInput = {
+  gate?: ApplicationGate;
+  level?: RequirementLevel;
+  maxMonths?: number | null | undefined;
+  minMonths?: number | null | undefined;
+  policy: DraftExperiencePolicy;
+};
+
+export type DraftJobRequirementsInput = {
+  assets?: Array<DraftTaxonomyRequirementInput> | null | undefined;
+  credentials?: Array<DraftTaxonomyRequirementInput> | null | undefined;
+  education?: Array<DraftEducationRequirementInput> | null | undefined;
+  experience?: DraftExperienceRequirementInput | null | undefined;
+  languages?: Array<DraftLanguageRequirementInput> | null | undefined;
+  skills?: Array<DraftSkillRequirementInput> | null | undefined;
+};
+
+export type DraftLanguageRequirementInput = {
+  gate?: ApplicationGate;
+  languageCode: string;
+  level?: RequirementLevel;
+  minProficiency?: string | null | undefined;
+};
+
+export type DraftSkillRequirementInput = {
+  gate?: ApplicationGate;
+  level?: RequirementLevel;
+  minMonthsExperience?: number | null | undefined;
+  minProficiency?: string | null | undefined;
+  skillId: number;
+};
+
+export type DraftTaxonomyRequirementInput = {
+  gate?: ApplicationGate;
+  level?: RequirementLevel;
+  taxonomyId: number;
 };
 
 export type EmployerSectorInput = 'Government' | 'Household' | 'Ngo' | 'Private' | 'Psu';
@@ -40,6 +105,13 @@ export type InviteMemberInput = {
   role: string;
   tokenHash: Array<unknown>;
 };
+
+export type JobDraftLocationInput = {
+  candidateRadiusKm?: number | null | undefined;
+  geographyId: string;
+};
+
+export type RequirementLevel = 'OPTIONAL' | 'PREFERRED' | 'REQUIRED';
 
 export type RevokeInvitationInput = {
   invitationId: string;
@@ -60,6 +132,23 @@ export type UnlockCandidateProfileInput = {
   candidateProfileId: string;
   idempotencyKey?: string | null | undefined;
   organisationId: string;
+};
+
+export type UpdateJobDraftInput = {
+  callerUserAccountId: string;
+  description?: string | null | undefined;
+  engagementMode?: string | null | undefined;
+  expiresAt?: string | null | undefined;
+  jobPostingId: string;
+  locations?: Array<JobDraftLocationInput> | null | undefined;
+  organisationId: string;
+  requirements?: DraftJobRequirementsInput | null | undefined;
+  roleId?: number | null | undefined;
+  specialisationId?: number | null | undefined;
+  title?: string | null | undefined;
+  urgency?: string | null | undefined;
+  vacancyCount?: number | null | undefined;
+  workContextId?: number | null | undefined;
 };
 
 export type GetVersionQueryVariables = Exact<{ [key: string]: never }>;
@@ -437,6 +526,40 @@ export type RevokeInvitationMutationVariables = Exact<{
 
 export type RevokeInvitationMutation = {
   revokeInvitation: { isSuccess: boolean; errorCode: string | null; errorMessage: string | null };
+};
+
+export type CreateJobDraftMutationVariables = Exact<{
+  input: CreateJobDraftInput;
+}>;
+
+export type CreateJobDraftMutation = {
+  createJobDraft: {
+    isSuccess: boolean;
+    jobPostingId: string | null;
+    title: string | null;
+    status: string | null;
+    organisationId: string | null;
+    errorCode: string | null;
+    errorMessage: string | null;
+    errorField: string | null;
+  };
+};
+
+export type UpdateJobDraftMutationVariables = Exact<{
+  input: UpdateJobDraftInput;
+}>;
+
+export type UpdateJobDraftMutation = {
+  updateJobDraft: {
+    isSuccess: boolean;
+    jobPostingId: string | null;
+    title: string | null;
+    status: string | null;
+    organisationId: string | null;
+    errorCode: string | null;
+    errorMessage: string | null;
+    errorField: string | null;
+  };
 };
 
 export type SearchJobDraftRolesQueryVariables = Exact<{
@@ -1541,6 +1664,104 @@ export const RevokeInvitationDocument = {
     },
   ],
 } as unknown as DocumentNode<RevokeInvitationMutation, RevokeInvitationMutationVariables>;
+export const CreateJobDraftDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'CreateJobDraft' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'CreateJobDraftInput' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'createJobDraft' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'isSuccess' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'jobPostingId' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'title' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'status' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'organisationId' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'errorCode' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'errorMessage' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'errorField' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<CreateJobDraftMutation, CreateJobDraftMutationVariables>;
+export const UpdateJobDraftDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'UpdateJobDraft' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UpdateJobDraftInput' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'updateJobDraft' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'isSuccess' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'jobPostingId' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'title' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'status' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'organisationId' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'errorCode' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'errorMessage' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'errorField' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<UpdateJobDraftMutation, UpdateJobDraftMutationVariables>;
 export const SearchJobDraftRolesDocument = {
   kind: 'Document',
   definitions: [

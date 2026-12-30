@@ -1,4 +1,5 @@
 using System;
+using IndiaWorks.Application.Features.E05.Implement;
 
 namespace IndiaWorks.Api.GraphQL.E05.Types;
 
@@ -20,4 +21,5 @@ public sealed record UpdateJobDraftInput
     public string? Urgency { get; init; }
     public DateTime? ExpiresAt { get; init; }
     public IReadOnlyList<JobDraftLocationInput>? Locations { get; init; }
+    public DraftJobRequirementsInput? Requirements { get; init; }
 }

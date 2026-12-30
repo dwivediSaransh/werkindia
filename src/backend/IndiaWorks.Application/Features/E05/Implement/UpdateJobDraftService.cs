@@ -163,9 +163,9 @@ public sealed class UpdateJobDraftService(
                 return UpdateJobDraftResult.Fail(UpdateJobDraftErrorCodes.JobPostingNotEditable,
                     "Requirements can only be edited on draft or paused jobs.");
 
-            var error = await DraftJobRequirements.GetErrorAsync(requirements, requirementReferences, cancellationToken);
-            if (error is not null)
-                return UpdateJobDraftResult.Fail(UpdateJobDraftErrorCodes.ValidationFailed, error);
+            if (await DraftJobRequirements.GetErrorAsync(requirements, requirementReferences, cancellationToken) is { } error)
+                return UpdateJobDraftResult.Fail(UpdateJobDraftErrorCodes.ValidationFailed, error.Message,
+                    errorField: error.Field);
         }
 
         // Validate references before changing tracked fields or child collections.

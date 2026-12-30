@@ -1,0 +1,25 @@
+mutation CreateJobDraft($input: CreateJobDraftInput!) {
+  createJobDraft(input: $input) {
+    isSuccess
+    jobPostingId
+    title
+    status
+    organisationId
+    errorCode
+    errorMessage
+    errorField
+  }
+}
+
+mutation UpdateJobDraft($input: UpdateJobDraftInput!) {
+  updateJobDraft(input: $input) {
+    isSuccess
+    jobPostingId
+    title
+    status
+    organisationId
+    errorCode
+    errorMessage
+    errorField
+  }
+}

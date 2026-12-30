@@ -33,7 +33,7 @@ public sealed class JobPublicationWorkflow(IJobPublicationStore store, IOrganisa
                 location.Geography?.Name, location.Geography?.Type, location.CandidateRadiusKm, location.IsPrimary))
             .ToArray();
         return new(PrimaryCityId(job.JobLocations.FirstOrDefault(x => x.IsPrimary)), compensation?.GrossMinAmount,
-            compensation?.GrossMaxAmount, entitlement.IsSuccess, locations);
+            compensation?.GrossMaxAmount, entitlement.IsSuccess, locations, DraftJobRequirementDetails.From(job));
     }
 
     public async Task<JobTermsResult> SaveTermsAsync(JobTermsRequest request, CancellationToken ct)
@@ -131,6 +131,6 @@ public sealed class JobPublicationWorkflow(IJobPublicationStore store, IOrganisa
 }
 
 public record JobPublicationDetails(Guid? GeographyId, decimal? MonthlySalaryMin, decimal? MonthlySalaryMax,
-    bool HasActivePlan, IReadOnlyList<JobDraftLocationDetails> Locations);
+    bool HasActivePlan, IReadOnlyList<JobDraftLocationDetails> Locations, DraftJobRequirementDetails Requirements);
 public record JobDraftLocationDetails(Guid GeographyId, string? Name, GeographyType? Type, decimal? CandidateRadiusKm,
     bool IsPrimary);

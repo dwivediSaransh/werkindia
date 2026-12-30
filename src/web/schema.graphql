@@ -574,6 +574,7 @@ type CreateJobDraftPayload {
   organisationId: UUID
   errorCode: String
   errorMessage: String
+  errorField: String
 }
 
 type CreateJobShareLinkPayload {
@@ -1004,6 +1005,7 @@ type JobPublicationDetails {
   monthlySalaryMax: Decimal
   hasActivePlan: Boolean!
   locations: [JobDraftLocationDetails!]!
+  requirements: DraftJobRequirementDetails!
 }
 
 type JobSearchFacetCounts {
@@ -1566,6 +1568,7 @@ type UpdateJobDraftPayload {
   organisationId: UUID
   errorCode: String
   errorMessage: String
+  errorField: String
 }
 
 type UserSession {
@@ -1821,6 +1824,7 @@ input CreateJobDraftInput {
   urgency: String
   expiresAt: DateTime
   locations: [JobDraftLocationInput!]
+  requirements: DraftJobRequirementsInput
 }
 
 input CreateJobOfferInput {
@@ -2150,6 +2154,7 @@ input UpdateJobDraftInput {
   urgency: String
   expiresAt: DateTime
   locations: [JobDraftLocationInput!]
+  requirements: DraftJobRequirementsInput
 }
 
 input ValidateTrustedOperationInput {
@@ -2381,3 +2386,111 @@ directive @cost(
   "The `weight` argument defines what value to add to the overall cost for every appearance, or possible appearance, of a type, field, argument, etc."
   weight: String!
 ) on SCALAR | OBJECT | FIELD_DEFINITION | ARGUMENT_DEFINITION | ENUM | INPUT_FIELD_DEFINITION
+
+type DraftEducationRequirementDetails {
+  educationLevelCode: String!
+  courseCode: String
+  level: RequirementLevel!
+  gate: ApplicationGate!
+}
+
+type DraftExperienceRequirementDetails {
+  policy: String!
+  minMonths: Int
+  maxMonths: Int
+  level: RequirementLevel!
+  gate: ApplicationGate!
+}
+
+type DraftJobRequirementDetails {
+  experience: DraftExperienceRequirementDetails
+  education: [DraftEducationRequirementDetails!]!
+  languages: [DraftLanguageRequirementDetails!]!
+  skills: [DraftSkillRequirementDetails!]!
+  credentials: [DraftTaxonomyRequirementDetails!]!
+  assets: [DraftTaxonomyRequirementDetails!]!
+}
+
+type DraftLanguageRequirementDetails {
+  languageCode: String!
+  minProficiency: String
+  level: RequirementLevel!
+  gate: ApplicationGate!
+}
+
+type DraftSkillRequirementDetails {
+  skillId: Long!
+  minProficiency: String
+  minMonthsExperience: Int
+  level: RequirementLevel!
+  gate: ApplicationGate!
+}
+
+type DraftTaxonomyRequirementDetails {
+  taxonomyId: Long!
+  level: RequirementLevel!
+  gate: ApplicationGate!
+}
+
+input DraftEducationRequirementInput {
+  educationLevelCode: String!
+  courseCode: String
+  level: RequirementLevel! = REQUIRED
+  gate: ApplicationGate! = WARN
+}
+
+input DraftExperienceRequirementInput {
+  policy: DraftExperiencePolicy!
+  minMonths: Int
+  maxMonths: Int
+  level: RequirementLevel! = REQUIRED
+  gate: ApplicationGate! = WARN
+}
+
+input DraftJobRequirementsInput {
+  experience: DraftExperienceRequirementInput
+  education: [DraftEducationRequirementInput!]
+  languages: [DraftLanguageRequirementInput!]
+  skills: [DraftSkillRequirementInput!]
+  credentials: [DraftTaxonomyRequirementInput!]
+  assets: [DraftTaxonomyRequirementInput!]
+}
+
+input DraftLanguageRequirementInput {
+  languageCode: String!
+  minProficiency: String
+  level: RequirementLevel! = REQUIRED
+  gate: ApplicationGate! = WARN
+}
+
+input DraftSkillRequirementInput {
+  skillId: Long!
+  minProficiency: String
+  minMonthsExperience: Int
+  level: RequirementLevel! = REQUIRED
+  gate: ApplicationGate! = WARN
+}
+
+input DraftTaxonomyRequirementInput {
+  taxonomyId: Long!
+  level: RequirementLevel! = REQUIRED
+  gate: ApplicationGate! = WARN
+}
+
+enum ApplicationGate {
+  NONE
+  WARN
+  BLOCK
+}
+
+enum DraftExperiencePolicy {
+  ANY
+  FRESHER
+  EXPERIENCED
+}
+
+enum RequirementLevel {
+  REQUIRED
+  PREFERRED
+  OPTIONAL
+}

@@ -12,7 +12,8 @@ public sealed record CreateJobDraftResult(
     DraftStatus? Status,
     Guid? OrganisationId,
     string? ErrorCode = null,
-    string? ErrorMessage = null)
+    string? ErrorMessage = null,
+    string? ErrorField = null)
 {
     public static CreateJobDraftResult Ok(
         Guid jobPostingId,
@@ -24,6 +25,7 @@ public sealed record CreateJobDraftResult(
     public static CreateJobDraftResult Fail(
         string errorCode,
         string errorMessage,
-        Guid? organisationId = null) =>
-        new(false, null, null, null, organisationId, errorCode, errorMessage);
+        Guid? organisationId = null,
+        string? errorField = null) =>
+        new(false, null, null, null, organisationId, errorCode, errorMessage, errorField);
 }
