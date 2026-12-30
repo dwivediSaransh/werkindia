@@ -290,7 +290,10 @@ test.describe("Employer Applicant & CRM Funnel", () => {
 
   test("3. Interview workspace renders scheduled interviews and supports actions", async ({ page }) => {
     await stubEmployerApplicantCrmBackend(page);
-    await page.goto(`/employer/interviews/${APPLICATION_ID}`);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/employer/jobs/${JOB_ID}/applicants`);
+    await page.getByTestId("applicant-card").first().getByRole("link", { name: "Interviews" }).click();
+    await expect(page).toHaveURL(/\/employer\/interviews\/[^?]+\?organisationId=/);
 
     const workspace = page.locator('[data-testid="interview-workspace"]');
     await expect(workspace).toBeVisible({ timeout: 10_000 });
@@ -298,6 +301,12 @@ test.describe("Employer Applicant & CRM Funnel", () => {
     const interviewCard = page.locator('[data-testid^="interview-card-"]').first();
     await expect(interviewCard).toBeVisible();
     await expect(page.locator('[data-testid^="interview-status-"]').first()).toContainText("SCHEDULED");
+    await expect(interviewCard).toContainText("2026-10-20 15:30");
+    await interviewCard.getByRole("button", { name: "Reschedule" }).click();
+    await expect(page.getByTestId("reschedule-start-input")).toHaveValue("2026-10-20T15:30");
+    await expect(page.getByTestId("submit-reschedule-btn")).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(page.getByTestId("submit-reschedule-btn")).toBeInViewport();
   });
 
   test("4. Job Offer workspace allows creating and sending offers", async ({ page }) => {

@@ -12,7 +12,8 @@ import {
   COMPLETE_INTERVIEW_MUTATION,
   Interview,
 } from './interview.operations';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { interviewUtcTime } from './interview-time';
 
 describe('ExposeInterviewGraphqlOperationsAndEmployerUiComponent', () => {
   let fixture: ComponentFixture<ExposeInterviewGraphqlOperationsAndEmployerUiComponent>;
@@ -141,7 +142,7 @@ describe('ExposeInterviewGraphqlOperationsAndEmployerUiComponent', () => {
 
     component.scheduleType = 'PHONE';
     component.scheduleStartAt = '2026-10-20T14:00';
-    component.scheduleLocationText = '+919876543210';
+    component.scheduleLocationText = 'Phone appointment';
     component.scheduleNotes = 'Phone discussion';
 
     // Submit schedule
@@ -150,14 +151,16 @@ describe('ExposeInterviewGraphqlOperationsAndEmployerUiComponent', () => {
 
     const mutateOp = apolloTesting.expectOne(SCHEDULE_INTERVIEW_MUTATION);
     expect(mutateOp.operation.variables['input'].interviewType).toBe('PHONE');
-    expect(mutateOp.operation.variables['input'].locationText).toBe('+919876543210');
+    expect(mutateOp.operation.variables['input'].locationText).toBe('Phone appointment');
+    expect(mutateOp.operation.variables['input'].startAt).toBe('2026-10-20T08:30:00.000Z');
+    expect(mutateOp.operation.variables['input'].timezone).toBe('Asia/Kolkata');
 
     const createdInterview: Interview = {
       ...mockInterview,
       id: 'new-interview-id',
       interviewType: 'PHONE',
-      scheduledStartAt: '2026-10-20T14:00:00.000Z',
-      locationText: '+919876543210',
+      scheduledStartAt: '2026-10-20T08:30:00.000Z',
+      locationText: 'Phone appointment',
     };
 
     mutateOp.flush({
@@ -184,18 +187,22 @@ describe('ExposeInterviewGraphqlOperationsAndEmployerUiComponent', () => {
     fixture.detectChanges();
 
     expect(component.vm().activeAction).toBe('reschedule');
+    expect(component.rescheduleStartAt).toBe('2026-10-18T15:30');
+    expect(component.rescheduleEndAt).toBe('2026-10-18T16:30');
     component.rescheduleStartAt = '2026-10-22T15:00';
+    component.rescheduleEndAt = '2026-10-22T16:00';
 
     const reschedulePromise = component.submitReschedule();
     fixture.detectChanges();
 
     const mutateOp = apolloTesting.expectOne(RESCHEDULE_INTERVIEW_MUTATION);
     expect(mutateOp.operation.variables['input'].interviewId).toBe(mockInterviewId);
+    expect(mutateOp.operation.variables['input'].startAt).toBe('2026-10-22T09:30:00.000Z');
 
     const rescheduledInterview: Interview = {
       ...mockInterview,
       status: 'RESCHEDULED',
-      scheduledStartAt: '2026-10-22T15:00:00.000Z',
+      scheduledStartAt: '2026-10-22T09:30:00.000Z',
     };
 
     mutateOp.flush({
@@ -291,7 +298,7 @@ describe('ExposeInterviewGraphqlOperationsAndEmployerUiComponent', () => {
     fixture.detectChanges();
 
     const op = apolloTesting.expectOne(GET_INTERVIEWS_QUERY);
-    op.flush(new Error('FORBIDDEN: Caller is not an authorized member of the organisation.'));
+    op.graphqlErrors([{ message: 'Internal error detail', extensions: { code: 'FORBIDDEN' } }]);
 
     await tick();
     fixture.detectChanges();
@@ -301,6 +308,39 @@ describe('ExposeInterviewGraphqlOperationsAndEmployerUiComponent', () => {
     const alert = compiled.querySelector('[data-testid="interview-error-alert"]');
     expect(alert).not.toBeNull();
     expect(compiled.textContent).toContain('FORBIDDEN');
+    expect(compiled.textContent).not.toContain('Internal error detail');
+  });
+
+  it('keeps a failed scheduling form open and sends one mutation while the request is pending', async () => {
+    fixture.detectChanges();
+    apolloTesting.expectOne(GET_INTERVIEWS_QUERY).flush({ data: { interviews: [] } });
+    await vi.waitFor(() => expect(component.vm().state).toBe('ready'));
+    component.openScheduleModal();
+    expect(component.vm().activeAction).toBe('schedule');
+    component.scheduleStartAt = '2026-10-20T14:00';
+    const submission = component.submitSchedule();
+    await component.submitSchedule();
+    const mutation = apolloTesting.expectOne(SCHEDULE_INTERVIEW_MUTATION);
+    mutation.graphqlErrors([
+      { message: 'Internal conflict detail', extensions: { code: 'CONFLICT' } },
+    ]);
+    await submission;
+    fixture.detectChanges();
+    expect(component.vm().activeAction).toBe('schedule');
+    expect(component.vm().state).toBe('ready');
+    expect(component.vm().errorCode).toBe('CONFLICT');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="schedule-modal"] [role="alert"]')
+        .textContent,
+    ).toContain('Failed to schedule interview');
+  });
+
+  it('rejects missing and repeated wall-clock minutes at a daylight-saving transition', () => {
+    expect(interviewUtcTime('2026-03-08T02:30', 'America/New_York')).toBeNull();
+    expect(interviewUtcTime('2026-11-01T01:30', 'America/New_York')).toBeNull();
+    expect(interviewUtcTime('2026-11-01T02:30', 'America/New_York')).toBe(
+      '2026-11-01T07:30:00.000Z',
+    );
   });
 
   it('Error state: validates required start date before submission', async () => {

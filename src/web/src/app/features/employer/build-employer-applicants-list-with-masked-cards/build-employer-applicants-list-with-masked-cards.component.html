@@ -333,6 +333,14 @@
 
           <!-- Actions Footer -->
           <footer class="card-footer">
+            @if (vm().organisationId) {
+              <a
+                class="btn-details"
+                [routerLink]="['/employer/interviews', edge.applicationId]"
+                [queryParams]="{ organisationId: vm().organisationId }"
+                >Interviews</a
+              >
+            }
             @if (!edge.candidate.alreadyUnlocked) {
               <button
                 class="btn-unlock"
