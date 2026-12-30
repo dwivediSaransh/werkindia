@@ -56,10 +56,10 @@
   }
 
   &.btn-primary {
-    background-color: #2563eb;
+    background-color: var(--iw-brand, #0f766e);
     color: #fff;
     &:hover:not(:disabled) {
-      background-color: #1d4ed8;
+      background-color: var(--iw-brand-hover, #0d665f);
     }
   }
 
@@ -82,8 +82,8 @@
 
   &.btn-outline-primary {
     background: transparent;
-    border-color: #2563eb;
-    color: #2563eb;
+    border-color: var(--iw-brand, #0f766e);
+    color: var(--iw-brand, #0f766e);
     &:hover:not(:disabled) {
       background-color: #eff6ff;
     }
@@ -259,7 +259,7 @@
     }
     &.status-sent {
       background-color: #dbeafe;
-      color: #1e40af;
+      color: var(--iw-brand-dark, #115e59);
     }
     &.status-accepted {
       background-color: #dcfce7;
@@ -404,7 +404,7 @@
 
   &:focus {
     outline: none;
-    border-color: #2563eb;
+    border-color: var(--iw-brand, #0f766e);
     box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
   }
 }

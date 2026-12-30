@@ -48,11 +48,11 @@
   }
 
   &.btn-primary {
-    background-color: #2563eb;
+    background-color: var(--iw-brand, #0f766e);
     color: #ffffff;
 
     &:hover:not(:disabled) {
-      background-color: #1d4ed8;
+      background-color: var(--iw-brand-hover, #0d665f);
     }
   }
 
@@ -281,12 +281,12 @@
     }
 
     &.selected {
-      border-color: #2563eb;
+      border-color: var(--iw-brand, #0f766e);
       background-color: #eff6ff;
     }
 
     &:focus-visible {
-      ring: 2px solid #2563eb;
+      ring: 2px solid var(--iw-brand, #0f766e);
     }
 
     .card-radio-indicator {
@@ -301,7 +301,7 @@
         position: relative;
 
         &.checked {
-          border-color: #2563eb;
+          border-color: var(--iw-brand, #0f766e);
 
           &::after {
             content: '';
@@ -311,7 +311,7 @@
             width: 8px;
             height: 8px;
             border-radius: 50%;
-            background-color: #2563eb;
+            background-color: var(--iw-brand, #0f766e);
           }
         }
       }
@@ -377,7 +377,7 @@
         .cost-number {
           font-size: 1.125rem;
           font-weight: 700;
-          color: #2563eb;
+          color: var(--iw-brand, #0f766e);
         }
 
         .cost-unit {
@@ -435,7 +435,7 @@
 
           .total-cost {
             font-weight: 700;
-            color: #2563eb;
+            color: var(--iw-brand, #0f766e);
           }
         }
       }

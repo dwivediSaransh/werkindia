@@ -1,5 +1,7 @@
 import { Component, input } from '@angular/core';
 
+let nextGradientId = 0;
+
 @Component({
   selector: 'iw-jobleu-brand',
   standalone: true,
@@ -13,7 +15,7 @@ import { Component, input } from '@angular/core';
         <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <linearGradient
-              id="jb-grad"
+              [attr.id]="gradientId"
               x1="6"
               y1="4"
               x2="58"
@@ -25,7 +27,7 @@ import { Component, input } from '@angular/core';
               <stop offset="100%" stop-color="#14b8a6" />
             </linearGradient>
           </defs>
-          <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#jb-grad)" />
+          <rect x="2" y="2" width="60" height="60" rx="16" [attr.fill]="'url(#' + gradientId + ')'" />
           <path
             d="M39 18v20.5c0 7.2-5.4 12.5-12.6 12.5-5.6 0-10-3.1-11.6-8.1l6.2-2.2c.8 2.4 2.7 3.9 5.3 3.9 3.6 0 5.9-2.4 5.9-6.2V18H39z"
             fill="#ffffff"
@@ -35,9 +37,7 @@ import { Component, input } from '@angular/core';
       </span>
       @if (showWordmark()) {
         <span class="jobleu-brand__text">
-          <strong class="jobleu-brand__name"
-            >Jobleu<span class="jobleu-brand__tld">.com</span></strong
-          >
+          <strong class="jobleu-brand__name">Jobleu<span class="jobleu-brand__tld">.com</span></strong>
           @if (subtitle()) {
             <small class="jobleu-brand__subtitle">{{ subtitle() }}</small>
           }
@@ -126,4 +126,5 @@ export class JobleuBrandComponent {
   readonly subtitle = input<string>('');
   readonly size = input<'sm' | 'md' | 'lg'>('md');
   readonly showWordmark = input<boolean>(true);
+  readonly gradientId = `jobleu-grad-${++nextGradientId}`;
 }

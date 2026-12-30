@@ -13,6 +13,7 @@ import { Router } from '@angular/router';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { AuthSessionStore } from '../../../core/auth/auth-session.store';
+import { JobleuBrandComponent } from '../../../shared/components/jobleu-brand/jobleu-brand.component';
 import {
   MyOrganisationsDocument,
   MyOrganisationsQuery,
@@ -71,7 +72,7 @@ const SECTORS: { value: EmployerSectorInput; label: string }[] = [
 @Component({
   selector: 'iw-build-employer-organisation-setup-ui',
   standalone: true,
-  imports: [FormsModule, TitleCasePipe],
+  imports: [FormsModule, TitleCasePipe, JobleuBrandComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './build-employer-organisation-setup-ui.component.html',
   styleUrl: './build-employer-organisation-setup-ui.component.scss',

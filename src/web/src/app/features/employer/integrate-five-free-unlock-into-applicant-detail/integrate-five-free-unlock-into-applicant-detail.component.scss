@@ -12,7 +12,7 @@
   .btn-back {
     background: none;
     border: none;
-    color: #2563eb;
+    color: var(--iw-brand, #0f766e);
     font-size: 0.875rem;
     font-weight: 600;
     cursor: pointer;
@@ -185,7 +185,7 @@
       .btn-action {
         font-size: 0.8125rem;
         background: #f1f5f9;
-        color: #2563eb;
+        color: var(--iw-brand, #0f766e);
         padding: 0.25rem 0.625rem;
         border-radius: 0.25rem;
         text-decoration: none;
@@ -233,7 +233,7 @@
       }
 
       .btn-unlock-cta {
-        background: #2563eb;
+        background: var(--iw-brand, #0f766e);
         color: #fff;
         font-weight: 600;
         font-size: 0.875rem;
@@ -243,7 +243,7 @@
         cursor: pointer;
 
         &:hover:not(:disabled) {
-          background: #1d4ed8;
+          background: var(--iw-brand-hover, #0d665f);
         }
 
         &:disabled {

@@ -202,7 +202,7 @@
     </form>
   } @else if (showSuccess()) {
     <div class="success-state" role="status" data-testid="success-state">
-      <div class="success-icon" aria-hidden="true">✓</div>
+      <div class="success-icon" aria-hidden="true"><svg class="iw-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></div>
       <h3>Draft saved</h3>
       <p>The job draft has been saved with its description and structured summary.</p>
       @if (lastResult()?.saved; as savedResult) {
@@ -217,7 +217,7 @@
     </div>
   } @else if (showError()) {
     <div class="error-state" role="alert" data-testid="error-state">
-      <div class="error-icon" aria-hidden="true">✕</div>
+      <div class="error-icon" aria-hidden="true"><svg class="iw-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></div>
       <h3>Could not save the draft</h3>
       <p class="error-message" data-testid="error-message">{{ errorMessage() }}</p>
       <p class="error-code" data-testid="error-code">{{ errorCode() }}</p>
