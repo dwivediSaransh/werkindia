@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  input,
+  model,
+  output,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   GeographyType,
@@ -36,14 +44,13 @@ export class BuildVacancyUrgencyAndJobLocationWizardStepComponent {
   private readonly taxonomy = inject(TaxonomyLookupService);
   readonly vacancyCount = input(1);
   readonly urgency = input<DraftUrgency>('Normal');
-  readonly locations = input<readonly DraftWorkLocation[]>([]);
+  readonly locations = model<DraftWorkLocation[]>([]);
   readonly restoringLocations = input(false);
   readonly restoreError = input(false);
   readonly validationError = input(false);
 
   readonly vacancyCountChange = output<number>();
   readonly urgencyChange = output<DraftUrgency>();
-  readonly locationsChange = output<DraftWorkLocation[]>();
   readonly retryRestore = output<void>();
 
   readonly results = this.taxonomy.geographies.asReadonly();
@@ -77,7 +84,7 @@ export class BuildVacancyUrgencyAndJobLocationWizardStepComponent {
     ) {
       return;
     }
-    this.locationsChange.emit([
+    this.locations.set([
       ...current,
       {
         geographyId: result.id,
@@ -91,22 +98,24 @@ export class BuildVacancyUrgencyAndJobLocationWizardStepComponent {
     return this.locations().some((item) => item.geographyId === geographyId);
   }
 
-  makePrimary(index: number): void {
+  makePrimary(geographyId: string): void {
     const current = this.locations();
-    this.locationsChange.emit([
-      current[index],
-      ...current.filter((_, candidate) => candidate !== index),
-    ]);
+    const primary = current.find((location) => location.geographyId === geographyId);
+    if (primary && current[0] !== primary) {
+      this.locations.set([primary, ...current.filter((location) => location !== primary)]);
+    }
   }
 
-  remove(index: number): void {
-    this.locationsChange.emit(this.locations().filter((_, candidate) => candidate !== index));
+  remove(geographyId: string): void {
+    this.locations.update((current) =>
+      current.filter((location) => location.geographyId !== geographyId),
+    );
   }
 
-  updateRadius(index: number, candidateRadiusKm: number | null): void {
-    this.locationsChange.emit(
-      this.locations().map((location, candidate) =>
-        candidate === index ? { ...location, candidateRadiusKm } : location,
+  updateRadius(geographyId: string, candidateRadiusKm: number | null): void {
+    this.locations.update((current) =>
+      current.map((location) =>
+        location.geographyId === geographyId ? { ...location, candidateRadiusKm } : location,
       ),
     );
   }

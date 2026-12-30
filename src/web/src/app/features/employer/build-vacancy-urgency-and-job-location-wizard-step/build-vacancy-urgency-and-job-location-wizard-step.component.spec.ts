@@ -38,7 +38,7 @@ describe('BuildVacancyUrgencyAndJobLocationWizardStepComponent', () => {
 
   it('searches canonical locations, prevents duplicate searches, and emits a real geography ID', async () => {
     const changed = vi.fn();
-    component.locationsChange.subscribe(changed);
+    component.locations.subscribe(changed);
     component.searchText = ' Malad ';
     const searching = component.search();
     expect(component.results().loading).toBe(true);
@@ -96,13 +96,13 @@ describe('BuildVacancyUrgencyAndJobLocationWizardStepComponent', () => {
     fixture.componentRef.setInput('locations', [LOCALITY, CITY]);
     fixture.detectChanges();
     const changed = vi.fn();
-    component.locationsChange.subscribe(changed);
-    component.makePrimary(1);
+    component.locations.subscribe(changed);
+    component.makePrimary(CITY.geographyId);
     expect(changed).toHaveBeenLastCalledWith([CITY, LOCALITY]);
-    component.updateRadius(0, 12.25);
-    expect(changed).toHaveBeenLastCalledWith([{ ...LOCALITY, candidateRadiusKm: 12.25 }, CITY]);
-    component.remove(0);
-    expect(changed).toHaveBeenLastCalledWith([CITY]);
+    component.updateRadius(CITY.geographyId, 12.25);
+    expect(changed).toHaveBeenLastCalledWith([{ ...CITY, candidateRadiusKm: 12.25 }, LOCALITY]);
+    component.remove(CITY.geographyId);
+    expect(changed).toHaveBeenLastCalledWith([LOCALITY]);
     expect(isValidHiringRadius(0)).toBe(false);
     expect(isValidHiringRadius(12.256)).toBe(false);
     expect(isValidHiringRadius(12.25)).toBe(true);

@@ -301,9 +301,11 @@ test.describe("Employer job authoring (IW8-114)", () => {
       await page.getByRole("button", { name: "Search", exact: true }).click();
       await page.getByRole("button", { name: "Add 440001, Sitabuldi" }).click();
       await page.getByRole("button", { name: "Make 440001, Sitabuldi primary" }).click();
-      await page.getByLabel("Hiring radius (km, optional)").first().fill("12.25");
       const selected = page.getByRole("list", { name: "Selected work locations" });
-      await expect(selected.getByRole("listitem").first()).toContainText("Primary");
+      const primary = selected.getByRole("listitem").first();
+      await expect(primary).toContainText("440001, Sitabuldi");
+      await expect(primary).toContainText("Primary");
+      await primary.getByLabel("Hiring radius (km, optional)").fill("12.25");
       await expect.poll(() => page.locator("html").evaluate(
         (html) => html.scrollWidth <= html.clientWidth,
       )).toBe(true);

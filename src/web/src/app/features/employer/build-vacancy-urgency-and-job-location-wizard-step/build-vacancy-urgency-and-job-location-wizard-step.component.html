@@ -115,7 +115,7 @@
             [max]="maxRadius"
             step="0.01"
             [ngModel]="location.candidateRadiusKm"
-            (ngModelChange)="updateRadius(index, $event)"
+            (ngModelChange)="updateRadius(location.geographyId, $event)"
             [attr.aria-invalid]="!validRadius(location.candidateRadiusKm) || null"
           />
           @if (!validRadius(location.candidateRadiusKm)) {
@@ -127,7 +127,7 @@
             @if (index !== 0) {
               <button
                 type="button"
-                (click)="makePrimary(index)"
+                (click)="makePrimary(location.geographyId)"
                 [attr.aria-label]="'Make ' + location.name + ' primary'"
               >
                 Make primary
@@ -135,7 +135,7 @@
             }
             <button
               type="button"
-              (click)="remove(index)"
+              (click)="remove(location.geographyId)"
               [attr.aria-label]="'Remove ' + location.name"
             >
               Remove
