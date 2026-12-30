@@ -101,7 +101,8 @@ public sealed class ExposeMutations(IHttpContextAccessor accessor)
             VacancyCount: input.VacancyCount,
             Urgency: urgency,
             ExpiresAt: input.ExpiresAt,
-            Locations: MapLocations(input.Locations));
+            Locations: MapLocations(input.Locations),
+            Requirements: input.Requirements);
 
         var result = await service.CreateAsync(request, cancellationToken);
 
@@ -113,7 +114,8 @@ public sealed class ExposeMutations(IHttpContextAccessor accessor)
             Status = result.Status?.ToString(),
             OrganisationId = result.OrganisationId,
             ErrorCode = result.ErrorCode,
-            ErrorMessage = result.ErrorMessage
+            ErrorMessage = result.ErrorMessage,
+            ErrorField = result.ErrorField
         };
     }
 
@@ -194,7 +196,8 @@ public sealed class ExposeMutations(IHttpContextAccessor accessor)
             VacancyCount: input.VacancyCount,
             Urgency: urgency,
             ExpiresAt: input.ExpiresAt,
-            Locations: MapLocations(input.Locations));
+            Locations: MapLocations(input.Locations),
+            Requirements: input.Requirements);
 
         var result = await service.UpdateAsync(request, cancellationToken);
 
@@ -206,7 +209,8 @@ public sealed class ExposeMutations(IHttpContextAccessor accessor)
             Status = result.Status?.ToString(),
             OrganisationId = result.OrganisationId,
             ErrorCode = result.ErrorCode,
-            ErrorMessage = result.ErrorMessage
+            ErrorMessage = result.ErrorMessage,
+            ErrorField = result.ErrorField
         };
     }
 

@@ -15,6 +15,7 @@ public sealed record UpdateJobDraftPayload
     public Guid? OrganisationId { get; init; }
     public string? ErrorCode { get; init; }
     public string? ErrorMessage { get; init; }
+    public string? ErrorField { get; init; }
 }
 
 public sealed class UpdateJobDraftPayloadType : ObjectType<UpdateJobDraftPayload>
@@ -28,5 +29,6 @@ public sealed class UpdateJobDraftPayloadType : ObjectType<UpdateJobDraftPayload
         descriptor.Field(p => p.OrganisationId).Type<UuidType>();
         descriptor.Field(p => p.ErrorCode).Type<StringType>();
         descriptor.Field(p => p.ErrorMessage).Type<StringType>();
+        descriptor.Field(p => p.ErrorField).Type<StringType>();
     }
 }

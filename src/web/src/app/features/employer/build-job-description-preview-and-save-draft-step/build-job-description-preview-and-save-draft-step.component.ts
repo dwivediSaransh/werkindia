@@ -13,17 +13,28 @@ import { FormsModule } from '@angular/forms';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import {
-  CREATE_JOB_DRAFT_MUTATION,
-  UPDATE_JOB_DRAFT_MUTATION,
   CreateJobDraftInput,
-  CreateJobDraftMutationResult,
+  CreateJobDraftDocument,
+  CreateJobDraftMutation,
   JobDraftLocationInput,
-  JobDraftPayload,
   UpdateJobDraftInput,
-  UpdateJobDraftMutationResult,
-} from './job-draft-save.operations';
+  UpdateJobDraftDocument,
+} from '../../../core/graphql/generated/graphql';
 
 // ── Types ──────────────────────────────────────────────────────────────────
+
+type JobDraftPayload = CreateJobDraftMutation['createJobDraft'];
+
+const MISSING_DRAFT_PAYLOAD: JobDraftPayload = {
+  isSuccess: false,
+  jobPostingId: null,
+  title: null,
+  status: null,
+  organisationId: null,
+  errorCode: 'SUBMIT_FAILED',
+  errorMessage: null,
+  errorField: null,
+};
 
 export type JobDescriptionState = 'loading' | 'wizard' | 'submitting' | 'success' | 'error';
 
@@ -535,8 +546,8 @@ export class BuildJobDescriptionPreviewAndSaveDraftStepComponent implements OnIn
 
     if (v.jobPostingId) {
       const { data, error } = await firstValueFrom(
-        this.apollo.mutate<UpdateJobDraftMutationResult, { input: UpdateJobDraftInput }>({
-          mutation: UPDATE_JOB_DRAFT_MUTATION,
+        this.apollo.mutate({
+          mutation: UpdateJobDraftDocument,
           variables: { input: this.buildUpdateInput() },
           fetchPolicy: 'network-only',
         }),
@@ -544,12 +555,12 @@ export class BuildJobDescriptionPreviewAndSaveDraftStepComponent implements OnIn
       if (error) {
         throw error;
       }
-      return data?.updateJobDraft ?? { isSuccess: false, errorCode: 'SUBMIT_FAILED' };
+      return data?.updateJobDraft ?? MISSING_DRAFT_PAYLOAD;
     }
 
     const { data, error } = await firstValueFrom(
-      this.apollo.mutate<CreateJobDraftMutationResult, { input: CreateJobDraftInput }>({
-        mutation: CREATE_JOB_DRAFT_MUTATION,
+      this.apollo.mutate({
+        mutation: CreateJobDraftDocument,
         variables: { input: this.buildCreateInput() },
         fetchPolicy: 'network-only',
       }),
@@ -557,7 +568,7 @@ export class BuildJobDescriptionPreviewAndSaveDraftStepComponent implements OnIn
     if (error) {
       throw error;
     }
-    return data?.createJobDraft ?? { isSuccess: false, errorCode: 'SUBMIT_FAILED' };
+    return data?.createJobDraft ?? MISSING_DRAFT_PAYLOAD;
   }
 
   async onSaveDraft(): Promise<void> {

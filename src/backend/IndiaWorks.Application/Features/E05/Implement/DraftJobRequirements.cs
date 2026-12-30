@@ -11,41 +11,41 @@ internal static class DraftJobRequirements
             or { Languages: not null } or { Skills: not null }
             or { Credentials: not null } or { Assets: not null };
 
-    public static async Task<string?> GetErrorAsync(
+    public static async Task<(string Field, string Message)?> GetErrorAsync(
         DraftJobRequirementsInput input,
         IJobDraftRequirementReferences references,
         CancellationToken cancellationToken)
     {
         if (input.Experience is { } experience && !ValidExperience(experience))
-            return "Choose a valid experience policy and range.";
+            return ("requirements.experience", "Choose a valid experience policy and range.");
 
         if (!ValidCollection(input.Education, row => (Code(row.EducationLevelCode), OptionalCode(row.CourseCode)),
                 row => ValidCode(row.EducationLevelCode, 30) && ValidOptionalCode(row.CourseCode, 50) &&
                     ValidGate(row.Level, row.Gate)))
-            return "Choose distinct education requirements with valid codes and application gates.";
+            return ("requirements.education", "Choose distinct education requirements with valid codes and application gates.");
 
         if (!ValidCollection(input.Languages, row => Code(row.LanguageCode),
                 row => ValidCode(row.LanguageCode, 10) && ValidOptionalCode(row.MinProficiency, 20) &&
                     ValidGate(row.Level, row.Gate)))
-            return "Choose distinct languages with valid proficiency codes and application gates.";
+            return ("requirements.languages", "Choose distinct languages with valid proficiency codes and application gates.");
 
         if (!ValidCollection(input.Skills, row => row.SkillId,
                 row => row.SkillId > 0 && ValidOptionalCode(row.MinProficiency, 30) &&
                     row.MinMonthsExperience is not < 0 && ValidGate(row.Level, row.Gate)))
-            return "Choose distinct skills with valid minimums and application gates.";
+            return ("requirements.skills", "Choose distinct skills with valid minimums and application gates.");
 
         if (!ValidCollection(input.Credentials, row => row.TaxonomyId, ValidReference))
-            return "Choose distinct credentials with valid application gates.";
+            return ("requirements.credentials", "Choose distinct credentials with valid application gates.");
 
         if (!ValidCollection(input.Assets, row => row.TaxonomyId, ValidReference))
-            return "Choose distinct assets with valid application gates.";
+            return ("requirements.assets", "Choose distinct assets with valid application gates.");
 
         var skills = input.Skills?.Select(row => row.SkillId).ToArray() ?? [];
         var credentials = input.Credentials?.Select(row => row.TaxonomyId).ToArray() ?? [];
         var assets = input.Assets?.Select(row => row.TaxonomyId).ToArray() ?? [];
         if (skills.Length + credentials.Length + assets.Length > 0 &&
             !await references.AreActiveAsync(skills, credentials, assets, cancellationToken))
-            return "Choose active skill, credential and asset references.";
+            return ("requirements", "Choose active skill, credential and asset references.");
 
         return null;
     }
