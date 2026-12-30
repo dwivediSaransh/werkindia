@@ -22,6 +22,7 @@ public sealed class FinalUatReleaseGoNoGoGateTests
     }
 
     [Fact]
+    [Trait("Lane", "ReleaseEvidence")]
     public void ReleaseGateChecklist_Exists_And_Records_Go_Decision()
     {
         var repoRoot = FindRepoRoot();
@@ -41,6 +42,7 @@ public sealed class FinalUatReleaseGoNoGoGateTests
     }
 
     [Fact]
+    [Trait("Lane", "ReleaseEvidence")]
     public void DefectTriage_Validates_Zero_Sev1_And_Zero_Sev2_Bugs()
     {
         var repoRoot = FindRepoRoot();

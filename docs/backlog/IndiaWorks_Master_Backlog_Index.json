@@ -1,6 +1,6 @@
 {
   "schema": "indiaworks.hermes.backlog-index.v1",
-  "generatedAt": "2026-12-30T07:45:03.934835+00:00",
+  "generatedAt": "2026-12-30T08:38:58.225408+00:00",
   "activeSprint": "Sprint 0",
   "sourceFiles": {
     "masterBacklog": "docs/backlog/IndiaWorks_Master_Backlog.csv",
@@ -10,19 +10,19 @@
     "sharedGuides": "docs/shared/agent-guides"
   },
   "totals": {
-    "stories": 279,
-    "sprints": 15,
-    "agentPackages": 278,
+    "stories": 295,
+    "sprints": 16,
+    "agentPackages": 294,
     "status": {
-      "BLOCKED": 17,
+      "BLOCKED": 18,
       "DONE": 230,
       "IN PROGRESS": 0,
-      "TODO": 32
+      "TODO": 47
     },
     "priority": {
-      "P0": 264,
-      "P1": 15,
-      "P2": 0,
+      "P0": 272,
+      "P1": 21,
+      "P2": 2,
       "P3": 0
     },
     "layer": {
@@ -37,7 +37,23 @@
       "Data/Seed": 8,
       "Backend/Worker": 4,
       "Architecture": 2,
-      "backend": 1
+      "backend": 1,
+      "Deployment / SQL Server": 1,
+      "Authentication / Employer": 1,
+      "Authentication / Candidate": 1,
+      "End-to-End / Release Evidence": 1,
+      "Production Release": 1,
+      "Acquisition / SQL Server": 1,
+      "Acquisition / Candidate Web": 1,
+      "Acquisition / Employer Support": 1,
+      "Acquisition / WhatsApp": 1,
+      "Acquisition / Meta Lead Ads": 1,
+      "Acquisition / Google Ads": 1,
+      "Growth Reporting / Support": 1,
+      "Growth / Pilot Activation": 1,
+      "Employer Revenue / Billing": 1,
+      "Regional Extension / SQL Server": 1,
+      "Partner Integration / API": 1
     }
   },
   "nextReadyStoryIds": [],
@@ -674,20 +690,36 @@
       "sprintFolder": "docs/sprints/Sprint_14",
       "backlog": "docs/sprints/Sprint_14/backlog.csv",
       "context": "docs/sprints/Sprint_14/SPRINT_CONTEXT.md",
-      "totalStories": 17,
+      "totalStories": 22,
       "statusCounts": {
-        "BLOCKED": 3,
+        "BLOCKED": 4,
         "DONE": 14,
         "IN PROGRESS": 0,
-        "TODO": 0
+        "TODO": 4
       },
-      "dependencyReadyByPriority": [],
+      "dependencyReadyByPriority": [
+        "IW8-280",
+        "IW8-281",
+        "IW8-282"
+      ],
       "blockingDependencies": {
         "IW8-277": [
           "IW8-274"
         ],
         "IW8-278": [
           "IW8-277"
+        ],
+        "IW8-283": [
+          "IW8-280",
+          "IW8-281",
+          "IW8-282"
+        ],
+        "IW8-284": [
+          "IW8-280",
+          "IW8-283",
+          "IW8-277",
+          "IW8-278",
+          "IW8-279"
         ]
       },
       "storyIds": [
@@ -707,9 +739,91 @@
         "IW8-275",
         "IW8-276",
         "IW8-277",
-        "IW8-278"
+        "IW8-278",
+        "IW8-280",
+        "IW8-281",
+        "IW8-282",
+        "IW8-283",
+        "IW8-284"
       ],
       "order": 14
+    },
+    {
+      "sprint": "Sprint 15",
+      "sprintFolder": "docs/sprints/Sprint_15",
+      "backlog": "docs/sprints/Sprint_15/backlog.csv",
+      "context": "docs/sprints/Sprint_15/SPRINT_CONTEXT.md",
+      "totalStories": 11,
+      "statusCounts": {
+        "BLOCKED": 0,
+        "DONE": 0,
+        "IN PROGRESS": 0,
+        "TODO": 11
+      },
+      "dependencyReadyByPriority": [
+        "IW8-285"
+      ],
+      "blockingDependencies": {
+        "IW8-286": [
+          "IW8-162",
+          "IW8-285"
+        ],
+        "IW8-287": [
+          "IW8-248",
+          "IW8-285"
+        ],
+        "IW8-288": [
+          "IW8-285",
+          "IW8-286"
+        ],
+        "IW8-289": [
+          "IW8-285",
+          "IW8-286"
+        ],
+        "IW8-290": [
+          "IW8-285",
+          "IW8-286"
+        ],
+        "IW8-291": [
+          "IW8-248",
+          "IW8-285",
+          "IW8-287"
+        ],
+        "IW8-292": [
+          "IW8-284",
+          "IW8-287",
+          "IW8-288",
+          "IW8-291",
+          "IW8-293"
+        ],
+        "IW8-293": [
+          "IW8-073",
+          "IW8-076",
+          "IW8-078",
+          "IW8-284"
+        ],
+        "IW8-294": [
+          "IW8-285"
+        ],
+        "IW8-295": [
+          "IW8-248",
+          "IW8-294"
+        ]
+      },
+      "storyIds": [
+        "IW8-285",
+        "IW8-286",
+        "IW8-287",
+        "IW8-288",
+        "IW8-289",
+        "IW8-290",
+        "IW8-291",
+        "IW8-292",
+        "IW8-293",
+        "IW8-294",
+        "IW8-295"
+      ],
+      "order": 15
     }
   ]
 }
