@@ -1,13 +1,67 @@
 .container {
-  max-width: 1200px;
+  max-width: 1080px;
   margin: 0 auto;
-  padding: 0 1rem;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+.billing-header {
+  margin-bottom: 1.25rem;
+
+  h1 {
+    margin: 0 0 0.4rem;
+    letter-spacing: -0.025em;
+  }
+
+  p {
+    margin: 0;
+    color: #475569;
+  }
+}
+
+.checkout-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid #c9dede;
+  border-radius: 0.75rem;
+  background: #f2f8f8;
+
+  h2 {
+    margin: 0;
+    font-size: 1.125rem;
+  }
+
+  p {
+    margin: 0.25rem 0 0;
+  }
+}
+
+.checkout-confirmed {
+  color: #135440;
+  background: #edf8f1;
+  border-color: #b6d9c4;
+}
+
+.billing-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+.billing-wide {
+  grid-column: 1 / -1;
 }
 
 .card {
-  border: none;
-  border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #dce6e5;
+  border-radius: 0.75rem;
 }
 
 .card-header {
@@ -36,8 +90,20 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  gap: 1rem;
   padding: 1rem 1.25rem;
   border-top: 1px solid #e2e8f0;
+}
+
+.plan-name {
+  font-size: 1rem;
+  margin: 0;
+}
+
+.plan-price {
+  margin: 0.4rem 0;
+  font-size: 1.05rem;
+  font-weight: 650;
 }
 
 .list-group-item:first-child {
@@ -51,8 +117,8 @@
 }
 
 .badge-success {
-  background-color: #10b981;
-  color: white;
+  background-color: #edf8f1;
+  color: #135440;
 }
 
 .progress {
@@ -94,10 +160,22 @@
 }
 
 .btn {
+  padding: 0.55rem 0.85rem;
+  border: 1px solid;
   border-radius: 6px;
   font-weight: 500;
   transition: all 0.2s ease;
   cursor: pointer;
+}
+
+.btn:focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 2px;
+}
+
+.btn:disabled {
+  cursor: default;
+  opacity: 0.55;
 }
 
 .btn-outline-primary {
@@ -146,6 +224,10 @@
 }
 
 @media (max-width: 768px) {
+  .billing-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .container {
     padding: 0 0.5rem;
   }
@@ -160,5 +242,6 @@
 
   .list-group-item {
     padding: 0.75rem 1rem;
+    flex-wrap: wrap;
   }
 }
