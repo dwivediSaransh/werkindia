@@ -33,6 +33,8 @@ namespace IndiaWorks.Application.Features.E04.Create.Dtos
     /// </summary>
     public class CancelCheckoutSessionRequest
     {
+        /// <summary>Organisation resolved from the authorised caller's billing context.</summary>
+        public Guid OrganisationId { get; set; }
         public string SessionId { get; set; } = string.Empty;
         public string? Reason { get; set; }
     }

@@ -49,6 +49,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
                 collection.AddScoped<IJobPostingRoleRepository>(sp => sp.GetRequiredService<FakeJobPostingRoleRepository>());
                 collection.AddSingleton<FakeTaxonomyLookupRepository>();
                 collection.AddScoped<ITaxonomyLookupRepository>(sp => sp.GetRequiredService<FakeTaxonomyLookupRepository>());
+                collection.AddScoped<IRoleTemplateTaxonomyReader, FakeRoleTemplateTaxonomyReader>();
                 collection.AddSingleton<FakeJobLocationRepository>();
                 collection.AddScoped<IJobLocationRepository>(sp => sp.GetRequiredService<FakeJobLocationRepository>());
                 collection.AddScoped<IJobDraftLocationStore, FakeDraftLocationStore>();
@@ -288,6 +289,15 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         }
     }
 
+    private sealed class FakeRoleTemplateTaxonomyReader : IRoleTemplateTaxonomyReader
+    {
+        public Task<RoleTemplateTaxonomyMatch?> FindActiveAsync(long roleId, long? specialisationId, long? workContextId,
+            CancellationToken cancellationToken)
+            => Task.FromResult<RoleTemplateTaxonomyMatch?>(roleId == 1
+                ? new(specialisationId is null or 2, workContextId is null or 3)
+                : null);
+    }
+
     private static StringContent CreateJsonContent(object obj) =>
         new(JsonSerializer.Serialize(obj), System.Text.Encoding.UTF8, "application/json");
 
@@ -305,10 +315,10 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     // ── RoleTemplateDefaultRequirements query ─────────────────────────
 
     [Fact]
-    public async Task RoleTemplateDefaultRequirements_happy_path_returns_defaults()
+    public async Task RoleTemplateDefaultRequirements_without_approved_template_returns_no_requirements()
     {
         // Act
-        var query = new { query = @"{ roleTemplateDefaultRequirements(roleId: 1) { isSuccess roleId defaultRequirements { requirementType value level gate question } } }" };
+        var query = new { query = @"{ roleTemplateDefaultRequirements(roleId: 1) { isSuccess roleId errorCode defaultRequirements { requirementType value level gate question } } }" };
         var response = await _client.PostAsJsonAsync("/graphql", query);
         response.EnsureSuccessStatusCode();
         var content = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -316,17 +326,17 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         // Assert
         Assert.Null(GetErrors(content));
         var data = GetData(content).GetProperty("roleTemplateDefaultRequirements");
-        Assert.True(data.GetProperty("isSuccess").GetBoolean());
+        Assert.False(data.GetProperty("isSuccess").GetBoolean());
         Assert.Equal(1, data.GetProperty("roleId").GetInt64());
-        var requirements = data.GetProperty("defaultRequirements");
-        Assert.True(requirements.GetArrayLength() > 0);
+        Assert.Equal("ROLE_TEMPLATE_NOT_CONFIGURED", data.GetProperty("errorCode").GetString());
+        Assert.Equal(0, data.GetProperty("defaultRequirements").GetArrayLength());
     }
 
     [Fact]
-    public async Task RoleTemplateDefaultRequirements_with_specialisation_returns_four_items()
+    public async Task RoleTemplateDefaultRequirements_rejects_an_unknown_specialisation()
     {
         // Act
-        var query = new { query = @"{ roleTemplateDefaultRequirements(roleId: 1, specialisationId: 2) { isSuccess defaultRequirements { requirementType value level } } }" };
+        var query = new { query = @"{ roleTemplateDefaultRequirements(roleId: 1, specialisationId: 9999) { isSuccess errorCode defaultRequirements { requirementType value level } } }" };
         var response = await _client.PostAsJsonAsync("/graphql", query);
         response.EnsureSuccessStatusCode();
         var content = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -334,9 +344,9 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         // Assert
         Assert.Null(GetErrors(content));
         var data = GetData(content).GetProperty("roleTemplateDefaultRequirements");
-        Assert.True(data.GetProperty("isSuccess").GetBoolean());
-        var requirements = data.GetProperty("defaultRequirements");
-        Assert.Equal(4, requirements.GetArrayLength());
+        Assert.False(data.GetProperty("isSuccess").GetBoolean());
+        Assert.Equal("SPECIALISATION_NOT_FOUND", data.GetProperty("errorCode").GetString());
+        Assert.Equal(0, data.GetProperty("defaultRequirements").GetArrayLength());
     }
 
     [Fact]
@@ -356,10 +366,10 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     }
 
     [Fact]
-    public async Task RoleTemplateDefaultRequirements_with_workContext_returns_block_gate()
+    public async Task RoleTemplateDefaultRequirements_does_not_invent_a_gate_for_a_valid_work_context()
     {
         // Act
-        var query = new { query = @"{ roleTemplateDefaultRequirements(roleId: 1, workContextId: 3) { isSuccess defaultRequirements { requirementType value gate } } }" };
+        var query = new { query = @"{ roleTemplateDefaultRequirements(roleId: 1, specialisationId: 2, workContextId: 3) { isSuccess errorCode defaultRequirements { requirementType value gate } } }" };
         var response = await _client.PostAsJsonAsync("/graphql", query);
         response.EnsureSuccessStatusCode();
         var content = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -367,13 +377,9 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         // Assert
         Assert.Null(GetErrors(content));
         var data = GetData(content).GetProperty("roleTemplateDefaultRequirements");
-        var requirements = data.GetProperty("defaultRequirements");
-        // The work-context item should have Block gate
-        var workContextItem = requirements.EnumerateArray().FirstOrDefault(r =>
-            r.GetProperty("requirementType").GetString() == "Skill" &&
-            r.GetProperty("value").GetString()?.StartsWith("WorkContext-") == true);
-        Assert.True(workContextItem.ValueKind != System.Text.Json.JsonValueKind.Undefined);
-        Assert.Equal("Block", workContextItem.GetProperty("gate").GetString());
+        Assert.False(data.GetProperty("isSuccess").GetBoolean());
+        Assert.Equal("ROLE_TEMPLATE_NOT_CONFIGURED", data.GetProperty("errorCode").GetString());
+        Assert.Equal(0, data.GetProperty("defaultRequirements").GetArrayLength());
     }
 
     // ── CreateJobDraft mutation ────────────────────────────────────────

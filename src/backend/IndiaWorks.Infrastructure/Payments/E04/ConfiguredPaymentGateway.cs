@@ -17,16 +17,22 @@ public sealed class ConfiguredPaymentGateway(IConfiguration configuration, Subsc
         return new() { Success = result.Success, SessionId = result.CheckoutId?.ToString() ?? "", ProviderSessionId = result.ProviderSessionId ?? "", CheckoutUrl = result.CheckoutUrl ?? "", ErrorCode = result.ErrorCode ?? "", ErrorMessage = result.Message ?? "" };
     }
 
-    public Task<CancelCheckoutSessionResult> CancelCheckoutSessionAsync(
+    public async Task<CancelCheckoutSessionResult> CancelCheckoutSessionAsync(
         CancelCheckoutSessionRequest request,
         CancellationToken cancellationToken = default)
     {
-        return Task.FromResult(new CancelCheckoutSessionResult
+        if (!Guid.TryParse(request.SessionId, out var id) || id == Guid.Empty || request.OrganisationId == Guid.Empty)
+            return new() { ErrorCode = "VALIDATION_FAILED", ErrorMessage = "A checkout and organisation are required." };
+        if (checkoutService is null)
+            return new() { ErrorCode = "PAYMENT_PROVIDER_NOT_CONFIGURED", ErrorMessage = "Checkout is not configured." };
+
+        var result = await checkoutService.CancelAsync(request.OrganisationId, id, cancellationToken);
+        return new()
         {
-            Success = false,
-            ErrorCode = "PAYMENT_PROVIDER_NOT_CONFIGURED",
-            ErrorMessage = "Checkout provider is not configured."
-        });
+            Success = result.Success,
+            ErrorCode = result.ErrorCode ?? "",
+            ErrorMessage = result.Success ? "" : result.Message ?? "",
+        };
     }
 
     public Task<VerifyWebhookResult> VerifyWebhookAsync(

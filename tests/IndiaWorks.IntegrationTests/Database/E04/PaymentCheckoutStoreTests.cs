@@ -51,6 +51,8 @@ public sealed class PaymentCheckoutStoreTests(SqlServerContainerFixture database
             var store = new EfSubscriptionCheckoutStore(db);
             var mismatchedReplay = await store.ActivateAsync(checkoutId, "pay_unequal_synthetic", paidAt, default);
             Assert.False(mismatchedReplay);
+            Assert.False(await store.CloseUnpaidAsync(checkoutId, default, cancelled: true));
+            Assert.Equal("Paid", (await store.GetAsync(checkoutId, default))!.Status);
             Assert.Equal(1, await db.PaymentTransactions.CountAsync());
             var subscription = await db.OrganisationSubscriptions.SingleAsync();
             Assert.Equal(versionId, subscription.PlanId); Assert.Equal(SubscriptionStatus.Active, subscription.Status);
@@ -64,8 +66,10 @@ public sealed class PaymentCheckoutStoreTests(SqlServerContainerFixture database
         }
     }
 
-    [Fact]
-    public async Task CaptureAfterCheckoutClosureDoesNotWriteAnEntitlementOrReceipt()
+    [Theory]
+    [InlineData(false, "Expired")]
+    [InlineData(true, "Cancelled")]
+    public async Task CaptureAfterCheckoutClosureDoesNotWriteAnEntitlementOrReceipt(bool cancelled, string status)
     {
         database.ResetDatabase();
         await using var db = Context();
@@ -81,13 +85,17 @@ public sealed class PaymentCheckoutStoreTests(SqlServerContainerFixture database
         var claim = await store.ClaimAsync(organisation.Id, version, default);
         var checkout = Assert.IsType<PaymentCheckout>(claim.Checkout);
         await store.SaveCreationAsync(checkout.Id, new(true, "plink_closed_test", "https://rzp.io/rzp/closed"), default);
-        await store.CloseUnpaidAsync(checkout.Id, default);
+        Assert.True(await store.CloseUnpaidAsync(checkout.Id, default, cancelled: cancelled));
+        Assert.True(await store.CloseUnpaidAsync(checkout.Id, default, cancelled: cancelled));
 
         var activated = await store.ActivateAsync(checkout.Id, "pay_closed_test", DateTime.UtcNow, default);
 
         Assert.False(activated);
-        Assert.Equal("Expired", (await store.GetAsync(checkout.Id, default))!.Status);
+        Assert.Equal(status, (await store.GetAsync(checkout.Id, default))!.Status);
         Assert.Empty(await db.PaymentTransactions.ToListAsync());
         Assert.Empty(await db.OrganisationSubscriptions.ToListAsync());
+        var replacement = await store.ClaimAsync(organisation.Id, version, default);
+        Assert.True(replacement.Created);
+        Assert.NotEqual(checkout.Id, replacement.Checkout!.Id);
     }
 }

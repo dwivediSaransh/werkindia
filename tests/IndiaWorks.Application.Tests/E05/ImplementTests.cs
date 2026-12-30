@@ -7,156 +7,53 @@ using IndiaWorks.Domain.E04;
 using IndiaWorks.Domain.E05;
 using IndiaWorks.Domain.E13;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 using Xunit;
 
 namespace IndiaWorks.Application.Tests.E05;
 
-public class ImplementTests
+public sealed class RoleTemplateDefaultRequirementServiceTests
 {
-    private readonly RoleTemplateDefaultRequirementService _service;
+    private readonly Mock<IRoleTemplateTaxonomyReader> _taxonomy = new(MockBehavior.Strict);
 
-    public ImplementTests()
+    [Theory]
+    [InlineData(0L, null, null)]
+    [InlineData(1L, 0L, null)]
+    [InlineData(1L, null, -1L)]
+    public async Task RejectsInvalidIdentifiersBeforeReadingTaxonomy(long roleId, long? specialisationId, long? workContextId)
     {
-        _service = new RoleTemplateDefaultRequirementService(
-            NullLogger<RoleTemplateDefaultRequirementService>.Instance);
-    }
+        var service = new RoleTemplateDefaultRequirementService(_taxonomy.Object);
 
-    [Fact]
-    public async Task ExecuteAsync_ReturnsDefaults_ForRoleOnly()
-    {
-        // Arrange
-        var request = new RoleTemplateDefaultRequirementRequest(RoleId: 1);
+        var result = await service.ExecuteAsync(new(roleId, specialisationId, workContextId));
 
-        // Act
-        var result = await _service.ExecuteAsync(request);
-
-        // Assert
-        Assert.True(result.IsSuccess);
-        Assert.Equal(1, result.RoleId);
-        Assert.Null(result.SpecialisationId);
-        Assert.Null(result.WorkContextId);
-        Assert.NotNull(result.DefaultRequirements);
-        Assert.Equal(3, result.DefaultRequirements.Count); // Skill, Language, Experience
-
-        var skillReq = Assert.Single(result.DefaultRequirements, 
-            r => r.RequirementType == "Skill" && r.Value == "Role-1-core");
-        Assert.Equal(RequirementLevel.Required, skillReq.Level);
-        Assert.Equal(ApplicationGate.None, skillReq.Gate);
-
-        var langReq = Assert.Single(result.DefaultRequirements, 
-            r => r.RequirementType == "Language" && r.Value == "EN");
-        Assert.Equal(RequirementLevel.Required, langReq.Level);
-        Assert.Equal(ApplicationGate.Warn, langReq.Gate);
-
-        var expReq = Assert.Single(result.DefaultRequirements, 
-            r => r.RequirementType == "Experience" && r.Value == "Role-1-minimum");
-        Assert.Equal(RequirementLevel.Required, expReq.Level);
-        Assert.Equal(ApplicationGate.Block, expReq.Gate);
-    }
-
-    [Fact]
-    public async Task ExecuteAsync_ReturnsDefaults_WithSpecialisation()
-    {
-        // Arrange
-        var request = new RoleTemplateDefaultRequirementRequest(
-            RoleId: 2,
-            SpecialisationId: 10);
-
-        // Act
-        var result = await _service.ExecuteAsync(request);
-
-        // Assert
-        Assert.True(result.IsSuccess);
-        Assert.Equal(2, result.RoleId);
-        Assert.Equal(10, result.SpecialisationId);
-        Assert.Null(result.WorkContextId);
-        Assert.NotNull(result.DefaultRequirements);
-        Assert.Equal(4, result.DefaultRequirements.Count); // Skill (base), Specialisation Skill, Language, Experience
-
-        var baseSkill = Assert.Single(result.DefaultRequirements, 
-            r => r.RequirementType == "Skill" && r.Value == "Role-2-core");
-        Assert.Equal(RequirementLevel.Required, baseSkill.Level);
-
-        var specSkill = Assert.Single(result.DefaultRequirements, 
-            r => r.RequirementType == "Skill" && r.Value == "Specialisation-10-specific");
-        Assert.Equal(RequirementLevel.Preferred, specSkill.Level);
-        Assert.Equal(ApplicationGate.Warn, specSkill.Gate);
-    }
-
-    [Fact]
-    public async Task ExecuteAsync_ReturnsDefaults_WithWorkContext()
-    {
-        // Arrange
-        var request = new RoleTemplateDefaultRequirementRequest(
-            RoleId: 3,
-            WorkContextId: 20);
-
-        // Act
-        var result = await _service.ExecuteAsync(request);
-
-        // Assert
-        Assert.True(result.IsSuccess);
-        Assert.Equal(3, result.RoleId);
-        Assert.Null(result.SpecialisationId);
-        Assert.Equal(20, result.WorkContextId);
-        Assert.NotNull(result.DefaultRequirements);
-        Assert.Equal(4, result.DefaultRequirements.Count); // Skill, Language, Experience, WorkContext Skill
-
-        var workContextSkill = Assert.Single(result.DefaultRequirements, 
-            r => r.RequirementType == "Skill" && r.Value == "WorkContext-20-context");
-        Assert.Equal(RequirementLevel.Required, workContextSkill.Level);
-        Assert.Equal(ApplicationGate.Block, workContextSkill.Gate);
-    }
-
-    [Fact]
-    public async Task ExecuteAsync_ReturnsValidationFailed_ForInvalidRoleId()
-    {
-        // Arrange
-        var request = new RoleTemplateDefaultRequirementRequest(RoleId: 0);
-
-        // Act
-        var result = await _service.ExecuteAsync(request);
-
-        // Assert
         Assert.False(result.IsSuccess);
-        Assert.Equal(0, result.RoleId);
-        Assert.Equal(RoleTemplateDefaultRequirementErrorCodes.ValidationFailed, result.ErrorCode);
-        Assert.Contains("RoleId must be a positive integer", result.ErrorMessage);
+        Assert.Equal("VALIDATION_FAILED", result.ErrorCode);
+        Assert.Empty(result.DefaultRequirements);
+        _taxonomy.VerifyNoOtherCalls();
     }
 
-    [Fact]
-    public async Task ExecuteAsync_ValidationDoesNotExposeSensitiveValues()
+    [Theory]
+    [InlineData(false, false, false, "ROLE_NOT_FOUND")]
+    [InlineData(true, false, true, "SPECIALISATION_NOT_FOUND")]
+    [InlineData(true, true, false, "WORK_CONTEXT_NOT_FOUND")]
+    [InlineData(true, true, true, "ROLE_TEMPLATE_NOT_CONFIGURED")]
+    public async Task ReturnsAnExplicitFailureWithoutInventingRequirements(bool roleFound,
+        bool specialisationMatches, bool workContextMatches, string errorCode)
     {
-        // Arrange
-        var requestInvalidRole = new RoleTemplateDefaultRequirementRequest(RoleId: 0);
+        using var cancellation = new CancellationTokenSource();
+        var request = new RoleTemplateDefaultRequirementRequest(1, 2, 3);
+        RoleTemplateTaxonomyMatch? match = roleFound ? new(specialisationMatches, workContextMatches) : null;
+        _taxonomy.Setup(reader => reader.FindActiveAsync(1, 2, 3, cancellation.Token)).ReturnsAsync(match);
+        var service = new RoleTemplateDefaultRequirementService(_taxonomy.Object);
 
-        // Act
-        var result = await _service.ExecuteAsync(requestInvalidRole);
+        var result = await service.ExecuteAsync(request, cancellation.Token);
 
-        // Debug: Print the actual error message
-        System.Console.WriteLine($"Debug: ErrorMessage = '{result.ErrorMessage}'");
-        System.Console.WriteLine($"Debug: ErrorMessage length = {result.ErrorMessage?.Length ?? 0}");
-        if (result.ErrorMessage != null)
-        {
-            for (int i = 0; i < result.ErrorMessage.Length; i++)
-            {
-                System.Console.WriteLine($"Debug: [{i:2}] '{result.ErrorMessage[i]}' ({(int)result.ErrorMessage[i]})");
-            }
-        }
-
-        // Assert
         Assert.False(result.IsSuccess);
-        // Ensure error message doesn't contain PII-like patterns
-        Assert.DoesNotContain("@", result.ErrorMessage ?? string.Empty);
-        Assert.DoesNotContain("token", result.ErrorMessage ?? string.Empty, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("ssn", result.ErrorMessage ?? string.Empty, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("password", result.ErrorMessage ?? string.Empty, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("aadhaar", result.ErrorMessage ?? string.Empty, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("pan", result.ErrorMessage ?? string.Empty, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("email", result.ErrorMessage ?? string.Empty, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("phone", result.ErrorMessage ?? string.Empty, StringComparison.OrdinalIgnoreCase);
-        // Allow common words and punctuation in validation messages
-        Assert.Contains("RoleId must be a positive integer", result.ErrorMessage);
+        Assert.Equal(errorCode, result.ErrorCode);
+        Assert.Equal(request.RoleId, result.RoleId);
+        Assert.Equal(request.SpecialisationId, result.SpecialisationId);
+        Assert.Equal(request.WorkContextId, result.WorkContextId);
+        Assert.Empty(result.DefaultRequirements);
     }
 }
 

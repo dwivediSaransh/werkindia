@@ -9,4 +9,5 @@ public static class RoleTemplateDefaultRequirementErrorCodes
     public const string RoleNotFound = "ROLE_NOT_FOUND";
     public const string SpecialisationNotFound = "SPECIALISATION_NOT_FOUND";
     public const string WorkContextNotFound = "WORK_CONTEXT_NOT_FOUND";
+    public const string TemplateNotConfigured = "ROLE_TEMPLATE_NOT_CONFIGURED";
 }

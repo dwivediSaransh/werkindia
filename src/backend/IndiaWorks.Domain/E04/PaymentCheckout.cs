@@ -31,10 +31,10 @@ public sealed class PaymentCheckout
         ProviderLinkId = providerLinkId; CheckoutUrl = url; Status = "Open";
     }
     public void CreationFailed(string code, bool ambiguous) { if (Status != "Creating") throw new InvalidOperationException(); ErrorCode = code; Status = ambiguous ? "Unknown" : "Failed"; }
-    public void CloseUnpaid()
+    public void CloseUnpaid(bool cancelled = false)
     {
-        if (Status != "Open") throw new InvalidOperationException("Only an unpaid open checkout can expire.");
-        Status = "Expired";
+        if (Status != "Open") throw new InvalidOperationException("Only an unpaid open checkout can be closed.");
+        Status = cancelled ? "Cancelled" : "Expired";
     }
     public bool MarkPaid(string paymentId, DateTime paidAt)
     {

@@ -56,9 +56,7 @@ public sealed class RazorpayCheckoutProvider(HttpClient http, IConfiguration con
             using var response = await http.SendAsync(request, ct); if (!response.IsSuccessStatusCode) return new(false);
             using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct)); var link = body.RootElement;
             var amount = checked((long)(checkout.Amount * 100));
-            if (link.GetProperty("id").GetString() != checkout.ProviderLinkId ||
-                link.GetProperty("reference_id").GetString() != checkout.Id.ToString("N") || link.GetProperty("currency").GetString() != checkout.Currency ||
-                link.GetProperty("amount").GetInt64() != amount) return new(false);
+            if (!MatchesCheckout(link, checkout)) return new(false);
             var status = link.GetProperty("status").GetString();
             if (status is "expired" or "cancelled" && link.GetProperty("amount_paid").GetInt64() == 0) return new(false, TerminalUnpaid: true);
             if (status != "paid" || link.GetProperty("amount_paid").GetInt64() != amount) return new(false);
@@ -75,6 +73,70 @@ public sealed class RazorpayCheckoutProvider(HttpClient http, IConfiguration con
         catch (Exception exception) when (exception is HttpRequestException or JsonException or InvalidOperationException or KeyNotFoundException or ArgumentOutOfRangeException or FormatException or OverflowException) { return new(false); }
         catch (TaskCanceledException) when (!ct.IsCancellationRequested) { return new(false); }
     }
+
+    public async Task<CheckoutCancellationState> CancelUnpaidAsync(PaymentCheckout checkout, CancellationToken ct)
+    {
+        if (!Configured) return CheckoutCancellationState.ProviderUnavailable;
+        if (!ValidId(checkout.ProviderLinkId, "plink_")) return CheckoutCancellationState.Unconfirmed;
+
+        var path = "payment_links/" + checkout.ProviderLinkId;
+        var initial = await ReadCancellationStateAsync(HttpMethod.Get, path, checkout, ct);
+        if (initial != CheckoutCancellationState.Open) return initial;
+
+        var cancellation = await ReadCancellationStateAsync(HttpMethod.Post, path + "/cancel", checkout, ct);
+        if (cancellation is CheckoutCancellationState.Cancelled or CheckoutCancellationState.Expired
+            or CheckoutCancellationState.PaymentPending)
+        {
+            return cancellation;
+        }
+
+        // A lost response or competing operation may have changed the link. Observe, without retrying the write.
+        return await ReadCancellationStateAsync(HttpMethod.Get, path, checkout, ct);
+    }
+
+    private async Task<CheckoutCancellationState> ReadCancellationStateAsync(
+        HttpMethod method, string path, PaymentCheckout checkout, CancellationToken ct)
+    {
+        try
+        {
+            using var request = Request(method, path);
+            using var response = await http.SendAsync(request, ct);
+            if (!response.IsSuccessStatusCode) return CheckoutCancellationState.Unconfirmed;
+            using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+            var link = body.RootElement;
+            if (!MatchesCheckout(link, checkout)) return CheckoutCancellationState.Unconfirmed;
+
+            var status = link.GetProperty("status").GetString();
+            var paid = link.GetProperty("amount_paid").GetInt64();
+            if (paid > 0 || status is "paid" or "partially_paid")
+                return CheckoutCancellationState.PaymentPending;
+            if (paid != 0) return CheckoutCancellationState.Unconfirmed;
+
+            return status switch
+            {
+                "created" => CheckoutCancellationState.Open,
+                "cancelled" => CheckoutCancellationState.Cancelled,
+                "expired" => CheckoutCancellationState.Expired,
+                _ => CheckoutCancellationState.Unconfirmed,
+            };
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException
+            or InvalidOperationException or KeyNotFoundException or FormatException or OverflowException)
+        {
+            return CheckoutCancellationState.Unconfirmed;
+        }
+        catch (TaskCanceledException) when (!ct.IsCancellationRequested)
+        {
+            return CheckoutCancellationState.Unconfirmed;
+        }
+    }
+
+    private static bool MatchesCheckout(JsonElement link, PaymentCheckout checkout)
+        => link.GetProperty("id").GetString() == checkout.ProviderLinkId &&
+            link.GetProperty("reference_id").GetString() == checkout.Id.ToString("N") &&
+            link.GetProperty("currency").GetString() == checkout.Currency &&
+            link.GetProperty("amount").GetInt64() == checked((long)(checkout.Amount * 100));
+
     public bool VerifyWebhook(string payload, string signature)
     {
         var secret = Options["WebhookSigningSecret"];

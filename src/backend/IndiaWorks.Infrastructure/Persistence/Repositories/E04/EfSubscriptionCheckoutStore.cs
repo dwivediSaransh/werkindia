@@ -33,14 +33,15 @@ public sealed class EfSubscriptionCheckoutStore(AppDbContext db) : ISubscription
         else checkout.CreationFailed(result.ErrorCode ?? "CHECKOUT_FAILED", result.Ambiguous);
         await db.SaveChangesAsync(ct);
     }
-    public async Task CloseUnpaidAsync(Guid id, CancellationToken ct)
+    public async Task<bool> CloseUnpaidAsync(Guid id, CancellationToken ct, bool cancelled = false)
     {
-        var header = await GetAsync(id, ct); if (header is null) return;
-        await Locked(header.OrganisationId, async () =>
+        var header = await GetAsync(id, ct);
+        if (header is null) return false;
+        return await Locked(header.OrganisationId, async () =>
         {
             var checkout = await db.PaymentCheckouts.SingleAsync(x => x.Id == id, ct);
-            if (checkout.Status == "Open") checkout.CloseUnpaid();
-            return true;
+            if (checkout.Status == "Open") checkout.CloseUnpaid(cancelled);
+            return checkout.Status is "Cancelled" or "Expired";
         }, ct);
     }
     public async Task<bool> ActivateAsync(Guid id, string paymentId, DateTime paidAt, CancellationToken ct)

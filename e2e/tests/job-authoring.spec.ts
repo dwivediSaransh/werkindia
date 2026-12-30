@@ -1,6 +1,9 @@
 import { test, expect, type Page, type Route } from "@playwright/test";
 import { seedEmployerContext, signInUsingEmailFixture } from "./support/session";
 
+const AUTHORING_LOCALITY = "11fcf66f-ca91-4eb7-b677-e7728138162e";
+const AUTHORING_PIN = "5fc54525-7d4b-4907-a3ea-334aff8bdd51";
+
 /**
  * IW8-114 E2E tests: employer job authoring.
  *
@@ -126,11 +129,35 @@ async function stubBackend(page: Page, options: StubOptions = {}): Promise<StubS
       } });
     }
 
+    if (query.includes("query Geographies")) {
+      const variables = route.request().postDataJSON()?.variables;
+      const isPin = variables?.type === "PIN";
+      expect(variables).toMatchObject(isPin ? { type: "PIN", search: "440001" } : {
+        type: "LOCALITY", search: "Sitabuldi",
+      });
+      return json(graphqlData("geographies", [{
+        id: isPin ? AUTHORING_PIN : AUTHORING_LOCALITY,
+        type: isPin ? "PIN" : "LOCALITY",
+        name: isPin ? "440001" : "Sitabuldi",
+        code: isPin ? "440001" : "SITABULDI",
+        parentName: isPin ? "Sitabuldi" : "Nagpur",
+        parentId: null,
+        parentCode: null,
+        latitude: null,
+        longitude: null,
+        createdAt: "2026-01-01T00:00:00Z",
+      }]));
+    }
+
     if (query.includes("mutation CreateJobDraft")) {
       const input = route.request().postDataJSON()?.variables?.input;
       expect(input).toMatchObject({
         title: "Courier Driver - Nagpur Hub", organisationId: ORGANISATION_ID,
-        roleId: DRIVER_ROLE.id, vacancyCount: 4,
+        roleId: DRIVER_ROLE.id, vacancyCount: 4, urgency: "High",
+        locations: [
+          { geographyId: AUTHORING_PIN, candidateRadiusKm: 12.25 },
+          { geographyId: AUTHORING_LOCALITY, candidateRadiusKm: null },
+        ],
       });
       expect(input.description).toContain("last-mile parcel dispatch");
       return json(graphqlData("createJobDraft", {
@@ -250,28 +277,48 @@ test.describe("Employer job authoring (IW8-114)", () => {
     await expect(page.getByRole("heading", { name: "Job Postings" })).toBeVisible();
   });
 
-  test("authors a full Driver job draft through the wizard and saves it", async ({ page }) => {
-    await stubBackend(page);
-    await signInAsEmployer(page);
+  for (const width of [390, 1280]) {
+    test(`authors a full Driver job draft through the wizard and saves it at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await stubBackend(page);
+      await signInAsEmployer(page);
 
-    await navigateSpa(page, "/employer/create-job");
-    await expect(page.locator("h1")).toContainText(/Create Job Posting/i);
+      await navigateSpa(page, "/employer/create-job");
+      await expect(page.locator("h1")).toContainText(/Create Job Posting/i);
 
-    await expect(page.locator(".subtitle")).toContainText(/Step 1 of 4: Role/i);
-    await page.getByLabel("Job title").fill("Courier Driver - Nagpur Hub");
-    await page.getByLabel("Role", { exact: true }).selectOption({ label: "Courier Driver" });
-    await page.getByTestId("next-step-btn").click();
-    await page.getByLabel("Number of vacancies").fill("4");
-    await page.getByTestId("next-step-btn").click();
-    await page.getByTestId("job-description").fill("Light motor vehicle delivery driver required for last-mile parcel dispatch across Nagpur.");
-    await page.getByTestId("go-to-preview").click();
-    await expect(page.getByTestId("preview-title")).toContainText("Courier Driver");
-    await expect(page.getByTestId("preview-description")).toContainText("last-mile parcel dispatch");
-    await page.getByTestId("save-draft").click();
-    await expect(page.getByRole("heading", { name: "Draft Saved" })).toBeVisible();
-    await expect(page.getByTestId("draft-id")).toContainText(DRIVER_JOB_ID);
-
-  });
+      await expect(page.locator(".subtitle")).toContainText(/Step 1 of 4: Role/i);
+      await page.getByLabel("Job title").fill("Courier Driver - Nagpur Hub");
+      await page.getByLabel("Role", { exact: true }).selectOption({ label: "Courier Driver" });
+      await page.getByTestId("next-step-btn").click();
+      await page.getByLabel("Number of vacancies").fill("4");
+      await page.getByLabel("Fill urgency").selectOption("High");
+      const search = page.getByLabel("Search locations");
+      await search.fill("Sitabuldi");
+      await page.getByRole("button", { name: "Search", exact: true }).click();
+      await page.getByRole("button", { name: "Add Sitabuldi, Nagpur" }).click();
+      await page.getByLabel("Location type").selectOption("PIN");
+      await search.fill("440001");
+      await page.getByRole("button", { name: "Search", exact: true }).click();
+      await page.getByRole("button", { name: "Add 440001, Sitabuldi" }).click();
+      await page.getByRole("button", { name: "Make 440001, Sitabuldi primary" }).click();
+      const selected = page.getByRole("list", { name: "Selected work locations" });
+      const primary = selected.getByRole("listitem").first();
+      await expect(primary).toContainText("440001, Sitabuldi");
+      await expect(primary).toContainText("Primary");
+      await primary.getByLabel("Hiring radius (km, optional)").fill("12.25");
+      await expect.poll(() => page.locator("html").evaluate(
+        (html) => html.scrollWidth <= html.clientWidth,
+      )).toBe(true);
+      await page.getByTestId("next-step-btn").click();
+      await page.getByTestId("job-description").fill("Light motor vehicle delivery driver required for last-mile parcel dispatch across Nagpur.");
+      await page.getByTestId("go-to-preview").click();
+      await expect(page.getByTestId("preview-title")).toContainText("Courier Driver");
+      await expect(page.getByTestId("preview-description")).toContainText("last-mile parcel dispatch");
+      await page.getByTestId("save-draft").click();
+      await expect(page.getByRole("heading", { name: "Draft Saved" })).toBeVisible();
+      await expect(page.getByTestId("draft-id")).toContainText(DRIVER_JOB_ID);
+    });
+  }
 
   test("lists the Driver draft and opens its structured job detail", async ({ page }) => {
     await stubBackend(page);

@@ -184,6 +184,7 @@
             id="job-organisation"
             [(ngModel)]="organisationId"
             (ngModelChange)="onFieldChanged()"
+            [disabled]="!!savedDraftId()"
           >
             @for (org of organisations(); track org.id) {
               <option [value]="org.id">{{ org.legalName }}</option>
@@ -230,18 +231,17 @@
             <option value="Contract">Contract</option>
           </select>
         } @else if (vm().currentStep === 'vacancy') {
-          <label for="job-vacancies">Number of vacancies</label>
-          <input
-            id="job-vacancies"
-            [attr.aria-invalid]="!!validationMessage()"
-            aria-describedby="job-field-errors"
-            type="number"
-            [(ngModel)]="vacancyCount"
-            (ngModelChange)="onFieldChanged()"
-            min="1"
-            max="100000"
-            step="1"
-            required
+          <iw-build-vacancy-urgency-and-job-location-wizard-step
+            [vacancyCount]="vacancyCount"
+            [urgency]="urgency"
+            [locations]="locations() ?? []"
+            [restoringLocations]="locationsLoading()"
+            [restoreError]="locationsError()"
+            [validationError]="!!validationMessage()"
+            (vacancyCountChange)="vacancyCount = $event; onFieldChanged()"
+            (urgencyChange)="urgency = $event; onFieldChanged()"
+            (locationsChange)="onLocationsChanged($event)"
+            (retryRestore)="loadSavedLocations()"
           />
         } @else {
           <iw-build-job-description-preview-and-save-draft-step
@@ -273,7 +273,7 @@
           type="button"
           class="btn btn-primary"
           (click)="onNextStep()"
-          [disabled]="!canGoForward()"
+          [disabled]="!canGoForward() || (vm().currentStep === 'vacancy' && locationsLoading())"
           data-testid="next-step-btn"
         >
           Next Step
