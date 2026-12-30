@@ -18,6 +18,7 @@ public sealed class CreateJobDraftService(
     IJobPostingRoleRepository jobPostingRoleRepository,
     ITaxonomyLookupRepository taxonomyLookupRepository,
     IJobDraftLocationStore locationStore,
+    IJobDraftRequirementReferences requirementReferences,
     ILogger<CreateJobDraftService> logger)
 {
     public async Task<CreateJobDraftResult> CreateAsync(
@@ -141,6 +142,12 @@ public sealed class CreateJobDraftService(
             return CreateJobDraftResult.Fail(CreateJobDraftErrorCodes.ValidationFailed, error);
         }
 
+        if (request.Requirements is { } requirements &&
+            await DraftJobRequirements.GetErrorAsync(requirements, requirementReferences, cancellationToken) is { } requirementError)
+        {
+            return CreateJobDraftResult.Fail(CreateJobDraftErrorCodes.ValidationFailed, requirementError);
+        }
+
         // 7. Create domain entities
         var jobPosting = JobPosting.Create(
             organisationId: request.OrganisationId,
@@ -166,6 +173,9 @@ public sealed class CreateJobDraftService(
                     candidateRadiusKm: location.CandidateRadiusKm, isPrimary: index == 0));
             }
         }
+
+        if (request.Requirements is { } selectedRequirements)
+            DraftJobRequirements.AddTo(jobPosting, selectedRequirements);
 
         // 8. Persist transactionally (one SaveChanges call)
         jobPosting.AssignCreator(request.CallerUserAccountId);

@@ -35,6 +35,7 @@ public class CreateJobDraftServiceTests
             _jobPostingRoleRepo,
             _taxonomyRepo,
             new Mock<IJobDraftLocationStore>(MockBehavior.Strict).Object,
+            new Mock<IJobDraftRequirementReferences>(MockBehavior.Strict).Object,
             NullLogger<CreateJobDraftService>.Instance);
     }
 

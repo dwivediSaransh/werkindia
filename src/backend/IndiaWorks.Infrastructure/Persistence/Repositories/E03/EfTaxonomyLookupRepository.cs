@@ -1,11 +1,31 @@
 using IndiaWorks.Application.Features.E03.Implement;
+using IndiaWorks.Application.Features.E05.Implement;
 using IndiaWorks.Domain.E03;
 using Microsoft.EntityFrameworkCore;
 
 namespace IndiaWorks.Infrastructure.Persistence.Repositories.E03;
 
-public sealed class EfTaxonomyLookupRepository(AppDbContext dbContext) : ITaxonomyLookupRepository
+public sealed class EfTaxonomyLookupRepository(AppDbContext dbContext)
+    : ITaxonomyLookupRepository, IJobDraftRequirementReferences
 {
+    public async Task<bool> AreActiveAsync(
+        IReadOnlyList<long> skillIds,
+        IReadOnlyList<long> credentialTypeIds,
+        IReadOnlyList<long> assetTypeIds,
+        CancellationToken cancellationToken)
+    {
+        if (skillIds.Count > 0 && await dbContext.Skills.CountAsync(
+                row => row.IsActive && skillIds.Contains(row.Id), cancellationToken) != skillIds.Count)
+            return false;
+
+        if (credentialTypeIds.Count > 0 && await dbContext.CredentialTypes.CountAsync(
+                row => row.IsActive && credentialTypeIds.Contains(row.Id), cancellationToken) != credentialTypeIds.Count)
+            return false;
+
+        return assetTypeIds.Count == 0 || await dbContext.AssetTypes.CountAsync(
+            row => row.IsActive && assetTypeIds.Contains(row.Id), cancellationToken) == assetTypeIds.Count;
+    }
+
     public async Task<IReadOnlyList<JobFamily>> GetJobFamiliesAsync(
         long? taxonomyVersionId = null,
         string? search = null,
