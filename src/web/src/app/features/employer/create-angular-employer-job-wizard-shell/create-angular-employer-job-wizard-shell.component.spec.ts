@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
 import { Router } from '@angular/router';
+import { AuthSessionStore } from '../../../core/auth/auth-session.store';
 import { BuildJobDescriptionPreviewAndSaveDraftStepComponent } from '../build-job-description-preview-and-save-draft-step/build-job-description-preview-and-save-draft-step.component';
 import { ApolloTestingModule, ApolloTestingController } from 'apollo-angular/testing';
 import { CreateAngularEmployerJobWizardShellComponent } from './create-angular-employer-job-wizard-shell.component';
@@ -12,6 +13,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 // Persistent in-memory storage shared across tests in this worker.
 const workerStore = new Map<string, string>();
+const EMPLOYER_ID = '22222222-2222-2222-2222-222222222222';
+const ORGANISATION_ID = '11111111-1111-1111-1111-111111111111';
 const workerStorage = {
   getItem(key: string): string | null {
     return workerStore.get(key) ?? null;
@@ -24,6 +27,11 @@ const workerStorage = {
   },
   clear(): void {
     workerStore.clear();
+    Object.defineProperty(window, 'localStorage', {
+      value: workerStorage,
+      writable: true,
+      configurable: true,
+    });
   },
   key(index: number): string | null {
     return Array.from(workerStore.keys())[index] ?? null;
@@ -126,30 +134,51 @@ describe('CreateAngularEmployerJobWizardShellComponent', () => {
       })
       .compileComponents();
 
+    TestBed.inject(AuthSessionStore).updateSession({
+      userId: EMPLOYER_ID,
+      persona: 'Employer',
+      accessToken: 'synthetic-session-fixture',
+    });
     fixture = TestBed.createComponent(CreateAngularEmployerJobWizardShellComponent);
     component = fixture.componentInstance;
     apolloTesting = TestBed.inject(ApolloTestingController);
     router = TestBed.inject(Router);
     vi.spyOn(router, 'navigate').mockResolvedValue(true);
-    component.organisationId = '11111111-1111-1111-1111-111111111111';
+    component.organisationId = ORGANISATION_ID;
     component.roleId = 1;
     component.title = 'Test draft';
     // Trigger ngOnInit
     fixture.detectChanges();
+    await resolveReferences();
+  });
+
+  async function resolveReferences(): Promise<void> {
     apolloTesting.expectOne('JobDraftReferences').flush({
       data: {
-        myOrganisations: [{ id: component.organisationId, legalName: 'Test organisation' }],
+        myOrganisations: [{ id: ORGANISATION_ID, legalName: 'Test organisation' }],
         roles: [{ id: 1, canonicalName: 'Driver' }],
       },
     });
     await fixture.whenStable();
-  });
+    await vi.waitFor(() => expect(component.showLoading()).toBe(false));
+    fixture.detectChanges();
+  }
+
+  function reopenWizard(): void {
+    fixture.destroy();
+    fixture = TestBed.createComponent(CreateAngularEmployerJobWizardShellComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  }
 
   // ── initial state ──────────────────────────────────────────────
 
   describe('initial state', () => {
-    it('shows loading state initially', () => {
-      fixture.detectChanges();
+    it('shows loading until authorised organisations and roles are loaded', async () => {
+      reopenWizard();
+      expect(component.showLoading()).toBe(true);
+      expect(component.showWizard()).toBe(false);
+      await resolveReferences();
       expect(component.showLoading()).toBe(false);
       expect(component.showDraftPicker()).toBe(false);
       expect(component.showWizard()).toBe(true);
@@ -172,7 +201,7 @@ describe('CreateAngularEmployerJobWizardShellComponent', () => {
       expect(component.showWizard()).toBe(true);
     });
 
-    it('shows draft picker when drafts exist in storage', () => {
+    it('shows only drafts belonging to the current employer and an authorised organisation', async () => {
       workerStore.set(
         'indiaworks_job_drafts',
         JSON.stringify([
@@ -182,14 +211,24 @@ describe('CreateAngularEmployerJobWizardShellComponent', () => {
             currentStep: 'role',
             savedAt: '2026-01-01T00:00:00Z',
             isNew: false,
+            ownerId: EMPLOYER_ID,
+            organisationId: ORGANISATION_ID,
+          },
+          {
+            draftId: 'draft_unavailable',
+            title: 'Unavailable draft',
+            currentStep: 'role',
+            savedAt: '2026-01-01T00:00:00Z',
+            isNew: false,
+            ownerId: EMPLOYER_ID,
+            organisationId: '11111111-1111-1111-1111-111111111112',
           },
         ]),
       );
 
       // Re-create component to trigger loadDrafts
-      fixture = TestBed.createComponent(CreateAngularEmployerJobWizardShellComponent);
-      component = fixture.componentInstance;
-      fixture.detectChanges();
+      reopenWizard();
+      await resolveReferences();
 
       expect(component.showDraftPicker()).toBe(true);
       expect(component.hasDrafts()).toBe(true);
@@ -271,7 +310,25 @@ describe('CreateAngularEmployerJobWizardShellComponent', () => {
       expect(savedId).toBe(component.vm().draftId);
     });
 
-    it('selects an existing draft and resumes', () => {
+    it('keeps a successful server save when browser storage cannot write', () => {
+      const write = vi.spyOn(workerStorage, 'setItem').mockImplementation(() => {
+        throw new DOMException('Storage full', 'QuotaExceededError');
+      });
+      try {
+        component.onDraftSaved({
+          jobPostingId: '22222222-2222-2222-2222-222222222222',
+          title: 'Test draft',
+          status: 'Draft',
+          isNew: true,
+        });
+        expect(component.showSuccess()).toBe(true);
+        expect(component.draftId()).toBe('22222222-2222-2222-2222-222222222222');
+      } finally {
+        write.mockRestore();
+      }
+    });
+
+    it('restores saved inputs and the saved step when resuming the selected draft', async () => {
       const draftId = 'draft_resume_123';
       workerStore.set(
         'indiaworks_job_drafts',
@@ -282,29 +339,77 @@ describe('CreateAngularEmployerJobWizardShellComponent', () => {
             currentStep: 'vacancy',
             savedAt: '2026-01-01T00:00:00Z',
             isNew: false,
+            input: {
+              organisationId: ORGANISATION_ID,
+              callerUserAccountId: EMPLOYER_ID,
+              title: 'Senior Engineer',
+              description: 'Synthetic saved description.',
+              roleId: 1,
+              engagementMode: 'FullTime',
+              vacancyCount: 2,
+            },
           },
         ]),
       );
 
       // Re-create component to trigger loadDrafts
-      fixture = TestBed.createComponent(CreateAngularEmployerJobWizardShellComponent);
-      component = fixture.componentInstance;
-      fixture.detectChanges();
+      workerStore.set('indiaworks_job_draft_id', draftId);
+      reopenWizard();
+      await resolveReferences();
 
       // Should show draft picker
       expect(component.showDraftPicker()).toBe(true);
 
       // Select and resume
-      component.onSelectDraft(draftId);
+      component.onResumeDraft();
       expect(component.vm().state).toBe('wizard');
       expect(component.vm().currentStep).toBe('vacancy');
       expect(component.vm().draftId).toBe(draftId);
+      expect(component.title).toBe('Senior Engineer');
+      expect(component.vacancyCount).toBe(2);
     });
   });
 
   // ── unsaved-change protection ──────────────────────────────────
 
   describe('unsaved-change protection', () => {
+    it('confirms before leaving a dirty draft and warns before refreshing', () => {
+      const confirm = vi
+        .spyOn(window, 'confirm')
+        .mockReturnValueOnce(false)
+        .mockReturnValueOnce(true);
+      try {
+        const clean = new Event('beforeunload', { cancelable: true });
+        window.dispatchEvent(clean);
+        expect(clean.defaultPrevented).toBe(false);
+
+        component.onFieldChanged();
+        expect(component.canDeactivate()).toBe(false);
+        expect(component.canDeactivate()).toBe(true);
+        const dirty = new Event('beforeunload', { cancelable: true });
+        window.dispatchEvent(dirty);
+        expect(dirty.defaultPrevented).toBe(true);
+      } finally {
+        confirm.mockRestore();
+      }
+    });
+
+    it('prevents a second save and blocks route changes while saving', async () => {
+      let resolveSave!: () => void;
+      const onSaveDraft = vi.fn(() => new Promise<void>((resolve) => (resolveSave = resolve)));
+      component.descriptionStep = {
+        onSaveDraft,
+      } as unknown as BuildJobDescriptionPreviewAndSaveDraftStepComponent;
+
+      const save = component.onSubmitDraft();
+      await component.onSubmitDraft();
+      expect(component.canDeactivate()).toBe(false);
+      expect(onSaveDraft).toHaveBeenCalledTimes(1);
+      resolveSave();
+      await save;
+      expect(component.canDeactivate()).toBe(true);
+    });
+
     it('marks dirty when navigating steps', () => {
       component.vm.update((v) => ({ ...v, state: 'wizard' }));
       fixture.detectChanges();
@@ -374,6 +479,20 @@ describe('CreateAngularEmployerJobWizardShellComponent', () => {
   // ── error handling ─────────────────────────────────────────────
 
   describe('error handling', () => {
+    it('shows a reference-loading error and holds the wizard until retry succeeds', async () => {
+      reopenWizard();
+      apolloTesting.expectOne('JobDraftReferences').flush({ errors: [{ message: 'Unavailable' }] });
+      await fixture.whenStable();
+      await vi.waitFor(() => expect(component.showError()).toBe(true));
+      expect(component.showError()).toBe(true);
+      expect(component.errorCode()).toBe('REFERENCE_DATA_UNAVAILABLE');
+      component.onRetryFromError();
+      expect(component.showLoading()).toBe(true);
+      expect(component.showWizard()).toBe(false);
+      await resolveReferences();
+      expect(component.showWizard()).toBe(true);
+    });
+
     it('shows error state with stable error code', () => {
       component.vm.update((v) => ({
         ...v,

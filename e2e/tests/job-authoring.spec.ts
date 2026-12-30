@@ -219,6 +219,37 @@ async function navigateSpa(page: Page, path: string): Promise<void> {
 }
 
 test.describe("Employer job authoring (IW8-114)", () => {
+  test("keeps a dirty draft when an employer cancels leaving the mobile wizard", async ({
+    page,
+  }) => {
+    await stubBackend(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signInAsEmployer(page);
+    await page.getByRole("link", { name: "Start a draft" }).click();
+
+    const title = page.getByLabel("Job title");
+    const jobs = page.getByRole("link", { name: "Jobs", exact: true });
+    await expect(title).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      390,
+    );
+    await title.fill("Unsaved fixture draft");
+
+    const dismissed = page.waitForEvent("dialog").then(async (dialog) => {
+      expect(dialog.type()).toBe("confirm");
+      await dialog.dismiss();
+    });
+    await jobs.click();
+    await dismissed;
+    await expect(page).toHaveURL(/\/employer\/create-job$/);
+    await expect(title).toHaveValue("Unsaved fixture draft");
+
+    const accepted = page.waitForEvent("dialog").then((dialog) => dialog.accept());
+    await jobs.click();
+    await accepted;
+    await expect(page.getByRole("heading", { name: "Job Postings" })).toBeVisible();
+  });
+
   test("authors a full Driver job draft through the wizard and saves it", async ({ page }) => {
     await stubBackend(page);
     await signInAsEmployer(page);
