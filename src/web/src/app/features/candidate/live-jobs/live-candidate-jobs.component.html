@@ -46,6 +46,22 @@
     <button type="button" (click)="reset()" [disabled]="loading()">Clear filters</button>
   </form>
 
+  <button
+    type="button"
+    (click)="showFilters.set(!showFilters())"
+    [attr.aria-expanded]="showFilters()"
+    aria-controls="candidate-job-taxonomy"
+  >
+    Role filters
+  </button>
+  @if (showFilters()) {
+    <iw-build-job-search-text-and-taxonomy-filter-sheet
+      [context]="taxonomyContext()"
+      [searching]="loading()"
+      (filterChange)="search(false, $event)"
+    />
+  }
+
   @if (error()) {
     <div role="alert" class="error">
       <span>{{ error() }}</span>
