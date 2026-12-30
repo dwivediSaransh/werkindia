@@ -61,12 +61,12 @@ public static class ExposeEndpoints
             return Results.BadRequest(new RequestOtpErrorResponse(OtpErrorCodes.ValidationFailed, "NormalizedIdentifier is required."));
         }
 
-        if (!Enum.TryParse<OtpPurpose>(request.Purpose, ignoreCase: true, out var purpose))
+        if (!TryParseNamedOption<OtpPurpose>(request.Purpose, out var purpose))
         {
             return Results.BadRequest(new RequestOtpErrorResponse(OtpErrorCodes.ValidationFailed, "Invalid Purpose. Supported values: Login, Verification."));
         }
 
-        if (!Enum.TryParse<OtpChannel>(request.Channel, ignoreCase: true, out var channel))
+        if (!TryParseNamedOption<OtpChannel>(request.Channel, out var channel))
         {
             return Results.BadRequest(new RequestOtpErrorResponse(OtpErrorCodes.ValidationFailed, "Invalid Channel. Supported values: Sms, Email, Voice."));
         }
@@ -94,6 +94,10 @@ public static class ExposeEndpoints
             ? Results.Ok(MapSuccess(result.Challenge!, environment.IsStaging() && configuration["IndiaWorks:Otp:Provider"] != "SendGrid" ? "private-staging" : "provider"))
             : MapFailure(result.ErrorCode!, result.ErrorMessage!);
     }
+
+    private static bool TryParseNamedOption<T>(string? input, out T value) where T : struct, Enum =>
+        Enum.TryParse(input, ignoreCase: true, out value)
+        && string.Equals(input?.Trim(), Enum.GetName(value), StringComparison.OrdinalIgnoreCase);
 
     private static RequestOtpResponse MapSuccess(OtpChallengeMetadata metadata, string deliveryMode)
     {
