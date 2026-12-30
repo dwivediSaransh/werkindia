@@ -24,6 +24,14 @@
             <h2>Checking your payment</h2>
             <p>We’re confirming the payment with Razorpay.</p>
           }
+          @case ('cancelling') {
+            <h2>Cancelling checkout</h2>
+            <p>We’re checking whether Razorpay can close the checkout.</p>
+          }
+          @case ('cancelled') {
+            <h2>Checkout cancelled</h2>
+            <p>You can choose a plan to start a new checkout.</p>
+          }
           @case ('pending') {
             <h2>Payment confirmation pending</h2>
             <p>Your plan will activate when the payment is confirmed.</p>
@@ -39,14 +47,24 @@
         }
       </div>
       @if (pendingCheckout() && checkoutState() !== 'checking') {
-        <button
-          type="button"
-          class="btn btn-outline-primary"
-          (click)="confirmPayment()"
-          [disabled]="isActionLoading()"
-        >
-          Check payment status
-        </button>
+        <div class="checkout-actions">
+          <button
+            type="button"
+            class="btn btn-outline-primary"
+            (click)="confirmPayment()"
+            [disabled]="isActionLoading()"
+          >
+            Check payment status
+          </button>
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            (click)="cancelPendingCheckout()"
+            [disabled]="isActionLoading()"
+          >
+            Cancel checkout
+          </button>
+        </div>
       } @else if (
         checkoutState() === 'confirmed' && subscription()?.status?.toLowerCase() === 'active'
       ) {
@@ -208,14 +226,14 @@
             <h2 class="card-title mb-0">Candidate unlock usage</h2>
           </div>
           <div class="card-body">
-            @if (!usage()) {
+            @if (!usage() || usage()!.freeCandidateUnlockLimit <= 0) {
               <p class="text-muted text-center py-4">Usage data not available.</p>
             } @else {
               <div class="text-center">
                 <h2 class="mb-3">
                   {{ usage()!.freeCandidateUnlockUsed }} / {{ usage()!.freeCandidateUnlockLimit }}
                 </h2>
-                <p class="text-muted mb-4">Free candidate unlocks used this month</p>
+                <p class="text-muted mb-4">Free candidate unlocks used</p>
                 <div class="progress" style="height: 1.5rem">
                   <div
                     class="progress-bar progress-bar-striped progress-bar-animated"
@@ -229,9 +247,7 @@
                   ></div>
                 </div>
                 @if (usage()!.freeCandidateUnlockUsed >= usage()!.freeCandidateUnlockLimit) {
-                  <p class="text-danger mb-0">
-                    You have used all your free candidate unlocks for this month.
-                  </p>
+                  <p class="text-danger mb-0">You have used all your free candidate unlocks.</p>
                 } @else {
                   <p class="text-success mb-0">
                     You have {{ usage()!.freeCandidateUnlockRemaining }} free candidate unlocks

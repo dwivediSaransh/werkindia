@@ -76,7 +76,7 @@ IW8-074,Sprint 3,EP-04,P0,Backend/Database,Backend Agent,docs/sprints/Sprint_03/
 IW8-075,Sprint 3,EP-04,P0,Backend/REST,Backend Agent,docs/sprints/Sprint_03/agent-packages/IW8-075.md,DONE,PASS,8,4,5,
 IW8-076,Sprint 3,EP-04,P0,Backend/GraphQL,Backend Agent,docs/sprints/Sprint_03/agent-packages/IW8-076.md,DONE,PASS,8,4,5,
 IW8-077,Sprint 3,EP-04,P0,Frontend/Angular,Frontend Agent,docs/sprints/Sprint_03/agent-packages/IW8-077.md,DONE,PASS,10,9,9,
-IW8-078,Sprint 3,EP-04,P0,Frontend/Angular,Frontend Agent,docs/sprints/Sprint_03/agent-packages/IW8-078.md,TODO,PASS,7,4,8,
+IW8-078,Sprint 3,EP-04,P0,Frontend/Angular,Frontend Agent,docs/sprints/Sprint_03/agent-packages/IW8-078.md,BLOCKED,PASS,7,4,8,
 IW8-079,Sprint 3,EP-04,P1,Testing,QA/Automation Agent,docs/sprints/Sprint_03/agent-packages/IW8-079.md,DONE,PASS,10,6,9,
 IW8-080,Sprint 4,EP-05,P0,Backend/Database,Backend Agent,docs/sprints/Sprint_04/agent-packages/IW8-080.md,DONE,PASS,8,4,5,
 IW8-081,Sprint 4,EP-05,P0,Backend/Database,Backend Agent,docs/sprints/Sprint_04/agent-packages/IW8-081.md,DONE,PASS,8,4,5,
