@@ -13,7 +13,7 @@ test.describe('IndiaWorks E2E foundations', () => {
     await page.goto('/');
 
     // Assert - the app bootstrap renders something useful rather than a blank document
-    await expect(page).toHaveTitle(/IndiaWorks/i);
+    await expect(page).toHaveTitle('Jobleu — Job search');
   });
 
   test('unknown route renders the not-found boundary', async ({ page }) => {

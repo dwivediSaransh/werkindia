@@ -50,7 +50,14 @@ const SEARCH = gql`
 @Component({
   selector: 'iw-live-candidate-jobs',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, RouterLinkActive, ApplyToJobComponent, JobleuBrandComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    RouterLink,
+    RouterLinkActive,
+    ApplyToJobComponent,
+    JobleuBrandComponent,
+  ],
   templateUrl: './live-candidate-jobs.component.html',
   styleUrl: './live-candidate-jobs.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
