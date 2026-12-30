@@ -1,0 +1,41 @@
+.allowance-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.75rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+li {
+  min-width: 0;
+  padding: 0.85rem;
+  border: 1px solid #dce6e5;
+  border-radius: 0.65rem;
+}
+
+h3 {
+  margin: 0;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.allowance-period {
+  margin: 0.35rem 0 0;
+  color: #475569;
+}
+
+dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin: 0.75rem 0 0;
+}
+
+dt {
+  font-size: 0.875rem;
+}
+
+dd {
+  margin: 0;
+}
