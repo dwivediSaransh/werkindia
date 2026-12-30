@@ -1,134 +1,85 @@
+import { DatePipe } from '@angular/common';
 import {
-  Component,
-  signal,
-  inject,
-  computed,
-  OnInit,
   ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
 } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
-import { RouterModule } from '@angular/router';
-import { Apollo, gql } from 'apollo-angular';
-import { of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { Apollo } from 'apollo-angular';
+import { Subscription } from 'rxjs';
+import {
+  ApplicationTimelineDocument,
+  ApplicationTimelineQuery,
+  MyApplicationsDocument,
+  MyApplicationsQuery,
+} from '../../../core/graphql/generated/graphql';
 
-export const MY_APPLICATIONS = gql`
-  query MyApplications($skip: Int, $take: Int) {
-    myApplications(skip: $skip, take: $take) {
-      items {
-        id
-        jobPostingId
-        jobTitle
-        status
-        appliedAt
-        lastStatusAt
-        source
-      }
-      totalCount
-      skip
-      take
-    }
-  }
-`;
+export type CandidateApplicationItem = MyApplicationsQuery['myApplications']['items'][number];
+export type ApplicationDetail = ApplicationTimelineQuery['applicationTimeline'];
 
-export const APPLICATION_TIMELINE = gql`
-  query ApplicationTimeline($applicationId: UUID!) {
-    applicationTimeline(applicationId: $applicationId) {
-      found
-      applicationId
-      candidateProfileId
-      jobPostingId
-      jobTitle
-      status
-      appliedAt
-      lastStatusAt
-      timeline {
-        id
-        eventType
-        actorType
-        actorUserAccountId
-        occurredAt
-        detailsJson
-      }
-      requirementAnswers {
-        id
-        requirementType
-        requirementKey
-        answerJson
-        evaluationStatus
-      }
-    }
-  }
-`;
+const PAGE_SIZE = 20;
+const APPLICATION_STATUSES: Record<string, { label: string; chip: string }> = {
+  APPLIED: { label: 'Applied', chip: 'chip-applied' },
+  UNDERREVIEW: { label: 'Under review', chip: 'chip-interview' },
+  SHORTLISTED: { label: 'Shortlisted', chip: 'chip-shortlisted' },
+  HIRED: { label: 'Hired', chip: 'chip-offered' },
+  REJECTED: { label: 'Rejected', chip: 'chip-rejected' },
+  WITHDRAWN: { label: 'Withdrawn', chip: 'chip-withdrawn' },
+};
 
-export interface CandidateApplicationItem {
-  id: string;
-  jobPostingId: string;
-  jobTitle: string;
-  status: string;
-  appliedAt: string;
-  lastStatusAt: string;
-  source: string;
-}
+const EVENT_LABELS: Record<string, string> = {
+  APPLIED: 'Application submitted',
+  SCREENINGSUBMITTED: 'Screening submitted',
+  REVIEWED: 'Application reviewed',
+  SHORTLISTED: 'Shortlisted',
+  HIRED: 'Hired',
+  REJECTED: 'Application declined',
+  WITHDRAWN: 'Application withdrawn',
+};
 
-export interface TimelineEvent {
-  id: string;
-  eventType: string;
-  actorType: string;
-  actorUserAccountId: string | null;
-  occurredAt: string;
-  detailsJson: string | null;
-}
-
-export interface RequirementAnswer {
-  id: string;
-  requirementType: string;
-  requirementKey: string;
-  answerJson: string;
-  evaluationStatus: string;
-}
-
-export interface ApplicationDetail {
-  found: boolean;
-  applicationId: string;
-  candidateProfileId: string;
-  jobPostingId: string;
-  jobTitle: string | null;
-  status: string;
-  appliedAt: string;
-  lastStatusAt: string;
-  timeline: TimelineEvent[];
-  requirementAnswers: RequirementAnswer[];
+function statusKey(value: string | null): string {
+  return value?.replace(/[\s_-]+/g, '').toUpperCase() ?? '';
 }
 
 @Component({
   selector: 'iw-build-candidate-applications-list-and-timeline-ui',
   standalone: true,
-  imports: [CommonModule, RouterModule, DatePipe],
+  imports: [RouterLink, DatePipe],
   templateUrl: './build-candidate-applications-list-and-timeline-ui.component.html',
   styleUrl: './build-candidate-applications-list-and-timeline-ui.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BuildCandidateApplicationsListAndTimelineUiComponent implements OnInit {
-  private apollo = inject(Apollo);
+  private readonly apollo = inject(Apollo);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly nextOffset = signal(0);
+  private readonly totalCount = signal(0);
+  private timelineSubscription?: Subscription;
+  private timelineTrigger?: HTMLButtonElement;
 
   readonly applications = signal<CandidateApplicationItem[]>([]);
+  readonly timelineApplication = signal<CandidateApplicationItem | null>(null);
   readonly selectedApplication = signal<ApplicationDetail | null>(null);
-  readonly selectedTab = signal<string>('ALL');
-  readonly loading = signal<boolean>(false);
-  readonly timelineLoading = signal<boolean>(false);
+  readonly selectedTab = signal('ALL');
+  readonly loading = signal(false);
+  readonly timelineLoading = signal(false);
   readonly errorMessage = signal<string | null>(null);
-  readonly errorCode = signal<string | null>(null);
-
-  readonly statusTabs = ['ALL', 'APPLIED', 'SHORTLISTED', 'INTERVIEW', 'OFFERED', 'REJECTED'];
-
+  readonly timelineError = signal<string | null>(null);
+  readonly hasMore = computed(() => this.nextOffset() < this.totalCount());
+  readonly statusTabs = [
+    { key: 'ALL', label: 'All' },
+    ...Object.entries(APPLICATION_STATUSES).map(([key, { label }]) => ({ key, label })),
+  ];
   readonly filteredApplications = computed(() => {
     const tab = this.selectedTab();
-    const list = this.applications();
-    if (tab === 'ALL') {
-      return list;
-    }
-    return list.filter((app) => app.status.toUpperCase() === tab);
+    return tab === 'ALL'
+      ? this.applications()
+      : this.applications().filter((application) => statusKey(application.status) === tab);
   });
 
   ngOnInit(): void {
@@ -136,28 +87,40 @@ export class BuildCandidateApplicationsListAndTimelineUiComponent implements OnI
   }
 
   loadApplications(): void {
+    if (this.loading() || (this.applications().length > 0 && !this.hasMore())) return;
     this.loading.set(true);
     this.errorMessage.set(null);
-    this.errorCode.set(null);
+
+    const showError = () => {
+      this.loading.set(false);
+      this.errorMessage.set('We couldn’t load your applications. Please try again.');
+    };
 
     this.apollo
-      .query<{ myApplications: { items: CandidateApplicationItem[]; totalCount: number } }>({
-        query: MY_APPLICATIONS,
-        variables: { skip: 0, take: 50 },
+      .query({
+        query: MyApplicationsDocument,
+        variables: { skip: this.nextOffset(), take: PAGE_SIZE },
         fetchPolicy: 'network-only',
       })
-      .pipe(
-        catchError((err) => {
-          this.errorCode.set('FETCH_FAILED');
-          this.errorMessage.set(err.message || 'Unable to load applications');
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ data, error }) => {
+          const page = data?.myApplications;
+          if (error || !page) {
+            showError();
+            return;
+          }
+
+          const itemsById = new Map(this.applications().map((item) => [item.id, item]));
+          for (const item of page.items) itemsById.set(item.id, item);
+          this.applications.set([...itemsById.values()]);
+          this.totalCount.set(page.totalCount);
+          this.nextOffset.set(
+            page.items.length > 0 ? page.skip + page.items.length : page.totalCount,
+          );
           this.loading.set(false);
-          return of(null);
-        }),
-      )
-      .subscribe((result) => {
-        this.loading.set(false);
-        if (!result || !result.data) return;
-        this.applications.set(result.data.myApplications.items || []);
+        },
+        error: showError,
       });
   }
 
@@ -165,47 +128,72 @@ export class BuildCandidateApplicationsListAndTimelineUiComponent implements OnI
     this.selectedTab.set(tab);
   }
 
-  viewTimeline(applicationId: string): void {
+  viewTimeline(
+    application: CandidateApplicationItem,
+    dialog: HTMLDialogElement,
+    trigger?: HTMLButtonElement,
+  ): void {
+    this.timelineTrigger = trigger;
+    this.timelineApplication.set(application);
+    if (!dialog.open) dialog.showModal();
+    this.loadTimeline();
+  }
+
+  loadTimeline(): void {
+    const application = this.timelineApplication();
+    if (!application) return;
+    this.timelineSubscription?.unsubscribe();
     this.timelineLoading.set(true);
-    this.apollo
-      .query<{ applicationTimeline: ApplicationDetail }>({
-        query: APPLICATION_TIMELINE,
-        variables: { applicationId },
+    this.timelineError.set(null);
+    this.selectedApplication.set(null);
+
+    const showError = (message: string) => {
+      this.timelineLoading.set(false);
+      this.timelineError.set(message);
+    };
+    const fetchFailed = 'We couldn’t load this timeline. Please try again.';
+
+    this.timelineSubscription = this.apollo
+      .query({
+        query: ApplicationTimelineDocument,
+        variables: { applicationId: application.id },
+        fetchPolicy: 'network-only',
       })
-      .pipe(
-        catchError(() => {
-          this.timelineLoading.set(false);
-          return of(null);
-        }),
-      )
-      .subscribe((result) => {
-        this.timelineLoading.set(false);
-        if (result?.data?.applicationTimeline?.found) {
-          this.selectedApplication.set(result.data.applicationTimeline);
-        }
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ data, error }) => {
+          const timeline = data?.applicationTimeline;
+          if (error || !timeline) showError(fetchFailed);
+          else if (!timeline.found || timeline.applicationId !== application.id)
+            showError('This application timeline is unavailable.');
+          else {
+            this.selectedApplication.set(timeline);
+            this.timelineLoading.set(false);
+          }
+        },
+        error: () => showError(fetchFailed),
       });
   }
 
   closeTimeline(): void {
+    this.timelineSubscription?.unsubscribe();
+    this.timelineApplication.set(null);
     this.selectedApplication.set(null);
+    this.timelineLoading.set(false);
+    this.timelineError.set(null);
+    this.timelineTrigger?.focus();
+    this.timelineTrigger = undefined;
   }
 
-  getStatusClass(status: string): string {
-    switch (status.toUpperCase()) {
-      case 'APPLIED':
-        return 'chip-applied';
-      case 'SHORTLISTED':
-        return 'chip-shortlisted';
-      case 'INTERVIEW':
-        return 'chip-interview';
-      case 'OFFERED':
-        return 'chip-offered';
-      case 'REJECTED':
-        return 'chip-rejected';
-      case 'WITHDRAWN':
-        return 'chip-withdrawn';
-      default:
-        return 'chip-default';
-    }
+  statusLabel(status: string | null): string {
+    return APPLICATION_STATUSES[statusKey(status)]?.label ?? 'Status unavailable';
+  }
+
+  getStatusClass(status: string | null): string {
+    return APPLICATION_STATUSES[statusKey(status)]?.chip ?? 'chip-default';
+  }
+
+  eventLabel(eventType: string): string {
+    return EVENT_LABELS[statusKey(eventType)] ?? 'Application updated';
   }
 }
