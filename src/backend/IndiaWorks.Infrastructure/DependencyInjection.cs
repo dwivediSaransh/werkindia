@@ -74,7 +74,9 @@ public static class DependencyInjection
         services.AddScoped<IndiaWorks.Application.Features.E13.Create.IAdminAuditStore, IndiaWorks.Infrastructure.Persistence.Repositories.E13.EfAdminAuditStore>();
         services.AddScoped<ISubscriptionPlanRepository, EfSubscriptionPlanRepository>();
         services.AddScoped<IOrganisationSubscriptionRepository, EfOrganisationSubscriptionRepository>();
-        services.AddScoped<IJobPostingRepository, EfJobPostingRepository>();
+        services.AddScoped<EfJobPostingRepository>();
+        services.AddScoped<IJobPostingRepository>(provider => provider.GetRequiredService<EfJobPostingRepository>());
+        services.AddScoped<IJobDraftRequirementStore>(provider => provider.GetRequiredService<EfJobPostingRepository>());
         services.AddScoped<IJobPostingRoleRepository, EfJobPostingRoleRepository>();
         services.AddSingleton(_ => new ReviewedRoleTemplateCatalog(configuration));
         services.AddScoped<IRoleTemplateTaxonomyReader, EfRoleTemplateTaxonomyReader>();

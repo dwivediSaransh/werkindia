@@ -175,7 +175,7 @@ public sealed class CreateJobDraftService(
         }
 
         if (request.Requirements is { } selectedRequirements)
-            DraftJobRequirements.AddTo(jobPosting, selectedRequirements);
+            DraftJobRequirements.Apply(jobPosting, selectedRequirements);
 
         // 8. Persist transactionally (one SaveChanges call)
         jobPosting.AssignCreator(request.CallerUserAccountId);

@@ -263,11 +263,104 @@ public sealed class DraftLocationPersistenceTests(SqlServerContainerFixture data
         {
             await using var context = new AppDbContext(options);
             var store = new EfJobLocationRepository(context, new EfJobPublicationStore(context));
+            var postings = new EfJobPostingRepository(context);
+            var taxonomy = new EfTaxonomyLookupRepository(context);
             var service = new UpdateJobDraftService(new EfOrganisationRepository(context),
-                new EfOrganisationMembershipRepository(context), new EfJobPostingRepository(context),
-                new EfJobPostingRoleRepository(context), new EfTaxonomyLookupRepository(context), store,
+                new EfOrganisationMembershipRepository(context), postings,
+                new EfJobPostingRoleRepository(context), taxonomy, store, taxonomy, postings,
                 NullLogger<UpdateJobDraftService>.Instance);
             return await service.UpdateAsync(request);
+        }
+    }
+
+    [Fact]
+    public async Task RequirementsPatch_ReconcilesInPlaceAndDistinguishesOmittedGroupsFromClears()
+    {
+        await using var provider = CreateProvider();
+        var employer = UserAccount.Create("Requirements patch owner");
+        var organisation = Organisation.Create("Requirements patch organisation");
+        var membership = OrganisationMembership.Create(organisation.Id, employer.Id, OrganisationRole.Owner);
+        var job = JobPosting.Create(organisation.Id, "Driver", "Local work", EngagementMode.FullTime);
+        var version = TaxonomyVersion.Create("99.0.93", DateTime.UtcNow, TaxonomyVersionStatus.Active);
+        var language = JobLanguageRequirement.Create(job.Id, "mr");
+        var education = JobEducationRequirement.Create(job.Id, "SECONDARY");
+        Skill navigation;
+        Skill inspection;
+        JobSkillRequirement originalSkill;
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await db.Database.MigrateAsync();
+            db.AddRange(employer, organisation, membership, job, version);
+            await db.SaveChangesAsync();
+            navigation = Skill.Create("PATCH-NAVIGATION", "Navigation", version.Id);
+            inspection = Skill.Create("PATCH-INSPECTION", "Vehicle inspection", version.Id);
+            var credential = CredentialType.Create("PATCH-LICENCE", "Driving licence", version.Id);
+            var asset = AssetType.Create("PATCH-VEHICLE", "Vehicle", version.Id);
+            db.AddRange(navigation, inspection, credential, asset);
+            await db.SaveChangesAsync();
+
+            originalSkill = JobSkillRequirement.Create(job.Id, navigation.Id);
+            db.AddRange(originalSkill, language, education,
+                JobExperienceRequirement.Create(job.Id, "EXPERIENCED", 12),
+                JobCredentialRequirement.Create(job.Id, credential.Id),
+                JobAssetRequirement.Create(job.Id, asset.Id));
+            await db.SaveChangesAsync();
+        }
+
+        var patch = new UpdateJobDraftRequest(job.Id, organisation.Id, employer.Id,
+            Requirements: new(Experience: new(DraftExperiencePolicy.Fresher),
+                Languages: [new(" mr ", "fluent"), new("hi")],
+                Skills: [new(navigation.Id, "advanced", 18), new(inspection.Id)],
+                Assets: []));
+        var invalid = await ApplyAsync(patch with
+        {
+            Title = "Must not persist",
+            Requirements = new(Skills: [new(long.MaxValue)]),
+        });
+        Assert.False(invalid.IsSuccess);
+        Assert.Equal("VALIDATION_FAILED", invalid.ErrorCode);
+
+        var applied = await Task.WhenAll(ApplyAsync(patch), ApplyAsync(patch));
+        Assert.All(applied, result => Assert.True(result.IsSuccess, result.ErrorMessage));
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            Assert.Equal("Driver", await db.JobPostings.Where(row => row.Id == job.Id).Select(row => row.Title).SingleAsync());
+            var languages = await db.JobLanguageRequirements.Where(row => row.JobPostingId == job.Id).ToListAsync();
+            Assert.Equal(2, languages.Count);
+            Assert.Equal(language.Id, Assert.Single(languages, row => row.LanguageCode == "MR").Id);
+            Assert.Equal("FLUENT", languages.Single(row => row.Id == language.Id).MinProficiency);
+            var skills = await db.JobSkillRequirements.Where(row => row.JobPostingId == job.Id).ToListAsync();
+            Assert.Equal(2, skills.Count);
+            var updatedSkill = Assert.Single(skills, row => row.SkillId == navigation.Id);
+            Assert.Equal(originalSkill.Id, updatedSkill.Id);
+            Assert.Equal("ADVANCED", updatedSkill.MinProficiency);
+            Assert.Equal(18, updatedSkill.MinMonthsExperience);
+            var experience = await db.JobExperienceRequirements.SingleAsync(row => row.JobPostingId == job.Id);
+            Assert.Equal("FRESHER", experience.Policy);
+            Assert.Equal(0, experience.MinMonths);
+            Assert.Equal(education.Id, (await db.JobEducationRequirements.SingleAsync(row => row.JobPostingId == job.Id)).Id);
+            Assert.Equal(1, await db.JobCredentialRequirements.CountAsync(row => row.JobPostingId == job.Id));
+            Assert.False(await db.JobAssetRequirements.AnyAsync(row => row.JobPostingId == job.Id));
+        }
+
+        var cleared = await ApplyAsync(patch with
+        {
+            Requirements = new(Experience: new(DraftExperiencePolicy.Any), Skills: []),
+        });
+        Assert.True(cleared.IsSuccess, cleared.ErrorMessage);
+        await using var verification = provider.CreateAsyncScope();
+        var saved = verification.ServiceProvider.GetRequiredService<AppDbContext>();
+        Assert.False(await saved.JobExperienceRequirements.AnyAsync(row => row.JobPostingId == job.Id));
+        Assert.False(await saved.JobSkillRequirements.AnyAsync(row => row.JobPostingId == job.Id));
+        Assert.Equal(2, await saved.JobLanguageRequirements.CountAsync(row => row.JobPostingId == job.Id));
+        Assert.Equal(1, await saved.JobCredentialRequirements.CountAsync(row => row.JobPostingId == job.Id));
+
+        async Task<UpdateJobDraftResult> ApplyAsync(UpdateJobDraftRequest request)
+        {
+            await using var scope = provider.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<UpdateJobDraftService>().UpdateAsync(request);
         }
     }
 

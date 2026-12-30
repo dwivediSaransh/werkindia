@@ -33,6 +33,8 @@ public class UpdateJobDraftServiceTests
         _service = new UpdateJobDraftService(
             _orgRepo, _membershipRepo, _jobPostingRepo, _jobPostingRoleRepo, _taxonomyRepo,
             _locations.Object,
+            new Mock<IJobDraftRequirementReferences>(MockBehavior.Strict).Object,
+            new Mock<IJobDraftRequirementStore>(MockBehavior.Strict).Object,
             NullLogger<UpdateJobDraftService>.Instance);
 
         _createService = new CreateJobDraftService(

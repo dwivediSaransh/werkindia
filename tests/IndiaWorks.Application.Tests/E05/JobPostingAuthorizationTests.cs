@@ -307,6 +307,8 @@ public sealed class JobPostingAuthorizationTests
         var updateService = new UpdateJobDraftService(
             orgRepo, _membershipRepo, jobRepo, _jobPostingRoleRepo, taxonomyRepo,
             Mock.Of<IJobDraftLocationStore>(),
+            Mock.Of<IJobDraftRequirementReferences>(),
+            Mock.Of<IJobDraftRequirementStore>(),
             NullLogger<UpdateJobDraftService>.Instance);
 
         // Need to create org and job in the new repos
@@ -468,6 +470,8 @@ public sealed class JobPostingAuthorizationTests
         return new UpdateJobDraftService(
             _orgRepo, _membershipRepo, _jobPostingRepo, _jobPostingRoleRepo, _taxonomyRepo,
             Mock.Of<IJobDraftLocationStore>(),
+            Mock.Of<IJobDraftRequirementReferences>(),
+            Mock.Of<IJobDraftRequirementStore>(),
             NullLogger<UpdateJobDraftService>.Instance);
     }
 

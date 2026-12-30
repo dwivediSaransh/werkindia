@@ -6,6 +6,11 @@ internal static class DraftJobRequirements
 {
     private const int MaxItemsPerCollection = 200;
 
+    public static bool HasPatch(DraftJobRequirementsInput? input)
+        => input is { Experience: not null } or { Education: not null }
+            or { Languages: not null } or { Skills: not null }
+            or { Credentials: not null } or { Assets: not null };
+
     public static async Task<string?> GetErrorAsync(
         DraftJobRequirementsInput input,
         IJobDraftRequirementReferences references,
@@ -45,29 +50,93 @@ internal static class DraftJobRequirements
         return null;
     }
 
-    public static void AddTo(JobPosting job, DraftJobRequirementsInput input)
+    public static void Apply(JobPosting job, DraftJobRequirementsInput input, Action<object>? trackAdded = null)
     {
-        if (input.Experience is { Policy: not DraftExperiencePolicy.Any } experience)
+        if (input.Experience is { } experience)
+            ApplyExperience(job, experience, trackAdded);
+
+        Replace(job.JobEducationRequirements,
+            input.Education?.Select(row => JobEducationRequirement.Create(job.Id,
+                Code(row.EducationLevelCode), OptionalCode(row.CourseCode), row.Level, row.Gate)),
+            row => (Code(row.EducationLevelCode), OptionalCode(row.CourseCode)), row => row.Id,
+            (row, desired) => row.Update(desired.EducationLevelCode, desired.CourseCode, desired.Level, desired.ApplicationGate),
+            trackAdded);
+
+        Replace(job.JobLanguageRequirements,
+            input.Languages?.Select(row => JobLanguageRequirement.Create(job.Id,
+                row.LanguageCode, row.Level, row.Gate, row.MinProficiency)),
+            row => Code(row.LanguageCode), row => row.Id, (row, desired) =>
+            {
+                row.Update(desired.LanguageCode, desired.Level, desired.ApplicationGate);
+                row.SetMinimumProficiency(desired.MinProficiency);
+            }, trackAdded);
+
+        Replace(job.JobSkillRequirements,
+            input.Skills?.Select(row => JobSkillRequirement.Create(job.Id,
+                row.SkillId, row.Level, row.Gate, row.MinProficiency, row.MinMonthsExperience)),
+            row => row.SkillId, row => row.Id, (row, desired) =>
+            {
+                row.Update(desired.SkillId, desired.Level, desired.ApplicationGate);
+                row.SetMinimums(desired.MinProficiency, desired.MinMonthsExperience);
+            }, trackAdded);
+
+        Replace(job.JobCredentialRequirements,
+            input.Credentials?.Select(row => JobCredentialRequirement.Create(job.Id, row.TaxonomyId, row.Level, row.Gate)),
+            row => row.CredentialTypeId, row => row.Id,
+            (row, desired) => row.Update(desired.CredentialTypeId, desired.Level, desired.ApplicationGate), trackAdded);
+
+        Replace(job.JobAssetRequirements,
+            input.Assets?.Select(row => JobAssetRequirement.Create(job.Id, row.TaxonomyId, row.Level, row.Gate)),
+            row => row.AssetTypeId, row => row.Id,
+            (row, desired) => row.Update(desired.AssetTypeId, desired.Level, desired.ApplicationGate), trackAdded);
+    }
+
+    private static void ApplyExperience(
+        JobPosting job, DraftExperienceRequirementInput input, Action<object>? trackAdded)
+    {
+        var current = job.JobExperienceRequirements.SingleOrDefault();
+        if (input.Policy == DraftExperiencePolicy.Any)
         {
-            job.JobExperienceRequirements.Add(JobExperienceRequirement.Create(job.Id,
-                experience.Policy.ToString().ToUpperInvariant(),
-                experience.Policy == DraftExperiencePolicy.Fresher ? 0 : experience.MinMonths,
-                experience.MaxMonths, experience.Level, experience.Gate));
+            if (current is not null)
+                job.JobExperienceRequirements.Remove(current);
+            return;
         }
 
-        foreach (var row in input.Education ?? [])
-            job.JobEducationRequirements.Add(JobEducationRequirement.Create(job.Id,
-                Code(row.EducationLevelCode), OptionalCode(row.CourseCode), row.Level, row.Gate));
-        foreach (var row in input.Languages ?? [])
-            job.JobLanguageRequirements.Add(JobLanguageRequirement.Create(job.Id,
-                row.LanguageCode, row.Level, row.Gate, row.MinProficiency));
-        foreach (var row in input.Skills ?? [])
-            job.JobSkillRequirements.Add(JobSkillRequirement.Create(job.Id,
-                row.SkillId, row.Level, row.Gate, row.MinProficiency, row.MinMonthsExperience));
-        foreach (var row in input.Credentials ?? [])
-            job.JobCredentialRequirements.Add(JobCredentialRequirement.Create(job.Id, row.TaxonomyId, row.Level, row.Gate));
-        foreach (var row in input.Assets ?? [])
-            job.JobAssetRequirements.Add(JobAssetRequirement.Create(job.Id, row.TaxonomyId, row.Level, row.Gate));
+        var policy = input.Policy.ToString().ToUpperInvariant();
+        var minimum = input.Policy == DraftExperiencePolicy.Fresher ? 0 : input.MinMonths;
+        if (current is not null)
+        {
+            current.Update(policy, minimum, input.MaxMonths, input.Level, input.Gate);
+            return;
+        }
+
+        var added = JobExperienceRequirement.Create(job.Id, policy, minimum, input.MaxMonths, input.Level, input.Gate);
+        job.JobExperienceRequirements.Add(added);
+        trackAdded?.Invoke(added);
+    }
+
+    private static void Replace<T, TKey>(ICollection<T> current, IEnumerable<T>? desired,
+        Func<T, TKey> key, Func<T, Guid> id, Action<T, T> update, Action<object>? trackAdded)
+        where T : class where TKey : notnull
+    {
+        if (desired is null)
+            return;
+
+        var remaining = desired.ToDictionary(key);
+        // A consistent order retains the same row if older data contains duplicate keys.
+        foreach (var row in current.OrderBy(id).ToArray())
+        {
+            if (remaining.Remove(key(row), out var replacement))
+                update(row, replacement);
+            else
+                current.Remove(row);
+        }
+
+        foreach (var row in remaining.Values)
+        {
+            current.Add(row);
+            trackAdded?.Invoke(row);
+        }
     }
 
     private static bool ValidCollection<T, TKey>(

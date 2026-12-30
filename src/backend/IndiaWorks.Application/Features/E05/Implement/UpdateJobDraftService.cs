@@ -9,7 +9,7 @@ namespace IndiaWorks.Application.Features.E05.Implement;
 /// <summary>
 /// Updates an existing JobPosting draft. Patches only editable fields
 /// when the posting is in a mutable state (not Published/Closed/Cancelled/Expired).
-/// Reconciles the role and authoring locations without creating duplicate rows.
+/// Reconciles the role, locations and supplied requirement groups without duplicate rows.
 /// </summary>
 public sealed class UpdateJobDraftService(
     IOrganisationRepository organisationRepository,
@@ -18,6 +18,8 @@ public sealed class UpdateJobDraftService(
     IJobPostingRoleRepository jobPostingRoleRepository,
     ITaxonomyLookupRepository taxonomyLookupRepository,
     IJobDraftLocationStore locationStore,
+    IJobDraftRequirementReferences requirementReferences,
+    IJobDraftRequirementStore requirementStore,
     ILogger<UpdateJobDraftService> logger)
 {
     public async Task<UpdateJobDraftResult> UpdateAsync(
@@ -73,16 +75,17 @@ public sealed class UpdateJobDraftService(
             return UpdateJobDraftResult.Fail(UpdateJobDraftErrorCodes.OrganisationNotFound, $"Organisation {request.OrganisationId} not found.");
         }
 
-        if (request.Locations is null)
-            return await UpdateOwnedJobAsync(request, cancellationToken);
+        var requirements = DraftJobRequirements.HasPatch(request.Requirements) ? request.Requirements : null;
+        if (request.Locations is null && requirements is null)
+            return await UpdateOwnedJobAsync(request, null, cancellationToken);
 
-        // Serialize location replacements with other authoring and publication for this organisation.
+        // Serialize collection replacements with authoring and publication for this organisation.
         return await locationStore.WithOrganisationLockAsync(request.OrganisationId,
-            () => UpdateOwnedJobAsync(request, cancellationToken), cancellationToken);
+            () => UpdateOwnedJobAsync(request, requirements, cancellationToken), cancellationToken);
     }
 
     private async Task<UpdateJobDraftResult> UpdateOwnedJobAsync(
-        UpdateJobDraftRequest request, CancellationToken cancellationToken)
+        UpdateJobDraftRequest request, DraftJobRequirementsInput? requirements, CancellationToken cancellationToken)
     {
         // 4. Load existing job posting
         var jobPosting = await jobPostingRepository.GetByIdAsync(request.JobPostingId, cancellationToken);
@@ -154,6 +157,17 @@ public sealed class UpdateJobDraftService(
             }
         }
 
+        if (requirements is not null)
+        {
+            if (jobPosting.Status is not (DraftStatus.Draft or DraftStatus.Paused))
+                return UpdateJobDraftResult.Fail(UpdateJobDraftErrorCodes.JobPostingNotEditable,
+                    "Requirements can only be edited on draft or paused jobs.");
+
+            var error = await DraftJobRequirements.GetErrorAsync(requirements, requirementReferences, cancellationToken);
+            if (error is not null)
+                return UpdateJobDraftResult.Fail(UpdateJobDraftErrorCodes.ValidationFailed, error);
+        }
+
         // Validate references before changing tracked fields or child collections.
         if (request.RoleId.HasValue)
         {
@@ -208,11 +222,15 @@ public sealed class UpdateJobDraftService(
 
         if (request.Locations is not null)
             await locationStore.LoadLocationsAsync(jobPosting, cancellationToken);
+        if (requirements is not null)
+            await requirementStore.LoadAsync(jobPosting, requirements, cancellationToken);
 
         jobPosting.UpdateDetails(title, description, engagementMode, vacancyCount, urgency, expiresAt);
 
         if (request.Locations is not null)
             await ReconcileLocationsAsync(jobPosting, request.Locations, cancellationToken);
+        if (requirements is not null)
+            DraftJobRequirements.Apply(jobPosting, requirements, requirementStore.TrackAdded);
 
         if (request.RoleId.HasValue)
         {
