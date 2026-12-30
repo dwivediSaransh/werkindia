@@ -57,7 +57,9 @@ public static class DependencyInjection
         services.AddScoped<IOrganisationRepository, EfOrganisationRepository>();
         services.AddScoped<IOrganisationMembershipRepository, EfOrganisationMembershipRepository>();
         services.AddScoped<IOrganisationInvitationRepository, EfOrganisationInvitationRepository>();
-        services.AddScoped<ITaxonomyLookupRepository, EfTaxonomyLookupRepository>();
+        services.AddScoped<EfTaxonomyLookupRepository>();
+        services.AddScoped<ITaxonomyLookupRepository>(provider => provider.GetRequiredService<EfTaxonomyLookupRepository>());
+        services.AddScoped<IJobDraftRequirementReferences>(provider => provider.GetRequiredService<EfTaxonomyLookupRepository>());
         services.AddSingleton<INationalOccupationCatalogue, NationalOccupationCatalogue>();
         services.AddScoped<IEntitlementEvaluatorRepository, EfEntitlementEvaluatorRepository>();
         services.AddScoped<IEntitlementBalanceRepository, EfEntitlementEvaluatorRepository>();
