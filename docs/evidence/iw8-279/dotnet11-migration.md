@@ -86,3 +86,20 @@ Final command: `dotnet build tests/IndiaWorks.IntegrationTests -c Release --no-r
 Final frontend command (no test filters/exclusions): `NG_BUILD_MAX_WORKERS=1 NODE_OPTIONS=--max-old-space-size=4096 npm test -- --watch=false --runner-config=<temporary runner file>`, run from `src/web`. The operator-local runner file contains only `export default { test: { maxWorkers: 1, pool: 'forks' } };`, reducing the existing two-worker setting to one without changing the test environment, Angular TestBed setup or assertions. All 651 tests in 78 files pass; the earlier worker-exit run is not a pass. Log: `.git/agent-tmp/pr3-single-worker-web.log`.
 
 Final review outcome remains HOLD. Main is unchanged at eb2631adad7712d986070c8444043c1eefe51706; PR #2 has a failed required release status, and the reconciled PR heads lack a successful exact-head producer. Local results cannot replace actual release approval/zero-critical-defect evidence or qualify live Firebase/payment/marketplace behavior. No PR or production activation is claimed.
+
+## Hosted canonical verification on 30 December 2026
+
+The .NET migration from PR #4 is an ancestor of protected main at
+`c5a50431d961ceea0736d2f67e0733985b2ab753`. All ten tracked .NET projects and the
+shared build target are on `net11.0`. The local installation includes the .NET and
+ASP.NET Core 11.0.1 runtimes. The prior rollout notes above describe earlier
+revisions.
+
+[GitHub Actions run 52702622054](https://github.com/dwivediSaransh/werkindia/actions/runs/52702622054)
+selected SDK 11.0.101, started isolated Windows SQL Server LocalDB, and completed
+restore and build. It passed 709 domain, 790 application, one architecture and
+590 integration tests with no skips. The original production approval and
+zero-critical-defect checks were the two integration failures. Frontend and
+backlog validation passed. The canonical bundle job was skipped and the run
+produced no deployment artifact. The migration has been integrated and the
+release remains on hold for the required evidence.
