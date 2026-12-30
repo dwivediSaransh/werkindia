@@ -26,5 +26,14 @@ query JobSeekerJobDetail($id: UUID!) {
     expiresAt
     hasBonus
     hasIncentive
+    urgency
+    availableActions
+    match {
+      status
+      hardBlocks
+      warnings
+      missingFields
+      reasons
+    }
   }
 }
