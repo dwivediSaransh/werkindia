@@ -17,6 +17,7 @@ import {
   UPDATE_JOB_DRAFT_MUTATION,
   CreateJobDraftInput,
   CreateJobDraftMutationResult,
+  JobDraftLocationInput,
   JobDraftPayload,
   UpdateJobDraftInput,
   UpdateJobDraftMutationResult,
@@ -63,6 +64,7 @@ export interface JobDescriptionDraftInput {
   vacancyCount: number | null;
   urgency: string | null;
   expiresAt: string | null;
+  locations?: JobDraftLocationInput[] | null;
   summary: StructuredSummarySection[];
 }
 
@@ -499,6 +501,7 @@ export class BuildJobDescriptionPreviewAndSaveDraftStepComponent implements OnIn
       vacancyCount: draft.vacancyCount,
       urgency: draft.urgency,
       expiresAt: draft.expiresAt,
+      locations: draft.locations,
     };
   }
 
@@ -518,6 +521,7 @@ export class BuildJobDescriptionPreviewAndSaveDraftStepComponent implements OnIn
       vacancyCount: draft.vacancyCount,
       urgency: draft.urgency,
       expiresAt: draft.expiresAt,
+      locations: draft.locations,
     };
   }
 

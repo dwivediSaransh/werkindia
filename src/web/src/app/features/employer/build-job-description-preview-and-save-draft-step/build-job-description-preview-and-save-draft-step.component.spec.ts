@@ -199,7 +199,14 @@ describe('BuildJobDescriptionPreviewAndSaveDraftStepComponent', () => {
   });
 
   it('updates an existing draft through updateJobDraft when the shell supplies a draft id', async () => {
-    init({ description: DESCRIPTION_TEXT, jobPostingId: '44444444-4444-4444-4444-444444444444' });
+    const locations = [
+      { geographyId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', candidateRadiusKm: 12.25 },
+    ];
+    init({
+      description: DESCRIPTION_TEXT,
+      jobPostingId: '44444444-4444-4444-4444-444444444444',
+      locations,
+    });
 
     goToPreview();
     expect(component.isExistingDraft()).toBe(true);
@@ -211,6 +218,7 @@ describe('BuildJobDescriptionPreviewAndSaveDraftStepComponent', () => {
     const op = controller.expectOne('UpdateJobDraft');
     const input = op.operation.variables['input'] as Record<string, unknown>;
     expect(input['jobPostingId']).toBe('44444444-4444-4444-4444-444444444444');
+    expect(input['locations']).toEqual(locations);
     expect(input['title']).toBe('Senior Software Engineer');
     expect(input['description']).toBe(DESCRIPTION_TEXT);
 

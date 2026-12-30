@@ -329,7 +329,8 @@ describe('CreateAngularEmployerJobWizardShellComponent', () => {
     });
 
     it('restores saved inputs and the saved step when resuming the selected draft', async () => {
-      const draftId = 'draft_resume_123';
+      const draftId = '33333333-3333-3333-3333-333333333333';
+      const geographyId = '44444444-4444-4444-4444-444444444444';
       workerStore.set(
         'indiaworks_job_drafts',
         JSON.stringify([
@@ -347,6 +348,7 @@ describe('CreateAngularEmployerJobWizardShellComponent', () => {
               roleId: 1,
               engagementMode: 'FullTime',
               vacancyCount: 2,
+              urgency: 'High',
             },
           },
         ]),
@@ -367,6 +369,32 @@ describe('CreateAngularEmployerJobWizardShellComponent', () => {
       expect(component.vm().draftId).toBe(draftId);
       expect(component.title).toBe('Senior Engineer');
       expect(component.vacancyCount).toBe(2);
+      expect(component.urgency).toBe('High');
+      expect(component.locationsLoading()).toBe(true);
+      expect(component.descriptionDraft().locations).toBeUndefined();
+      const first = apolloTesting.expectOne('ResumeDraftLocations');
+      expect(first.operation.variables).toEqual({
+        jobPostingId: draftId,
+        organisationId: ORGANISATION_ID,
+      });
+      first.graphqlErrors([{ message: 'Unavailable' }]);
+      await fixture.whenStable();
+      expect(component.locationsError()).toBe(true);
+      expect(component.descriptionDraft().locations).toBeUndefined();
+
+      const retry = component.loadSavedLocations();
+      apolloTesting.expectOne('ResumeDraftLocations').flush({
+        data: {
+          jobPublicationDetails: {
+            locations: [{ geographyId, name: 'Malad', candidateRadiusKm: 8 }],
+          },
+        },
+      });
+      await retry;
+      expect(component.locations()).toEqual([{ geographyId, name: 'Malad', candidateRadiusKm: 8 }]);
+      expect(component.descriptionDraft().locations).toBeUndefined();
+      component.onLocationsChanged([]);
+      expect(component.descriptionDraft().locations).toEqual([]);
     });
   });
 
