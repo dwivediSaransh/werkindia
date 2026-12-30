@@ -15,6 +15,7 @@ public sealed class JobLinkServiceTests
 {
     private sealed class InMemoryJobLinkRepository : IJobLinkRepository
     {
+        private readonly List<JobPosting> _postings = new();
         private readonly List<JobPublicLink> _publicLinks = new();
         private readonly List<JobShareLink> _shareLinks = new();
 
@@ -28,16 +29,26 @@ public sealed class JobLinkServiceTests
             return Task.FromResult(_publicLinks.FirstOrDefault(x => string.Equals(x.PublicCode, publicCode, StringComparison.OrdinalIgnoreCase)));
         }
 
-        public Task AddPublicLinkAsync(JobPublicLink link, CancellationToken cancellationToken = default)
+        public JobPosting AddPublishedPosting()
         {
-            _publicLinks.Add(link);
-            return Task.CompletedTask;
+            var job = JobPosting.Create(Guid.NewGuid(), "Driver", "Published fixture", EngagementMode.FullTime);
+            job.Submit();
+            job.Publish();
+            _postings.Add(job);
+            return job;
         }
 
-        public Task AddShareLinkAsync(JobShareLink link, CancellationToken cancellationToken = default)
+        public void AddPublicLink(JobPublicLink link) => _publicLinks.Add(link);
+
+        public Task<JobPosting?> GetPostingAsync(Guid jobPostingId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(_postings.SingleOrDefault(job => job.Id == jobPostingId));
+
+        public Task<bool> TrySaveShareAsync(JobShareLink link, JobPublicLink? newPublicLink,
+            CancellationToken cancellationToken = default)
         {
+            if (newPublicLink is not null) _publicLinks.Add(newPublicLink);
             _shareLinks.Add(link);
-            return Task.CompletedTask;
+            return Task.FromResult(true);
         }
 
         public Task<JobShareLink?> GetShareLinkAsync(Guid id, CancellationToken cancellationToken = default)
@@ -50,15 +61,15 @@ public sealed class JobLinkServiceTests
     public async Task CreateShareLinkAsync_GeneratesPublicAndShareLink()
     {
         var repo = new InMemoryJobLinkRepository();
-        var service = new JobLinkService(repo, NullLogger<JobLinkService>.Instance);
-        var jobId = Guid.NewGuid();
+        var service = new JobLinkService(repo, TimeProvider.System, NullLogger<JobLinkService>.Instance);
+        var jobId = repo.AddPublishedPosting().Id;
 
         var result = await service.CreateShareLinkAsync(new CreateJobShareLinkRequest(jobId, "WhatsApp"));
 
         Assert.True(result.Success);
         Assert.NotNull(result.ShareLinkId);
         Assert.NotNull(result.ShareUrl);
-        Assert.Contains("indiaworks.in/j/", result.ShareUrl);
+        Assert.Contains("jobleu.com/j/", result.ShareUrl);
 
         var publicLink = await repo.GetPublicLinkByJobIdAsync(jobId);
         Assert.NotNull(publicLink);
@@ -70,8 +81,8 @@ public sealed class JobLinkServiceTests
     public async Task InvalidShareInputCannotLeaveAPublicLink(string channel, bool emptyProfile)
     {
         var repo = new InMemoryJobLinkRepository();
-        var service = new JobLinkService(repo, NullLogger<JobLinkService>.Instance);
-        var jobId = Guid.NewGuid();
+        var service = new JobLinkService(repo, TimeProvider.System, NullLogger<JobLinkService>.Instance);
+        var jobId = repo.AddPublishedPosting().Id;
         Guid? profileId = emptyProfile ? Guid.Empty : null;
 
         var result = await service.CreateShareLinkAsync(new CreateJobShareLinkRequest(jobId, channel, profileId));
@@ -85,27 +96,27 @@ public sealed class JobLinkServiceTests
     public async Task ResolvePublicJobAsync_WhenActive_ReturnsSuccessWithCanonicalUrl()
     {
         var repo = new InMemoryJobLinkRepository();
-        var service = new JobLinkService(repo, NullLogger<JobLinkService>.Instance);
-        var jobId = Guid.NewGuid();
+        var service = new JobLinkService(repo, TimeProvider.System, NullLogger<JobLinkService>.Instance);
+        var jobId = repo.AddPublishedPosting().Id;
         var link = JobPublicLink.Create(jobId, "CODE123", "software-engineer");
-        await repo.AddPublicLinkAsync(link);
+        repo.AddPublicLink(link);
 
         var result = await service.ResolvePublicJobAsync("CODE123");
 
         Assert.True(result.Success);
         Assert.Equal(jobId, result.JobPostingId);
         Assert.Equal("software-engineer", result.Slug);
-        Assert.Equal("https://indiaworks.in/j/CODE123", result.CanonicalUrl);
+        Assert.Equal("https://jobleu.com/j/CODE123/software-engineer", result.CanonicalUrl);
     }
 
     [Fact]
     public async Task ResolvePublicJobAsync_WhenInactive_ReturnsInactiveError()
     {
         var repo = new InMemoryJobLinkRepository();
-        var service = new JobLinkService(repo, NullLogger<JobLinkService>.Instance);
-        var jobId = Guid.NewGuid();
+        var service = new JobLinkService(repo, TimeProvider.System, NullLogger<JobLinkService>.Instance);
+        var jobId = repo.AddPublishedPosting().Id;
         var link = JobPublicLink.Create(jobId, "INACTIVE01", "driver", isActive: false);
-        await repo.AddPublicLinkAsync(link);
+        repo.AddPublicLink(link);
 
         var result = await service.ResolvePublicJobAsync("INACTIVE01");
 
@@ -117,7 +128,7 @@ public sealed class JobLinkServiceTests
     public async Task ResolvePublicJobAsync_WhenNotFound_ReturnsNotFoundError()
     {
         var repo = new InMemoryJobLinkRepository();
-        var service = new JobLinkService(repo, NullLogger<JobLinkService>.Instance);
+        var service = new JobLinkService(repo, TimeProvider.System, NullLogger<JobLinkService>.Instance);
 
         var result = await service.ResolvePublicJobAsync("DOES_NOT_EXIST");
 
@@ -129,7 +140,7 @@ public sealed class JobLinkServiceTests
     public async Task ValidationErrors_EmptyParameters_ReturnFail()
     {
         var repo = new InMemoryJobLinkRepository();
-        var service = new JobLinkService(repo, NullLogger<JobLinkService>.Instance);
+        var service = new JobLinkService(repo, TimeProvider.System, NullLogger<JobLinkService>.Instance);
 
         var createResult = await service.CreateShareLinkAsync(new CreateJobShareLinkRequest(Guid.Empty, "WHATSAPP"));
         Assert.False(createResult.Success);
