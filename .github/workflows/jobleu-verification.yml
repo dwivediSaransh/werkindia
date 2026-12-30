@@ -90,10 +90,33 @@ jobs:
       - run: python cron/validate_working_set.py
       - run: python -m unittest discover -s cron/tests
 
+  sandbox:
+    name: Docker release rehearsal
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: src/web/package-lock.json
+      - name: Package the exact candidate for rehearsal
+        shell: pwsh
+        run: ./scripts/New-JobleuReleaseBundle.ps1 -SourceSha (git rev-parse HEAD) -OutputDirectory (Join-Path $env:RUNNER_TEMP 'jobleu-sandbox')
+      - name: Rehearse migration, recovery and packaged services
+        shell: pwsh
+        run: ./scripts/Invoke-JobleuMigrationRehearsal.ps1 -DockerSandbox -DiagnosticOnly -OutputDirectory (Join-Path $env:RUNNER_TEMP 'jobleu-sandbox')
+
   release:
     name: Jobleu release verification
     if: ${{ always() }}
-    needs: [backend, frontend, backlog]
+    needs: [backend, frontend, backlog, sandbox]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -102,9 +125,10 @@ jobs:
           BACKEND: ${{ needs.backend.result }}
           FRONTEND: ${{ needs.frontend.result }}
           BACKLOG: ${{ needs.backlog.result }}
+          SANDBOX: ${{ needs.sandbox.result }}
         run: |
-          printf 'Backend=%s Frontend=%s Backlog=%s\n' "$BACKEND" "$FRONTEND" "$BACKLOG"
-          test "$BACKEND" = success && test "$FRONTEND" = success && test "$BACKLOG" = success
+          printf 'Backend=%s Frontend=%s Backlog=%s Docker=%s\n' "$BACKEND" "$FRONTEND" "$BACKLOG" "$SANDBOX"
+          test "$BACKEND" = success && test "$FRONTEND" = success && test "$BACKLOG" = success && test "$SANDBOX" = success
 
   qualification:
     name: Qualify canonical Jobleu release
@@ -135,7 +159,7 @@ jobs:
     name: Build canonical Jobleu release bundle
     needs: [release, qualification]
     if: ${{ github.repository == 'dwivediSaransh/werkindia' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected }}
-    runs-on: windows-2025
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     permissions:
       contents: read
@@ -149,7 +173,6 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-          dotnet-version: '10.0.x'
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
@@ -158,9 +181,9 @@ jobs:
       - name: Package API, worker, Angular SSR and SQL migrations
         shell: pwsh
         run: ./scripts/New-JobleuReleaseBundle.ps1 -SourceSha $env:GITHUB_SHA -OutputDirectory (Join-Path $env:RUNNER_TEMP 'jobleu-release')
-      - name: Rehearse the packaged SQL twice in disposable LocalDB
+      - name: Rehearse the exact publishable bundle in Docker
         shell: pwsh
-        run: ./scripts/Invoke-JobleuMigrationRehearsal.ps1 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'jobleu-release')
+        run: ./scripts/Invoke-JobleuMigrationRehearsal.ps1 -DockerSandbox -OutputDirectory (Join-Path $env:RUNNER_TEMP 'jobleu-release')
       - name: Attest the exact release bundle
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:

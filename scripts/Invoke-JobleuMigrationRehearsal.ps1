@@ -3,7 +3,8 @@
 param(
     [Parameter(Mandatory)]
     [string]$OutputDirectory,
-    [switch]$DiagnosticOnly
+    [switch]$DiagnosticOnly,
+    [switch]$DockerSandbox
 )
 
 $ErrorActionPreference = 'Stop'
@@ -14,6 +15,15 @@ $sql = Join-Path $OutputDirectory 'stage/migrate.sql'
 if ((Get-FileHash -LiteralPath $zipPath).Hash -ine $receipt.ArchiveSha256 -or
     (Get-FileHash -LiteralPath $sql).Hash -ine $receipt.MigrationSha256) {
     throw 'The packaged archive or migration script does not match its provenance.'
+}
+if ($DockerSandbox) {
+    $proof = & (Join-Path $PSScriptRoot 'release-sandbox/Invoke-Rehearsal.ps1') -OutputDirectory $OutputDirectory -Provenance $receipt
+    if ($DiagnosticOnly) {
+        $proof | ConvertTo-Json -Compress
+    } else {
+        $proof | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $release 'migration-rehearsal.json') -Encoding utf8
+    }
+    return
 }
 $zip = [IO.Compression.ZipFile]::OpenRead($zipPath)
 try {
