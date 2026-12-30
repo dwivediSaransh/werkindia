@@ -1986,6 +1986,10 @@ namespace IndiaWorks.Infrastructure.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<string>("MinProficiency")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("JobPostingId")
@@ -2314,6 +2318,13 @@ namespace IndiaWorks.Infrastructure.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<int?>("MinMonthsExperience")
+                        .HasColumnType("int");
+
+                    b.Property<string>("MinProficiency")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<long>("SkillId")
                         .HasColumnType("bigint");
 
@@ -2325,7 +2336,10 @@ namespace IndiaWorks.Infrastructure.Migrations
                     b.HasIndex("SkillId")
                         .HasDatabaseName("IX_JobSkillRequirements_SkillId");
 
-                    b.ToTable("JobSkillRequirements", (string)null);
+                    b.ToTable("JobSkillRequirements", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_JobSkillRequirements_MinMonthsExperience", "[MinMonthsExperience] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("IndiaWorks.Domain.E06.CandidateAsset", b =>

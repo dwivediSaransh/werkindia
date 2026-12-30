@@ -15,6 +15,8 @@ public sealed class JobSkillRequirement
 
     public long SkillId { get; private set; }
     public Skill Skill { get; private set; } = default!;
+    public string? MinProficiency { get; private set; }
+    public int? MinMonthsExperience { get; private set; }
 
     public RequirementLevel Level { get; private set; }
     public ApplicationGate ApplicationGate { get; private set; }
@@ -25,9 +27,11 @@ public sealed class JobSkillRequirement
         Guid jobPostingId,
         long skillId,
         RequirementLevel level = RequirementLevel.Required,
-        ApplicationGate applicationGate = ApplicationGate.Warn)
+        ApplicationGate applicationGate = ApplicationGate.Warn,
+        string? minProficiency = null,
+        int? minMonthsExperience = null)
     {
-        return new JobSkillRequirement
+        var requirement = new JobSkillRequirement
         {
             Id = Guid.NewGuid(),
             JobPostingId = jobPostingId,
@@ -35,6 +39,8 @@ public sealed class JobSkillRequirement
             Level = level,
             ApplicationGate = applicationGate
         };
+        requirement.SetMinimums(minProficiency, minMonthsExperience);
+        return requirement;
     }
 
     public void Update(
@@ -45,5 +51,12 @@ public sealed class JobSkillRequirement
         SkillId = skillId;
         Level = level;
         ApplicationGate = applicationGate;
+    }
+
+    public void SetMinimums(string? minProficiency, int? minMonthsExperience)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(minMonthsExperience ?? 0, 0, nameof(minMonthsExperience));
+        MinProficiency = JobRequirementProficiency.Normalise(minProficiency, 30, nameof(minProficiency));
+        MinMonthsExperience = minMonthsExperience;
     }
 }

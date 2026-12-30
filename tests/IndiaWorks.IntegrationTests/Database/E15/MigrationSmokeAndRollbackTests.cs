@@ -11,7 +11,7 @@ namespace IndiaWorks.IntegrationTests.Database.E15;
 
 public sealed class MigrationSmokeAndRollbackTests
 {
-    private const string CurrentLatestMigration = "20261123045521_IW8_248_DurableAdminAudit";
+    private const string CurrentLatestMigration = "20261230181406_IW8_083_JobRequirementMinimums";
     private const string PreviousBaselineMigration = "20261024115843_AddCandidateAccessAndFunnelAnalytics";
 
     [Fact]

@@ -13,6 +13,7 @@ public sealed class JobLanguageRequirement
     public JobPosting? JobPosting { get; private set; }
 
     public string LanguageCode { get; private set; } = default!;
+    public string? MinProficiency { get; private set; }
     public RequirementLevel Level { get; private set; }
     public ApplicationGate ApplicationGate { get; private set; }
 
@@ -22,7 +23,8 @@ public sealed class JobLanguageRequirement
         Guid jobPostingId,
         string languageCode,
         RequirementLevel level = RequirementLevel.Required,
-        ApplicationGate applicationGate = ApplicationGate.Warn)
+        ApplicationGate applicationGate = ApplicationGate.Warn,
+        string? minProficiency = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(languageCode);
 
@@ -31,6 +33,7 @@ public sealed class JobLanguageRequirement
             Id = Guid.NewGuid(),
             JobPostingId = jobPostingId,
             LanguageCode = languageCode.Trim().ToUpperInvariant(),
+            MinProficiency = JobRequirementProficiency.Normalise(minProficiency, 20, nameof(minProficiency)),
             Level = level,
             ApplicationGate = applicationGate
         };
@@ -46,5 +49,10 @@ public sealed class JobLanguageRequirement
         LanguageCode = languageCode.Trim().ToUpperInvariant();
         Level = level;
         ApplicationGate = applicationGate;
+    }
+
+    public void SetMinimumProficiency(string? minProficiency)
+    {
+        MinProficiency = JobRequirementProficiency.Normalise(minProficiency, 20, nameof(minProficiency));
     }
 }
