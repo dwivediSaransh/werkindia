@@ -60,4 +60,9 @@ public sealed class JobLocation
     {
         IsPrimary = primary;
     }
+
+    public void SetCandidateRadius(decimal? radiusKm)
+    {
+        CandidateRadiusKm = radiusKm;
+    }
 }

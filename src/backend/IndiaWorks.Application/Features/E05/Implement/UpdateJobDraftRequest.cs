@@ -18,6 +18,7 @@ namespace IndiaWorks.Application.Features.E05.Implement;
 /// <param name="VacancyCount">Optional number of vacancies (must be positive).</param>
 /// <param name="Urgency">Urgency level.</param>
 /// <param name="ExpiresAt">Optional expiry date for the posting.</param>
+/// <param name="Locations">Ordered location replacement. Null leaves locations alone; the first entry is primary.</param>
 public sealed record UpdateJobDraftRequest(
     Guid JobPostingId,
     Guid OrganisationId,
@@ -30,4 +31,7 @@ public sealed record UpdateJobDraftRequest(
     long? WorkContextId = null,
     int? VacancyCount = null,
     Urgency? Urgency = null,
-    DateTime? ExpiresAt = null);
+    DateTime? ExpiresAt = null,
+    IReadOnlyList<DraftJobLocationInput>? Locations = null);
+
+public sealed record DraftJobLocationInput(Guid GeographyId, decimal? CandidateRadiusKm = null);

@@ -5,6 +5,7 @@ using IndiaWorks.Domain.E02;
 using IndiaWorks.Domain.E03;
 using IndiaWorks.Domain.E05;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 using Xunit;
 
 namespace IndiaWorks.Application.Tests.E05;
@@ -305,6 +306,7 @@ public sealed class JobPostingAuthorizationTests
 
         var updateService = new UpdateJobDraftService(
             orgRepo, _membershipRepo, jobRepo, _jobPostingRoleRepo, taxonomyRepo,
+            Mock.Of<IJobDraftLocationStore>(),
             NullLogger<UpdateJobDraftService>.Instance);
 
         // Need to create org and job in the new repos
@@ -463,6 +465,7 @@ public sealed class JobPostingAuthorizationTests
     {
         return new UpdateJobDraftService(
             _orgRepo, _membershipRepo, _jobPostingRepo, _jobPostingRoleRepo, _taxonomyRepo,
+            Mock.Of<IJobDraftLocationStore>(),
             NullLogger<UpdateJobDraftService>.Instance);
     }
 
