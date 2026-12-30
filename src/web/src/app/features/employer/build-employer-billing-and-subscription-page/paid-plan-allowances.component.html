@@ -1,0 +1,49 @@
+@let current = state();
+@switch (current.status) {
+  @case ('loading') {
+    <p role="status">Loading paid plan allowances…</p>
+  }
+  @case ('error') {
+    <p role="alert">Paid plan allowances are unavailable.</p>
+    <button type="button" class="btn btn-outline-primary" (click)="retry()">Try again</button>
+  }
+  @case ('ready') {
+    @if (current.balances.length === 0) {
+      <p>No paid plan allowances available.</p>
+    } @else {
+      <ul class="allowance-list" role="list">
+        @for (balance of current.balances; track balance.entitlementDefinitionCode) {
+          <li>
+            <h3>{{ allowanceName(balance.entitlementDefinitionCode) | titlecase }}</h3>
+            <p class="allowance-period">
+              {{
+                balance.entitlementDefinitionCode === 'JOB_SLOTS'
+                  ? 'Currently published'
+                  : cadenceLabels[balance.cadence]
+              }}
+            </p>
+            <dl>
+              <div>
+                <dt>Used</dt>
+                <dd>{{ balance.consumption | number: '1.0-2' }}{{ unitSuffix[balance.unit] }}</dd>
+              </div>
+              @if (balance.allowance !== null && balance.available !== null) {
+                <div>
+                  <dt>Plan allowance</dt>
+                  <dd>{{ balance.allowance | number: '1.0-2' }}{{ unitSuffix[balance.unit] }}</dd>
+                </div>
+                <div>
+                  <dt>Available</dt>
+                  <dd>{{ balance.available | number: '1.0-2' }}{{ unitSuffix[balance.unit] }}</dd>
+                </div>
+              }
+            </dl>
+            @if (balance.allowance === null || balance.available === null) {
+              <p class="allowance-period">Allowance not specified.</p>
+            }
+          </li>
+        }
+      </ul>
+    }
+  }
+}

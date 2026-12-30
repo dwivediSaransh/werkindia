@@ -5,6 +5,7 @@ import { Apollo, gql } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { DocumentNode } from 'graphql';
 import { DatePipe, Location } from '@angular/common';
+import { PaidPlanAllowancesComponent } from './paid-plan-allowances.component';
 import { BuildInvoiceHistorySectionOnEmployerBillingPageComponent } from '../build-invoice-history-section-on-employer-billing-page/build-invoice-history-section-on-employer-billing-page.component';
 
 import {
@@ -86,7 +87,12 @@ const DEFAULT_VIEW_MODEL: ViewModel = {
 @Component({
   selector: 'iw-build-employer-billing-and-subscription-page',
   standalone: true,
-  imports: [DatePipe, RouterLink, BuildInvoiceHistorySectionOnEmployerBillingPageComponent],
+  imports: [
+    DatePipe,
+    RouterLink,
+    BuildInvoiceHistorySectionOnEmployerBillingPageComponent,
+    PaidPlanAllowancesComponent,
+  ],
   templateUrl: './build-employer-billing-and-subscription-page.component.html',
   styleUrl: './build-employer-billing-and-subscription-page.component.scss',
 })
