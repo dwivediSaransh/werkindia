@@ -64,6 +64,23 @@ public sealed class JobLinkServiceTests
         Assert.NotNull(publicLink);
     }
 
+    [Theory]
+    [InlineData("WhatsApp chat", false)]
+    [InlineData("NATIVE", true)]
+    public async Task InvalidShareInputCannotLeaveAPublicLink(string channel, bool emptyProfile)
+    {
+        var repo = new InMemoryJobLinkRepository();
+        var service = new JobLinkService(repo, NullLogger<JobLinkService>.Instance);
+        var jobId = Guid.NewGuid();
+        Guid? profileId = emptyProfile ? Guid.Empty : null;
+
+        var result = await service.CreateShareLinkAsync(new CreateJobShareLinkRequest(jobId, channel, profileId));
+
+        Assert.False(result.Success);
+        Assert.Equal(JobLinkErrorCodes.ValidationFailed, result.ErrorCode);
+        Assert.Null(await repo.GetPublicLinkByJobIdAsync(jobId));
+    }
+
     [Fact]
     public async Task ResolvePublicJobAsync_WhenActive_ReturnsSuccessWithCanonicalUrl()
     {

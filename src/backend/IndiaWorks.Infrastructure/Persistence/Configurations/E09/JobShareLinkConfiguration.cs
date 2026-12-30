@@ -14,12 +14,13 @@ public sealed class JobShareLinkConfiguration : IEntityTypeConfiguration<JobShar
 
         builder.Property(x => x.Channel)
             .IsRequired()
-            .HasMaxLength(20)
+            .HasMaxLength(JobShareLink.ChannelMaxLength)
             .IsUnicode(false);
 
         builder.Property(x => x.AttributionTokenHash)
+            .HasField("_attributionTokenHash")
             .IsRequired()
-            .HasMaxLength(32);
+            .HasMaxLength(JobShareLink.AttributionHashLength);
 
         builder.Property(x => x.CreatedAt)
             .IsRequired()

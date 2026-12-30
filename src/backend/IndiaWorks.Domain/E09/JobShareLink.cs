@@ -10,11 +10,20 @@ namespace IndiaWorks.Domain.E09;
 /// </summary>
 public sealed class JobShareLink
 {
+    public const int ChannelMaxLength = 20;
+    public const int AttributionHashLength = 32;
+
+    private byte[] _attributionTokenHash = [];
+
     public Guid Id { get; private set; }
     public Guid JobPostingId { get; private set; }
     public Guid? CandidateProfileId { get; private set; }
     public string Channel { get; private set; } = default!;
-    public byte[] AttributionTokenHash { get; private set; } = default!;
+    public byte[] AttributionTokenHash
+    {
+        get => _attributionTokenHash.ToArray();
+        private set => _attributionTokenHash = value;
+    }
     public DateTime CreatedAt { get; private set; }
     public bool IsRevoked { get; private set; }
 
@@ -33,10 +42,13 @@ public sealed class JobShareLink
     {
         if (jobPostingId == Guid.Empty)
             throw new ArgumentException("JobPostingId cannot be empty.", nameof(jobPostingId));
-        if (string.IsNullOrWhiteSpace(channel))
-            throw new ArgumentException("Channel cannot be empty.", nameof(channel));
-        if (attributionTokenHash == null || attributionTokenHash.Length == 0)
-            throw new ArgumentException("AttributionTokenHash cannot be empty.", nameof(attributionTokenHash));
+        if (!IsValidChannel(channel))
+            throw new ArgumentException("Channel must be a valid channel code.", nameof(channel));
+        if (candidateProfileId == Guid.Empty)
+            throw new ArgumentException("Candidate profile ID cannot be empty.", nameof(candidateProfileId));
+        ArgumentNullException.ThrowIfNull(attributionTokenHash);
+        if (attributionTokenHash.Length != AttributionHashLength)
+            throw new ArgumentException("The attribution hash has an invalid length.", nameof(attributionTokenHash));
 
         return new JobShareLink
         {
@@ -44,10 +56,17 @@ public sealed class JobShareLink
             JobPostingId = jobPostingId,
             CandidateProfileId = candidateProfileId,
             Channel = channel.Trim().ToUpperInvariant(),
-            AttributionTokenHash = attributionTokenHash,
+            AttributionTokenHash = attributionTokenHash.ToArray(),
             CreatedAt = createdAt ?? DateTime.UtcNow,
             IsRevoked = false
         };
+    }
+
+    public static bool IsValidChannel(string? channel)
+    {
+        var code = channel?.Trim();
+        return !string.IsNullOrEmpty(code) && code.Length <= ChannelMaxLength &&
+            code.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_');
     }
 
     public void Revoke()
