@@ -2,6 +2,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using HotChocolate;
 using HotChocolate.Types;
+using IndiaWorks.Application.Features.E08.Implement;
 using IndiaWorks.Application.Features.E09.Implement;
 using IndiaWorks.Api.GraphQL.E09.Types;
 using IndiaWorks.Api.Security;
@@ -51,8 +52,18 @@ public sealed class SavedJobMutations(IHttpContextAccessor accessor)
     public async Task<CreateJobShareLinkPayload> CreateJobShareLink(
         CreateJobShareLinkInput input,
         [Service] JobLinkService jobLinkService,
+        [Service] ICandidateApplicationIdentityStore candidateIdentity,
         CancellationToken cancellationToken)
     {
+        if (input.CandidateProfileId is { } candidateId &&
+            (!await candidateIdentity.OwnsAsync(AuthenticatedCaller.RequireCandidate(accessor), candidateId, cancellationToken) ||
+                await candidateIdentity.IsBlockedAsync(candidateId, input.JobPostingId, cancellationToken)))
+            return new CreateJobShareLinkPayload
+            {
+                ErrorCode = "FORBIDDEN",
+                ErrorMessage = "Only the signed-in candidate can be attributed to this share."
+            };
+
         var request = new CreateJobShareLinkRequest(input.JobPostingId, input.Channel, input.CandidateProfileId);
         var result = await jobLinkService.CreateShareLinkAsync(request, cancellationToken);
 
