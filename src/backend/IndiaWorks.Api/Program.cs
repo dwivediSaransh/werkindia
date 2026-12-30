@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.RateLimiting;
 using HotChocolate.Execution;
 using IndiaWorks.Api.Security;
 using System.Text.Json;
@@ -38,6 +39,14 @@ if (!string.IsNullOrWhiteSpace(employerEmailConfigurationFile))
 }
 
 
+var firebaseConfigurationFile = builder.Configuration["IndiaWorks:FirebasePhone:ConfigurationFile"];
+if (!string.IsNullOrWhiteSpace(firebaseConfigurationFile))
+{
+    if (!System.IO.Path.IsPathFullyQualified(firebaseConfigurationFile) || !File.Exists(firebaseConfigurationFile))
+        throw new InvalidOperationException("Firebase configuration file is unavailable.");
+    builder.Configuration.AddJsonFile(firebaseConfigurationFile, optional: false, reloadOnChange: false);
+}
+
 builder.Logging.ClearProviders();
 builder.Logging.AddSimpleConsole(options =>
 {
@@ -72,6 +81,21 @@ if (Convert.FromBase64String(signingKey).Length < 32)
     throw new InvalidOperationException("IndiaWorks JWT signing key must contain at least 32 random bytes.");
 builder.Services.AddSingleton(new IndiaWorks.Application.Features.E01.Create.JwtSettings("IndiaWorks", "IndiaWorks", SigningKey: signingKey));
 builder.Services.AddIndiaWorksInfrastructure(builder.Configuration);
+var firebasePhone = builder.Configuration.GetSection("IndiaWorks:FirebasePhone").Get<IndiaWorks.Infrastructure.Auth.FirebasePhoneOptions>() ?? new();
+firebasePhone.Validate(builder.Environment.IsProduction());
+builder.Services.AddSingleton(firebasePhone);
+builder.Services.AddSingleton<IndiaWorks.Application.Features.E01.Implement.IFirebasePhoneVerifier, IndiaWorks.Infrastructure.Auth.FirebasePhoneVerifier>();
+builder.Services.AddScoped<IndiaWorks.Application.Features.E01.Implement.FirebasePhoneSignIn>();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = 429;
+    options.OnRejected = async (context, cancellation) => await context.HttpContext.Response.WriteAsJsonAsync(
+        new { code = "RATE_LIMITED", message = "Too many sign-in attempts. Please wait and retry." }, cancellation);
+    options.AddPolicy("firebase-phone-exchange", context => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+        { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0, AutoReplenishment = true }));
+});
+
 if (builder.Configuration["IndiaWorks:Otp:Provider"] == "SendGrid")
 {
     if (!builder.Environment.IsProduction() && !builder.Configuration.GetValue("IndiaWorks:Otp:RestrictRecipients", true))
@@ -176,6 +200,7 @@ builder.Services
     });
 
 var app = builder.Build();
+if (firebasePhone.Enabled) _ = app.Services.GetRequiredService<IndiaWorks.Application.Features.E01.Implement.IFirebasePhoneVerifier>();
 var schemaOutput = builder.Configuration["IndiaWorks:ExportGraphQLSchema"];
 if (!string.IsNullOrWhiteSpace(schemaOutput))
 {
@@ -224,6 +249,7 @@ if (builder.Configuration.GetValue<bool>("IndiaWorks:SeedReferenceData"))
 }
 
 app.UseProductionSecurity(app.Environment);
+app.UseRateLimiter();
 app.UseMiddleware<AccessTokenMiddleware>();
 
 
@@ -249,6 +275,7 @@ app.MapHealthChecks("/health")
     .WithName(ApiEndpointNames.Health);
 
 app.MapAuthOtpEndpoints();
+app.MapFirebasePhoneEndpoints();
 app.MapPaymentWebhookEndpoints();
 
 app.MapGraphQL("/graphql");

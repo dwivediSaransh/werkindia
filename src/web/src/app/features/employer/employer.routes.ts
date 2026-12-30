@@ -26,6 +26,15 @@ export const employerRoutes: Routes = [
     // Public: intentionally not guarded.
   },
   {
+    path: 'accept-invitation/:invitationId',
+    loadComponent: () =>
+      import('./accept-invitation/accept-invitation.component').then(
+        (module) => module.AcceptInvitationComponent,
+      ),
+    title: 'IndiaWorks — Join organisation',
+    canActivate: [authGuard, personaGuard('Employer')],
+  },
+  {
     path: 'organisation-setup',
     component: BuildEmployerOrganisationSetupUiComponent,
     title: 'IndiaWorks — Organisation Setup',

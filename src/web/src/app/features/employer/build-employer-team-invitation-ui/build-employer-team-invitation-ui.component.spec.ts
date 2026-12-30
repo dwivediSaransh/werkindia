@@ -406,7 +406,10 @@ describe('BuildEmployerTeamInvitationUiComponent', () => {
 
       expect(component.showSuccess()).toBe(true);
       expect(component.vm().state).toBe('success');
-      expect(component.vm().message).toBe('Invitation sent.');
+      expect(component.vm().message).toBe(
+        'Share the invitation link with the intended team member.',
+      );
+      expect(component.createdInvitationPath()).toBe('/employer/accept-invitation/inv-new');
     });
 
     it('shows error when invite mutation returns failure code', async () => {

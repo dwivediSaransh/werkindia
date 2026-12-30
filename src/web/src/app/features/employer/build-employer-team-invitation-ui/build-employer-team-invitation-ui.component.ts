@@ -11,6 +11,7 @@ import { firstValueFrom, Subscription } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { TitleCasePipe } from '@angular/common';
 import { Apollo } from 'apollo-angular';
+import { CombinedGraphQLErrors } from '@apollo/client/errors';
 import {
   PendingInvitationsDocument,
   PendingInvitationsQuery,
@@ -56,7 +57,6 @@ interface ViewModel {
 }
 
 const ALLOWED_ROLES = [
-  { value: 'Owner', label: 'Owner' },
   { value: 'Admin', label: 'Admin' },
   { value: 'Recruiter', label: 'Recruiter' },
   { value: 'Viewer', label: 'Viewer' },
@@ -107,6 +107,14 @@ export class BuildEmployerTeamInvitationUiComponent implements OnInit, OnDestroy
     this.vm().invitations.filter((i) => i.status !== 'Pending'),
   );
   readonly roleOptions = ALLOWED_ROLES;
+  readonly createdInvitationPath = signal<string | null>(null);
+  readonly identifierValid = computed(() => {
+    const value = this.vm().inviteeIdentifierValue.trim();
+    if (this.vm().inviteeIdentifierType === 'Email')
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+    if (this.vm().inviteeIdentifierType === 'Phone') return /^\+[1-9][0-9]{7,14}$/.test(value);
+    return false;
+  });
 
   readonly canOpenInviteForm = computed(
     () =>
@@ -119,7 +127,7 @@ export class BuildEmployerTeamInvitationUiComponent implements OnInit, OnDestroy
     const v = this.vm();
     if (!v.inviteeIdentifierType || !v.inviteeIdentifierValue.trim()) return false;
     if (!v.selectedOrganisationId || !v.callerUserAccountId) return false;
-    return v.inviteeIdentifierValue.trim().length >= 2 && !v.inviteLoading;
+    return this.identifierValid() && !v.inviteLoading;
   });
 
   readonly revokeConfirmLabel = computed(() => {
@@ -290,9 +298,9 @@ export class BuildEmployerTeamInvitationUiComponent implements OnInit, OnDestroy
       errorCode: null,
     }));
 
-    const identifierValue = this.vm().inviteeIdentifierValue;
+    const identifierValue = this.vm().inviteeIdentifierValue.trim().toLowerCase();
     const inviteeHash = await this.hashString(identifierValue);
-    const token = `${orgId}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const token = crypto.randomUUID();
     const tokenHash = await this.hashString(token);
 
     const input: InviteMemberInput = {
@@ -344,10 +352,13 @@ export class BuildEmployerTeamInvitationUiComponent implements OnInit, OnDestroy
         }));
         return;
       }
+      this.createdInvitationPath.set(
+        result.invitationId ? '/employer/accept-invitation/' + result.invitationId : null,
+      );
       this.vm.update((v) => ({
         ...v,
         state: 'success',
-        message: 'Invitation sent.',
+        message: 'Share the invitation link with the intended team member.',
         errorCode: null,
       }));
     } catch (error) {
@@ -425,6 +436,7 @@ export class BuildEmployerTeamInvitationUiComponent implements OnInit, OnDestroy
       }
       this.vm.update((v) => ({
         ...v,
+        invitations: v.invitations.filter((invitation) => invitation.id !== id),
         message: 'Invitation revoked.',
         errorCode: null,
       }));
@@ -441,6 +453,11 @@ export class BuildEmployerTeamInvitationUiComponent implements OnInit, OnDestroy
   }
 
   onDismissError(): void {
+    if (this.showSuccess() || this.showError()) {
+      this.createdInvitationPath.set(null);
+      this.loadInvitations();
+      return;
+    }
     this.vm.update((v) => ({
       ...v,
       state: 'listing',
@@ -477,6 +494,10 @@ export class BuildEmployerTeamInvitationUiComponent implements OnInit, OnDestroy
   }
 
   private extractErrorCode(error: unknown): string | null {
+    if (CombinedGraphQLErrors.is(error)) {
+      const code = error.errors[0]?.extensions?.['code'];
+      return typeof code === 'string' ? code : 'GRAPHQL_ERROR';
+    }
     if (error && typeof error === 'object' && 'graphQLErrors' in error) {
       const gqlErrors = (error as { graphQLErrors?: Array<{ extensions?: { code?: string } }> })
         .graphQLErrors;

@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Route } from "@playwright/test";
+import { seedEmployerContext } from "./support/session";
 
 /**
  * IW8-209 E2E test suite: Employer Applicant & CRM Funnel.
@@ -48,18 +49,7 @@ async function stubEmployerApplicantCrmBackend(
 ): Promise<void> {
   let unlockCount = options.unlockedCount;
 
-  // Mock authenticated session
-  await page.addInitScript(() => {
-    localStorage.setItem(
-      "indiaworks_session",
-      JSON.stringify({
-        accountId: "00000000-0000-0000-0000-000000000099",
-        organisationId: "00000000-0000-0000-0000-000000000001",
-        persona: "Employer",
-        token: "mock-employer-token",
-      })
-    );
-  });
+  await seedEmployerContext(page);
 
   await page.route("**/graphql", async (route: Route) => {
     const postData = route.request().postDataJSON();
@@ -67,18 +57,25 @@ async function stubEmployerApplicantCrmBackend(
     const variables = postData?.variables ?? {};
 
     // 1. Query: Job Applicants
-    if (query.includes("jobApplicants") || query.includes("applicants")) {
+    if (postData?.operationName === "GetJobApplicants" || query.includes("jobApplicantsV7")) {
       const applicants = generateMockApplicants(10, unlockCount);
       return route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
           data: {
-            jobApplicants: {
-              items: applicants,
+            jobApplicantsV7: {
+              edges: applicants.map((applicant, index) => ({
+                cursor: String(index), applicationId: applicant.id,
+                appliedAt: "2026-01-01T00:00:00Z", status: "Applied", requirementAnswers: [],
+                candidate: { id: applicant.candidateProfileId, displayName: applicant.displayName,
+                  alreadyUnlocked: applicant.isUnlocked, contactPhone: null, contactEmail: null,
+                  relationshipStage: "Screening", notesCount: 0, tags: [] },
+              })),
               totalCount: 10,
-              unlockedCount: unlockCount,
-              freeUnlocksRemaining: Math.max(0, 5 - unlockCount),
+              pageInfo: { hasNextPage: false, hasPreviousPage: false, startCursor: null, endCursor: null },
+              accessStatus: { freeLimit: 5, freeUsed: unlockCount, freeRemaining: Math.max(0, 5 - unlockCount),
+                paywallActive: unlockCount >= 5, paidAccessActive: false },
             },
           },
         }),
@@ -266,11 +263,15 @@ test.describe("Employer Applicant & CRM Funnel", () => {
     await page.goto(`/employer/jobs/${JOB_ID}/applicants`);
 
     // Verify applicants list loads and masked card elements exist
-    const list = page.locator('[data-testid="applicants-list"]');
+    const list = page.locator('[data-testid="applicants-grid"]');
     await expect(list).toBeVisible({ timeout: 10_000 });
 
-    const maskedCards = page.locator('[data-testid="applicant-card"]');
-    await expect(maskedCards.first()).toBeVisible();
+    const maskedCards = page.getByTestId("applicant-card");
+    await expect(maskedCards).toHaveCount(10);
+    const first = maskedCards.nth(2);
+    await expect(first.getByTestId("masked-contacts")).toBeVisible();
+    await expect(first.getByTestId("contact-phone")).toHaveCount(0);
+    await expect(first.getByTestId("contact-email")).toHaveCount(0);
   });
 
   test("2. Unlocking 6th candidate triggers paywall requirement", async ({ page }) => {
@@ -278,15 +279,13 @@ test.describe("Employer Applicant & CRM Funnel", () => {
     await stubEmployerApplicantCrmBackend(page, { unlockedCount: 5 });
     await page.goto(`/employer/jobs/${JOB_ID}/applicants`);
 
-    const sixthCard = page.locator('[data-testid="applicant-card"]').nth(5);
-    if (await sixthCard.isVisible()) {
-      const unlockBtn = sixthCard.locator('[data-testid="unlock-candidate-button"]');
-      if (await unlockBtn.isVisible()) {
-        await unlockBtn.click();
-        const paywallModal = page.locator('[data-testid="paywall-modal"]');
-        await expect(paywallModal).toBeVisible({ timeout: 5_000 });
-      }
-    }
+    const cards = page.getByTestId("applicant-card");
+    await expect(cards).toHaveCount(10);
+    await expect(page.getByTestId("unlocked-indicator")).toHaveCount(5);
+    const sixthCard = cards.nth(5);
+    await expect(sixthCard.getByTestId("masked-contacts")).toBeVisible();
+    await sixthCard.getByRole("button", { name: "Upgrade to Unlock" }).click();
+    await expect(page).toHaveURL(/\/employer\/billing(?:\?|$)/);
   });
 
   test("3. Interview workspace renders scheduled interviews and supports actions", async ({ page }) => {
@@ -298,7 +297,7 @@ test.describe("Employer Applicant & CRM Funnel", () => {
 
     const interviewCard = page.locator('[data-testid^="interview-card-"]').first();
     await expect(interviewCard).toBeVisible();
-    await expect(page.locator('[data-testid="interview-status-badge"]').first()).toContainText("SCHEDULED");
+    await expect(page.locator('[data-testid^="interview-status-"]').first()).toContainText("SCHEDULED");
   });
 
   test("4. Job Offer workspace allows creating and sending offers", async ({ page }) => {

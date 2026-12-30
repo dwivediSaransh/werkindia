@@ -23,7 +23,7 @@ public sealed class InvitationMutations
         if (!Enum.TryParse<OrganisationRole>(input.Role, ignoreCase: true, out var role))
         {
             return InviteMemberResult.Failure("VALIDATION_FAILED",
-                $"Invalid role '{input.Role}'. Supported: Owner, Admin, Recruiter, Viewer, BillingAdmin.");
+                $"Invalid role '{input.Role}'. Supported: Admin, Recruiter, Viewer, BillingAdmin.");
         }
 
         return await inviteService.InviteAsync(new InviteMemberRequest(
@@ -37,7 +37,7 @@ public sealed class InvitationMutations
     }
 
     /// <summary>
-    /// Accept an invitation by token. Idempotent if the caller already has active membership.
+    /// Accept an invitation for the authenticated account with a matching verified identifier. Idempotent if the caller already has active membership.
     /// </summary>
     public async Task<AcceptInvitationResult> AcceptInvitation(
         AcceptInvitationInput input,

@@ -148,6 +148,8 @@ public sealed class InviteMemberServiceTests
         var ownerId = SeedMember(orgId, OrganisationRole.Owner);
         var inviteId = await SeedPendingInvitation(orgId, ownerId, OrganisationRole.Recruiter);
         var acceptorId = Guid.NewGuid();
+        var invitation = await _inviteRepo.GetByIdAsync(inviteId);
+        _inviteRepo.VerifiedEmailHashes.Add(acceptorId, invitation!.InviteeIdentifierHash);
 
         var result = await _service.AcceptAsync(new AcceptInvitationRequest(inviteId, acceptorId));
 
@@ -335,6 +337,13 @@ public sealed class InviteMemberServiceTests
 
     private sealed class InMemoryInvitationRepository : IOrganisationInvitationRepository
     {
+        public Dictionary<Guid, byte[]> VerifiedEmailHashes { get; } = new();
+
+        public Task<bool> IsVerifiedRecipientAsync(Guid accountId, string identifierType, byte[] identifierHash,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(identifierType == "Email" &&
+                VerifiedEmailHashes.TryGetValue(accountId, out var hash) && hash.SequenceEqual(identifierHash));
+
         private readonly Dictionary<Guid, OrganisationInvitation> _invitations = new();
 
         public Task AddAsync(OrganisationInvitation inv, CancellationToken ct = default)

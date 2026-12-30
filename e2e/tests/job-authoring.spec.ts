@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Route } from "@playwright/test";
+import { seedEmployerContext, signInUsingEmailFixture } from "./support/session";
 
 /**
  * IW8-114 E2E tests: employer job authoring.
@@ -118,6 +119,26 @@ async function stubBackend(page: Page, options: StubOptions = {}): Promise<StubS
     const json = (body: unknown) =>
       route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
 
+    if (query.includes("JobDraftReferences")) {
+      return json({ data: {
+        myOrganisations: [{ id: ORGANISATION_ID, legalName: "Nagpur Express Logistics" }],
+        roles: [{ id: DRIVER_ROLE.id, canonicalName: DRIVER_ROLE.name, code: "COURIER_DRIVER" }],
+      } });
+    }
+
+    if (query.includes("mutation CreateJobDraft")) {
+      const input = route.request().postDataJSON()?.variables?.input;
+      expect(input).toMatchObject({
+        title: "Courier Driver - Nagpur Hub", organisationId: ORGANISATION_ID,
+        roleId: DRIVER_ROLE.id, vacancyCount: 4,
+      });
+      expect(input.description).toContain("last-mile parcel dispatch");
+      return json(graphqlData("createJobDraft", {
+        isSuccess: true, jobPostingId: DRIVER_JOB_ID, title: input.title, status: "Draft",
+        organisationId: ORGANISATION_ID, errorCode: null, errorMessage: null,
+      }));
+    }
+
     // Job detail read (IW8-113)
     if (query.includes("GetEmployerJobDetail") || query.includes("job(")) {
       if (options.detailErrorCode) {
@@ -181,19 +202,9 @@ async function stubBackend(page: Page, options: StubOptions = {}): Promise<StubS
   return state;
 }
 
-/** Authenticates through the real employer OTP screen so the guards are satisfied. */
 async function signInAsEmployer(page: Page): Promise<void> {
-  await page.goto("/employer/otp-login");
-  await expect(page.locator("h1")).toContainText(/Employer Login/i);
-
-  await page.locator("#mobile").fill("9876543210");
-  await page.locator('button[type="submit"]').click();
-
-  await expect(page.locator("#otp")).toBeVisible();
-  await page.locator("#otp").fill("123456");
-  await page.locator('button[type="submit"]').click();
-
-  await page.waitForURL(/\/employer(?!\/otp-login)/);
+  await seedEmployerContext(page, CALLER_USER_ACCOUNT_ID, false);
+  await signInUsingEmailFixture(page, "employer");
 }
 
 /**
@@ -215,23 +226,20 @@ test.describe("Employer job authoring (IW8-114)", () => {
     await navigateSpa(page, "/employer/create-job");
     await expect(page.locator("h1")).toContainText(/Create Job Posting/i);
 
-    // Fresh workspace: the wizard opens on step 1 of 8.
-    await expect(page.locator(".subtitle")).toContainText(/Step 1 of 8: Role/i);
+    await expect(page.locator(".subtitle")).toContainText(/Step 1 of 4: Role/i);
+    await page.getByLabel("Job title").fill("Courier Driver - Nagpur Hub");
+    await page.getByLabel("Role", { exact: true }).selectOption({ label: "Courier Driver" });
+    await page.getByTestId("next-step-btn").click();
+    await page.getByLabel("Number of vacancies").fill("4");
+    await page.getByTestId("next-step-btn").click();
+    await page.getByTestId("job-description").fill("Light motor vehicle delivery driver required for last-mile parcel dispatch across Nagpur.");
+    await page.getByTestId("go-to-preview").click();
+    await expect(page.getByTestId("preview-title")).toContainText("Courier Driver");
+    await expect(page.getByTestId("preview-description")).toContainText("last-mile parcel dispatch");
+    await page.getByTestId("save-draft").click();
+    await expect(page.getByRole("heading", { name: "Draft Saved" })).toBeVisible();
+    await expect(page.getByTestId("draft-id")).toContainText(DRIVER_JOB_ID);
 
-    // Walk every authoring step (role -> vacancy -> ... -> preview).
-    const next = page.locator('[data-testid="next-step-btn"]');
-    for (let step = 1; step < 8; step += 1) {
-      await next.click();
-    }
-    await expect(page.locator(".subtitle")).toContainText(/Step 8 of 8: Preview/i);
-
-    // Save the draft and confirm the deterministic success state.
-    const save = page.locator('[data-testid="submit-draft-btn"]');
-    await expect(save).toBeVisible();
-    await save.click();
-
-    await expect(page.locator("h2")).toContainText(/Draft Saved/i);
-    await expect(page.locator('[data-testid="draft-id"]')).toContainText(/Draft: draft_/);
   });
 
   test("lists the Driver draft and opens its structured job detail", async ({ page }) => {
@@ -246,7 +254,7 @@ test.describe("Employer job authoring (IW8-114)", () => {
     // First badge is the lifecycle status; the card also carries a plan badge.
     await expect(card.locator(".badge").first()).toContainText("DRAFT");
 
-    await card.locator("button", { hasText: "View Details" }).click();
+    await card.getByRole("link", { name: "View full job details" }).click();
 
     const detail = page.locator(".structured-job");
     await expect(detail.locator("h1")).toContainText(/Courier Driver/i);

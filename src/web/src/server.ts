@@ -12,6 +12,16 @@ const browserDistFolder = join(import.meta.dirname, '../browser');
 const app = express();
 const angularApp = new AngularNodeAppEngine();
 
+// Enable with the matching API Firebase configuration after domain/provider qualification.
+if (process.env['FIREBASE_PHONE_AUTH_ENABLED'] === 'true') {
+  const policy =
+    "default-src 'self'; script-src 'self' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/ https://www.recaptcha.net/recaptcha/; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https:; frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/ https://*.firebaseapp.com; worker-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'";
+  app.use((_request, response, next) => {
+    response.setHeader('Content-Security-Policy', policy);
+    next();
+  });
+}
+
 /**
  * Angular SSR host only. Product GraphQL and REST APIs are implemented by
  * the .NET IndiaWorks.Api service, not by this Express renderer.

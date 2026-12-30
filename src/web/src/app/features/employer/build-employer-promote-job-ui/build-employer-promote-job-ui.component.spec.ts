@@ -98,6 +98,8 @@ describe('BuildEmployerPromoteJobUiComponent', () => {
   let router: Router;
 
   beforeEach(async () => {
+    // This fixture exercises the default session; do not inherit another suite's browser storage.
+    vi.spyOn(Storage.prototype, 'getItem').mockReturnValue(null);
     await TestBed.configureTestingModule({
       imports: [
         ApolloTestingModule,
@@ -128,6 +130,7 @@ describe('BuildEmployerPromoteJobUiComponent', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     try {
       apolloTesting.verify();
     } catch {

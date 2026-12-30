@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using IndiaWorks.Application.Features.E02.Implement;
 using IndiaWorks.Domain.E02;
 using Microsoft.EntityFrameworkCore;
@@ -34,6 +36,25 @@ public sealed class EfOrganisationInvitationRepository(AppDbContext dbContext)
                      && i.Status == InvitationStatus.Pending
                      && i.InviteeIdentifierHash == inviteeIdentifierHash)
             .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<bool> IsVerifiedRecipientAsync(Guid accountId, string identifierType, byte[] identifierHash,
+        CancellationToken cancellationToken = default)
+    {
+        var provider = identifierType.ToUpperInvariant() switch
+        {
+            "EMAIL" => "Email",
+            "PHONE" => "Phone",
+            _ => null
+        };
+        if (provider is null) return false;
+
+        var verified = await dbContext.LoginIdentifiers.AsNoTracking()
+            .Where(login => login.AccountId == accountId && login.Provider == provider && login.VerifiedOn != null)
+            .Select(login => login.Identifier)
+            .ToListAsync(cancellationToken);
+        return verified.Any(identifier => CryptographicOperations.FixedTimeEquals(
+            SHA256.HashData(Encoding.UTF8.GetBytes(identifier)), identifierHash));
     }
 
     public async Task SaveChangesAsync(CancellationToken cancellationToken = default)

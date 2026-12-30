@@ -1,3 +1,5 @@
+import { FirebasePhoneLoginComponent } from '../../../core/auth/firebase-phone-login.component';
+import { VerifyOtpResponse } from '../../../core/auth/auth.service';
 import {
   Component,
   ChangeDetectionStrategy,
@@ -37,13 +39,14 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 @Component({
   selector: 'app-employer-otp-login',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, FirebasePhoneLoginComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './employer-otp-login.component.html',
   styleUrl: './employer-otp-login.component.scss',
 })
 export class EmployerOtpLoginComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   readonly persona: 'Employer' | 'Candidate' | 'Admin' =
     inject(ActivatedRoute).snapshot.data['persona'] === 'Admin'
       ? 'Admin'
@@ -90,6 +93,20 @@ export class EmployerOtpLoginComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.clearCountdown();
+  }
+
+  onFirebaseSignedIn(response: VerifyOtpResponse): void {
+    if (this.persona === 'Admin') return;
+    this.store.setSession({
+      accessToken: response.accessToken,
+      refreshTokenHash: response.refreshTokenHash ?? '',
+      userId: response.accountId,
+      deviceId: response.deviceId,
+      sessionId: response.sessionId ?? response.deviceId,
+      persona: this.persona,
+      expiresOn: new Date(response.expiresOn),
+    });
+    this.redirectToEmployer();
   }
 
   onIdentifierTypeChange(type: IdentifierType): void {
@@ -415,6 +432,17 @@ export class EmployerOtpLoginComponent implements OnInit, OnDestroy {
   }
 
   private redirectToEmployer(): void {
+    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+    if (this.persona === 'Employer' && returnUrl) {
+      const invite =
+        /^\/employer\/accept-invitation\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.exec(
+          returnUrl,
+        );
+      if (invite) {
+        void this.router.navigate(['/employer/accept-invitation', invite[1]]);
+        return;
+      }
+    }
     this.router.navigate([
       this.persona === 'Admin'
         ? '/admin'
