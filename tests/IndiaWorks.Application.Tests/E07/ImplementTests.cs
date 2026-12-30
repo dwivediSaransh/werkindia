@@ -120,9 +120,8 @@ public class ImplementTests
             organisationName: "Swift Logistics India",
             isOrgVerified: true,
             directEmployer: true,
-            minSalary: 22000m,
-            maxSalary: 30000m,
-            payFrequency: PayFrequency.Monthly
+            compensation: CompensationPackage.Create(jobPosting.Id, CurrencyCode.INR, PayFrequency.Monthly,
+                grossMinAmount: 22000m, grossMaxAmount: 30000m)
         );
 
         // Assert

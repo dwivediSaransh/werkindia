@@ -54,8 +54,7 @@ public sealed class RebuildJobSearchProjectionsHandler(
                         projections.Add(JobSearchProjectorService.BuildProjection(job, source.OrganisationName,
                             source.OrganisationVerified, orgIndustryCode: source.IndustryCode,
                             employerSector: source.EmployerSector, employeeBand: source.EmployeeBand,
-                            minSalary: source.MinimumSalary, maxSalary: source.MaximumSalary,
-                            payFrequency: source.PayFrequency));
+                            compensation: source.Compensation));
                     }
                 }
 

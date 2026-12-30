@@ -10,9 +10,7 @@ public sealed record JobSearchRebuildSource(
     string? IndustryCode,
     string? EmployerSector,
     string? EmployeeBand,
-    decimal? MinimumSalary,
-    decimal? MaximumSalary,
-    PayFrequency? PayFrequency);
+    CompensationPackage? Compensation);
 
 public interface IJobSearchRebuildStore
 {

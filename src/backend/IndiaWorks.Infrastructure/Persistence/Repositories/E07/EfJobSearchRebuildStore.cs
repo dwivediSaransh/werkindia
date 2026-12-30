@@ -24,8 +24,15 @@ public sealed class EfJobSearchRebuildStore(AppDbContext db) : IJobSearchRebuild
         var query = db.JobPostings.AsNoTracking();
         if (sinceUtc is { } since)
         {
-            query = query.Where(job => (job.UpdatedAt ?? job.PostedAt ?? job.CreatedAt) >= since &&
-                (job.UpdatedAt ?? job.PostedAt ?? job.CreatedAt) < throughUtc);
+            query = query.Select(job => new
+                {
+                    Job = job,
+                    ChangedAt = job.LastRefreshedAt > (job.UpdatedAt ?? job.PostedAt ?? job.CreatedAt)
+                        ? job.LastRefreshedAt
+                        : job.UpdatedAt ?? job.PostedAt ?? job.CreatedAt
+                })
+                .Where(row => row.ChangedAt >= since && row.ChangedAt < throughUtc)
+                .Select(row => row.Job);
         }
         else
         {
@@ -54,8 +61,7 @@ public sealed class EfJobSearchRebuildStore(AppDbContext db) : IJobSearchRebuild
             .Select(org => new { org.Id, org.LegalName, org.VerificationStatus, org.Nic2025Code, org.Sector, org.EmployeeBand })
             .ToDictionaryAsync(org => org.Id, cancellationToken);
         var jobIds = postings.Select(job => job.Id).ToArray();
-        var compensation = await db.CompensationPackages.Where(pay => jobIds.Contains(pay.JobPostingId))
-            .Select(pay => new { pay.JobPostingId, pay.GrossMinAmount, pay.GrossMaxAmount, pay.PayFrequency })
+        var compensation = await db.CompensationPackages.AsNoTracking().Where(pay => jobIds.Contains(pay.JobPostingId))
             .ToDictionaryAsync(pay => pay.JobPostingId, cancellationToken);
 
         return postings.Select(job =>
@@ -63,7 +69,7 @@ public sealed class EfJobSearchRebuildStore(AppDbContext db) : IJobSearchRebuild
             var org = organisations[job.OrganisationId];
             var pay = compensation.GetValueOrDefault(job.Id);
             return new JobSearchRebuildSource(job, org.LegalName, org.VerificationStatus == VerificationStatus.Verified,
-                org.Nic2025Code, org.Sector?.ToString(), org.EmployeeBand, pay?.GrossMinAmount, pay?.GrossMaxAmount, pay?.PayFrequency);
+                org.Nic2025Code, org.Sector?.ToString(), org.EmployeeBand, pay);
         }).ToArray();
     }
 

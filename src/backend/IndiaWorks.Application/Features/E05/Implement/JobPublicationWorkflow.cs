@@ -122,9 +122,7 @@ public sealed class JobPublicationWorkflow(IJobPublicationStore store, IOrganisa
             // The aggregate and projection share the transaction and commit together.
             var compensation = await store.CompensationAsync(job.Id, ct);
             var projected = await projector.ProjectJobAsync(job, org.Name, org.Verified,
-                minSalary: compensation?.GrossMinAmount,
-                maxSalary: compensation?.GrossMaxAmount,
-                payFrequency: compensation?.PayFrequency, cancellationToken: ct);
+                compensation: compensation, cancellationToken: ct);
             if (!projected.IsSuccess) throw new InvalidOperationException("Job search projection failed.");
             await store.SaveAsync(ct);
             return result;
