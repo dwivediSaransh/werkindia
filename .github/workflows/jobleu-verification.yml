@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   backend:
-    name: Backend and release gates
+    name: Backend technical checks
     runs-on: windows-2025
     timeout-minutes: 45
     env:
@@ -37,8 +37,11 @@ jobs:
         run: |
           dotnet restore IndiaWorks.slnx
           dotnet build IndiaWorks.slnx --configuration Release --no-restore
-      - name: Run the full solution test suite
-        run: dotnet test IndiaWorks.slnx --configuration Release --no-build
+      - name: Run the technical solution tests
+        run: dotnet test IndiaWorks.slnx --configuration Release --no-build --filter "Lane!=ReleaseEvidence"
+      - name: Exercise signed release approval negative controls
+        shell: pwsh
+        run: ./scripts/Test-JobleuReleaseApproval.Tests.ps1
 
   frontend:
     name: Frontend checks
@@ -94,7 +97,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Require all verification jobs to succeed
+      - name: Require all technical verification jobs to succeed
         env:
           BACKEND: ${{ needs.backend.result }}
           FRONTEND: ${{ needs.frontend.result }}
@@ -103,12 +106,41 @@ jobs:
           printf 'Backend=%s Frontend=%s Backlog=%s\n' "$BACKEND" "$FRONTEND" "$BACKLOG"
           test "$BACKEND" = success && test "$FRONTEND" = success && test "$BACKLOG" = success
 
-  bundle:
-    name: Build canonical Jobleu release bundle
+  qualification:
+    name: Qualify canonical Jobleu release
     needs: release
     if: ${{ github.repository == 'dwivediSaransh/werkindia' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected }}
     runs-on: windows-2025
+    timeout-minutes: 25
+    environment: jobleu-release-qualification
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Require GO and zero open Sev1 or Sev2 defects
+        run: dotnet test tests/IndiaWorks.IntegrationTests --configuration Release --filter "Lane=ReleaseEvidence"
+      - name: Verify signed approval for this source and target
+        shell: pwsh
+        env:
+          JOBLEU_APPROVAL_DOCUMENT: ${{ secrets.JOBLEU_APPROVAL_DOCUMENT }}
+          JOBLEU_APPROVAL_SIGNATURE: ${{ secrets.JOBLEU_APPROVAL_SIGNATURE }}
+          JOBLEU_APPROVAL_PUBLIC_KEY: ${{ vars.JOBLEU_APPROVAL_PUBLIC_KEY }}
+        run: ./scripts/Test-JobleuReleaseApproval.ps1 -SourceSha $env:GITHUB_SHA
+
+  bundle:
+    name: Build canonical Jobleu release bundle
+    needs: [release, qualification]
+    if: ${{ github.repository == 'dwivediSaransh/werkindia' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected }}
+    runs-on: windows-2025
     timeout-minutes: 35
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -126,6 +158,13 @@ jobs:
       - name: Package API, worker, Angular SSR and SQL migrations
         shell: pwsh
         run: ./scripts/New-JobleuReleaseBundle.ps1 -SourceSha $env:GITHUB_SHA -OutputDirectory (Join-Path $env:RUNNER_TEMP 'jobleu-release')
+      - name: Rehearse the packaged SQL twice in disposable LocalDB
+        shell: pwsh
+        run: ./scripts/Invoke-JobleuMigrationRehearsal.ps1 -OutputDirectory (Join-Path $env:RUNNER_TEMP 'jobleu-release')
+      - name: Attest the exact release bundle
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/jobleu-release/release/jobleu.zip
       - name: Publish the canonical build artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
