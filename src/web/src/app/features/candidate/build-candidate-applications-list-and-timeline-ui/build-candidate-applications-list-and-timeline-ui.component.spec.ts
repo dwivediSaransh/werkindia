@@ -1,181 +1,161 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { Apollo } from 'apollo-angular';
+import { print } from 'graphql';
+import { of, Subject, throwError } from 'rxjs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  ApplicationDetail,
   BuildCandidateApplicationsListAndTimelineUiComponent,
   CandidateApplicationItem,
-  ApplicationDetail,
 } from './build-candidate-applications-list-and-timeline-ui.component';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideHttpClient } from '@angular/common/http';
-import { ActivatedRoute, RouterModule } from '@angular/router';
-import { Apollo } from 'apollo-angular';
-import { of, throwError } from 'rxjs';
 
-describe('BuildCandidateApplicationsListAndTimelineUiComponent', () => {
-  let component: BuildCandidateApplicationsListAndTimelineUiComponent;
+const timestamp = '2026-10-14T10:00:00Z';
+const first: CandidateApplicationItem = {
+  id: 'app-001',
+  jobPostingId: 'job-101',
+  jobTitle: 'Driver',
+  status: 'UnderReview',
+  appliedAt: timestamp,
+  lastStatusAt: timestamp,
+};
+const second: CandidateApplicationItem = {
+  ...first,
+  id: 'app-002',
+  jobPostingId: 'job-102',
+  jobTitle: 'Domestic helper',
+  status: 'Hired',
+};
+const timeline: ApplicationDetail = {
+  found: true,
+  applicationId: first.id,
+  jobTitle: first.jobTitle,
+  status: first.status,
+  timeline: [{ id: 'evt-1', eventType: 'Reviewed', occurredAt: timestamp }],
+};
+
+function page(items: CandidateApplicationItem[], skip = 0, totalCount = items.length) {
+  return of({ data: { myApplications: { items, skip, totalCount } } });
+}
+
+describe('Candidate application history', () => {
   let fixture: ComponentFixture<BuildCandidateApplicationsListAndTimelineUiComponent>;
-  let apolloMock: { query: any };
+  let component: BuildCandidateApplicationsListAndTimelineUiComponent;
+  let query: ReturnType<typeof vi.fn>;
 
-  const mockApplications: CandidateApplicationItem[] = [
-    {
-      id: 'app-001',
-      jobPostingId: 'job-101',
-      jobTitle: 'Plumber',
-      status: 'APPLIED',
-      appliedAt: '2026-10-14T10:00:00Z',
-      lastStatusAt: '2026-10-14T10:00:00Z',
-      source: 'JobFeed',
-    },
-    {
-      id: 'app-002',
-      jobPostingId: 'job-102',
-      jobTitle: 'Electrician',
-      status: 'SHORTLISTED',
-      appliedAt: '2026-10-13T10:00:00Z',
-      lastStatusAt: '2026-10-14T11:00:00Z',
-      source: 'DirectShare',
-    },
-  ];
-
-  const mockTimelineDetail: ApplicationDetail = {
-    found: true,
-    applicationId: 'app-001',
-    candidateProfileId: '00000000-0000-0000-0000-000000000001',
-    jobPostingId: 'job-101',
-    jobTitle: 'Plumber',
-    status: 'APPLIED',
-    appliedAt: '2026-10-14T10:00:00Z',
-    lastStatusAt: '2026-10-14T10:00:00Z',
-    timeline: [
-      {
-        id: 'evt-001',
-        eventType: 'APPLIED',
-        actorType: 'Candidate',
-        actorUserAccountId: 'usr-1',
-        occurredAt: '2026-10-14T10:00:00Z',
-        detailsJson: '{}',
-      },
-    ],
-    requirementAnswers: [
-      {
-        id: 'ans-001',
-        requirementType: 'Experience',
-        requirementKey: 'years_experience',
-        answerJson: '3',
-        evaluationStatus: 'PASSED',
-      },
-    ],
-  };
-
-  beforeEach(async () => {
-    apolloMock = {
-      query: vi.fn().mockImplementation((options: { query: any; variables: any }) => {
-        if (options.variables?.applicationId) {
-          return of({ data: { applicationTimeline: mockTimelineDetail } });
-        }
-        return of({
-          data: {
-            myApplications: {
-              items: mockApplications,
-              totalCount: 2,
-              skip: 0,
-              take: 50,
-            },
-          },
-        });
-      }),
-    };
-
-    await TestBed.configureTestingModule({
-      imports: [BuildCandidateApplicationsListAndTimelineUiComponent, RouterModule.forRoot([])],
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        {
-          provide: ActivatedRoute,
-          useValue: {
-            snapshot: { paramMap: { get: () => null } },
-          },
-        },
-        {
-          provide: Apollo,
-          useValue: apolloMock,
-        },
-      ],
-    }).compileComponents();
-
+  beforeEach(() => {
+    query = vi.fn().mockReturnValue(page([first, second]));
+    TestBed.configureTestingModule({
+      imports: [BuildCandidateApplicationsListAndTimelineUiComponent],
+      providers: [provideRouter([]), { provide: Apollo, useValue: { query } }],
+    });
     fixture = TestBed.createComponent(BuildCandidateApplicationsListAndTimelineUiComponent);
     component = fixture.componentInstance;
   });
 
-  it('should create and load candidate applications', () => {
+  it('offers and applies the real API status filters', () => {
     fixture.detectChanges();
-    expect(component).toBeTruthy();
-    expect(component.applications().length).toBe(2);
-    expect(component.filteredApplications().length).toBe(2);
-  });
-
-  it('should filter applications by status tabs', () => {
-    fixture.detectChanges();
-    component.selectTab('APPLIED');
-    expect(component.filteredApplications().length).toBe(1);
-    expect(component.filteredApplications()[0].jobTitle).toBe('Plumber');
-
-    component.selectTab('SHORTLISTED');
-    expect(component.filteredApplications().length).toBe(1);
-    expect(component.filteredApplications()[0].jobTitle).toBe('Electrician');
-
-    component.selectTab('REJECTED');
-    expect(component.filteredApplications().length).toBe(0);
-  });
-
-  it('should open and load timeline modal on viewTimeline', () => {
-    fixture.detectChanges();
-    component.viewTimeline('app-001');
-    expect(component.selectedApplication()).toBeTruthy();
-    expect(component.selectedApplication()?.jobTitle).toBe('Plumber');
-    expect(component.selectedApplication()?.timeline.length).toBe(1);
-  });
-
-  it('should close timeline modal on closeTimeline', () => {
-    fixture.detectChanges();
-    component.viewTimeline('app-001');
-    expect(component.selectedApplication()).toBeTruthy();
-
-    component.closeTimeline();
-    expect(component.selectedApplication()).toBeNull();
-  });
-
-  it('should handle empty applications state', () => {
-    apolloMock.query.mockReturnValue(
-      of({
-        data: {
-          myApplications: {
-            items: [],
-            totalCount: 0,
-            skip: 0,
-            take: 50,
-          },
-        },
-      }),
+    const filters = fixture.nativeElement.querySelectorAll(
+      '.status-tabs button',
+    ) as NodeListOf<HTMLButtonElement>;
+    const buttons = Array.from(filters);
+    expect(buttons.map((button) => button.textContent.trim())).toEqual(
+      expect.arrayContaining(['Under review', 'Hired', 'Withdrawn']),
     );
-
+    buttons.find((button) => button.textContent.trim() === 'Under review')?.click();
     fixture.detectChanges();
-    expect(component.applications().length).toBe(0);
-    expect(component.filteredApplications().length).toBe(0);
+    expect(component.filteredApplications()).toEqual([first]);
+    expect(
+      buttons
+        .find((button) => button.textContent.trim() === 'Under review')
+        ?.getAttribute('aria-pressed'),
+    ).toBe('true');
+    expect(fixture.nativeElement.querySelector('a[href="/candidate/job/job-101"]')).toBeTruthy();
   });
 
-  it('should handle API query failure with error message', () => {
-    apolloMock.query.mockReturnValue(throwError(() => new Error('Network error')));
+  it('loads another server page when no loaded results match the active filter', () => {
+    query.mockReturnValueOnce(page([first], 0, 2)).mockReturnValueOnce(page([second], 1, 2));
     fixture.detectChanges();
-    expect(component.errorMessage()).toBe('Network error');
-    expect(component.errorCode()).toBe('FETCH_FAILED');
+    component.selectTab('HIRED');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain(
+      'No matches in the applications loaded so far.',
+    );
+    fixture.nativeElement.querySelector('.load-more').click();
+    fixture.detectChanges();
+    expect(query.mock.calls[1][0].variables).toEqual({ skip: 1, take: 20 });
+    expect(component.filteredApplications()).toEqual([second]);
+    expect(fixture.nativeElement.querySelector('.load-more')).toBeNull();
   });
 
-  it('should map status to corresponding chip CSS class', () => {
-    expect(component.getStatusClass('APPLIED')).toBe('chip-applied');
-    expect(component.getStatusClass('SHORTLISTED')).toBe('chip-shortlisted');
-    expect(component.getStatusClass('REJECTED')).toBe('chip-rejected');
-    expect(component.getStatusClass('UNKNOWN')).toBe('chip-default');
+  it('distinguishes loading, a failed list fetch and an actual empty list', () => {
+    const response = new Subject();
+    query.mockReturnValueOnce(response).mockReturnValueOnce(page([]));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Loading your applications');
+    component.loadApplications();
+    expect(query).toHaveBeenCalledTimes(1);
+    response.error(new Error('internal connection detail'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="alert"]').textContent).toContain(
+      'We couldn’t load',
+    );
+    expect(fixture.nativeElement.textContent).not.toContain('internal connection detail');
+    expect(fixture.nativeElement.querySelector('.empty-state')).toBeNull();
+    fixture.nativeElement.querySelector('.retry-btn').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.empty-state').textContent).toContain(
+      'haven’t applied',
+    );
+  });
+
+  it('shows readable timeline events and queries only fields needed by the candidate UI', () => {
+    query
+      .mockReturnValueOnce(page([first, second]))
+      .mockReturnValueOnce(of({ data: { applicationTimeline: timeline } }));
+    fixture.detectChanges();
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    dialog.showModal = vi.fn();
+    fixture.nativeElement.querySelector('.timeline-btn').click();
+    fixture.detectChanges();
+    expect(dialog.showModal).toHaveBeenCalledOnce();
+    expect(dialog.textContent).toContain('Application reviewed');
+    expect(query.mock.calls[1][0].variables).toEqual({ applicationId: first.id });
+    expect(print(query.mock.calls[1][0].query)).not.toMatch(
+      /actorUserAccountId|detailsJson|requirementAnswers/,
+    );
+  });
+
+  it('reports a timeline failure in the open dialog and can retry', () => {
+    query
+      .mockReturnValueOnce(page([first]))
+      .mockReturnValueOnce(throwError(() => new Error('private provider response')))
+      .mockReturnValueOnce(of({ data: { applicationTimeline: timeline } }));
+    fixture.detectChanges();
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    dialog.showModal = vi.fn();
+    component.viewTimeline(first, dialog);
+    fixture.detectChanges();
+    expect(dialog.querySelector('[role="alert"]')?.textContent).toContain(
+      'We couldn’t load this timeline',
+    );
+    expect(dialog.textContent).not.toContain('private provider response');
+    dialog.querySelector<HTMLButtonElement>('.retry-btn')?.click();
+    fixture.detectChanges();
+    expect(dialog.textContent).toContain('Application reviewed');
+  });
+
+  it('does not repopulate a closed timeline when a pending response arrives', () => {
+    const response = new Subject();
+    query.mockReturnValueOnce(page([first])).mockReturnValueOnce(response);
+    fixture.detectChanges();
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    dialog.showModal = vi.fn();
+    component.viewTimeline(first, dialog);
+    expect(component.timelineLoading()).toBe(true);
+    dialog.dispatchEvent(new Event('close'));
+    response.next({ data: { applicationTimeline: timeline } });
+    expect(component.timelineLoading()).toBe(false);
+    expect(component.selectedApplication()).toBeNull();
   });
 });

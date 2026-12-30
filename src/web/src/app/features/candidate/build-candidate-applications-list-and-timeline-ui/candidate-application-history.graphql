@@ -1,0 +1,28 @@
+query MyApplications($skip: Int!, $take: Int!) {
+  myApplications(skip: $skip, take: $take) {
+    items {
+      id
+      jobPostingId
+      jobTitle
+      status
+      appliedAt
+      lastStatusAt
+    }
+    totalCount
+    skip
+  }
+}
+
+query ApplicationTimeline($applicationId: UUID!) {
+  applicationTimeline(applicationId: $applicationId) {
+    found
+    applicationId
+    jobTitle
+    status
+    timeline {
+      id
+      eventType
+      occurredAt
+    }
+  }
+}

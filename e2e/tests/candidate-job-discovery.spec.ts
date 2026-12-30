@@ -231,6 +231,66 @@ async function navigateSpa(page: Page, path: string): Promise<void> {
 }
 
 test.describe("Candidate Job Discovery Suite (IW8-170)", () => {
+  test("shows application status history after candidate sign-in", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await stubCandidateBackend(page);
+    const applicationId = "33333333-4444-5555-6666-777777777777";
+    const timestamp = "2026-10-14T10:00:00Z";
+    const application = {
+      id: applicationId,
+      jobPostingId: SEEDED_JOB_ID_1,
+      jobTitle: "Courier Driver - Nagpur Hub",
+      status: "UnderReview",
+      appliedAt: timestamp,
+      lastStatusAt: timestamp,
+    };
+    await page.route("**/graphql", async (route) => {
+      const operation = route.request().postDataJSON()?.operationName;
+      if (operation === "MyApplications") {
+        return route.fulfill({
+          json: { data: { myApplications: { items: [application], totalCount: 1, skip: 0 } } },
+        });
+      }
+      if (operation === "ApplicationTimeline") {
+        return route.fulfill({
+          json: {
+            data: {
+              applicationTimeline: {
+                found: true,
+                applicationId,
+                jobTitle: application.jobTitle,
+                status: application.status,
+                timeline: [{ id: "44444444-5555-6666-7777-888888888888", eventType: "Reviewed", occurredAt: timestamp }],
+              },
+            },
+          },
+        });
+      }
+      return route.fallback();
+    });
+    await signInAsCandidate(page);
+    await page.getByRole("link", { name: "Applications", exact: true }).click();
+    await expect(page).toHaveURL(/\/candidate\/applications$/);
+    await page.getByRole("button", { name: "Under review", exact: true }).click();
+    const openTimeline = page.getByRole("button", { name: "View timeline" });
+    await expect(openTimeline).toBeVisible();
+    await openTimeline.click();
+
+    const dialog = page.getByRole("dialog", { name: application.jobTitle });
+    await expect(dialog.getByText("Application reviewed")).toBeVisible();
+    const close = dialog.getByRole("button", { name: "Close timeline" });
+    await expect(close).toBeInViewport();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(openTimeline).toBeFocused();
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openTimeline.click();
+    await expect(close).toBeInViewport();
+    await close.click();
+    await expect(dialog).toBeHidden();
+  });
+
   test("candidate logs in via OTP and views job discovery feed", async ({ page }) => {
     await stubCandidateBackend(page);
     await signInAsCandidate(page);
