@@ -150,7 +150,9 @@ import { VerifyOtpResponse } from './auth.service';
         font: inherit;
         font-weight: 600;
         cursor: pointer;
-        transition: background-color 0.15s ease, border-color 0.15s ease;
+        transition:
+          background-color 0.15s ease,
+          border-color 0.15s ease;
       }
       button[type='submit'] {
         width: 100%;

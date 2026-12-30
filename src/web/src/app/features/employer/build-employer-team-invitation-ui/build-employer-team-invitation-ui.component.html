@@ -1,7 +1,10 @@
 <div class="team-invitation">
   <div class="card">
     <div class="header">
-      <div class="brand-mark-wrap" style="display:flex;justify-content:center;margin-bottom:0.85rem">
+      <div
+        class="brand-mark-wrap"
+        style="display: flex; justify-content: center; margin-bottom: 0.85rem"
+      >
         <iw-jobleu-brand size="lg" [showWordmark]="false" />
       </div>
       <h1>Manage Team</h1>
@@ -219,7 +222,20 @@
     <!-- Success -->
     @if (showSuccess()) {
       <div class="success-state" role="status" aria-live="polite">
-        <div class="success-icon-large" aria-hidden="true"><svg class="iw-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></div>
+        <div class="success-icon-large" aria-hidden="true">
+          <svg
+            class="iw-svg-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+        </div>
         <h3>Invitation created</h3>
         @if (createdInvitationPath(); as path) {
           <a [href]="path">Open invitation link</a>
