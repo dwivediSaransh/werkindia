@@ -27,6 +27,9 @@ public sealed class JobModerationReview
 
     public static JobModerationReview Create(Guid jobPostingId)
     {
+        if (jobPostingId == Guid.Empty)
+            throw new ArgumentException("A job posting is required for moderation.", nameof(jobPostingId));
+
         return new JobModerationReview
         {
             Id = Guid.NewGuid(),

@@ -1,159 +1,98 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { BuildInvoiceHistorySectionOnEmployerBillingPageComponent } from './build-invoice-history-section-on-employer-billing-page.component';
 import { Apollo } from 'apollo-angular';
-import { ActivatedRoute } from '@angular/router';
-import { of } from 'rxjs';
-import { GET_INVOICES_QUERY } from './build-invoice-history-section-on-employer-billing-page.operations';
-import { vi } from 'vitest';
+import { of, throwError } from 'rxjs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { BuildInvoiceHistorySectionOnEmployerBillingPageComponent } from './build-invoice-history-section-on-employer-billing-page.component';
+import { GET_BILLING_HISTORY_QUERY } from './build-invoice-history-section-on-employer-billing-page.operations';
 
 describe('BuildInvoiceHistorySectionOnEmployerBillingPageComponent', () => {
-  let component: BuildInvoiceHistorySectionOnEmployerBillingPageComponent;
   let fixture: ComponentFixture<BuildInvoiceHistorySectionOnEmployerBillingPageComponent>;
-  let apolloSpy: any;
-  let activatedRouteSpy: any;
-
-  const mockInvoices = [
-    {
-      id: 1,
-      totalAmount: 100.5,
-      currency: 'USD',
-      status: 'paid',
-      transactionCount: 2,
-      startDate: '2026-01-01',
-      endDate: '2026-01-31',
-    },
-    {
-      id: 2,
-      totalAmount: 200.75,
-      currency: 'USD',
-      status: 'pending',
-      transactionCount: 1,
-      startDate: '2026-02-01',
-      endDate: '2026-02-28',
-    },
-  ];
+  const organisationId = '44444444-4444-4444-4444-444444444444';
+  const watchQuery = vi.fn();
 
   beforeEach(async () => {
-    apolloSpy = {
-      watchQuery: vi.fn(),
-    };
-    activatedRouteSpy = {
-      snapshot: {
-        parent: {
-          params: {
-            organisationId: 'org1',
-          },
-        },
-      },
-    };
-
+    watchQuery.mockReset();
     await TestBed.configureTestingModule({
       imports: [BuildInvoiceHistorySectionOnEmployerBillingPageComponent],
-      providers: [
-        { provide: Apollo, useValue: apolloSpy },
-        { provide: ActivatedRoute, useValue: activatedRouteSpy },
-      ],
+      providers: [{ provide: Apollo, useValue: { watchQuery } }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(BuildInvoiceHistorySectionOnEmployerBillingPageComponent);
-    component = fixture.componentInstance;
+    fixture.componentRef.setInput('organisationId', organisationId);
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
-  });
-
-  it('should display loading state when query is loading', () => {
-    // Setup
-    apolloSpy.watchQuery.mockReturnValueOnce({
-      valueChanges: of({
-        loading: true,
-        error: null,
-        data: { getInvoices: [] },
-      }),
-    });
-
-    // Trigger ngOnInit
+  it('loads both views with the selected billing organisation', () => {
+    watchQuery.mockReturnValue({ valueChanges: of({ loading: true }) });
     fixture.detectChanges();
 
-    // Assert
-    const loadingElement = fixture.nativeElement.querySelector('.loading-message');
-    expect(loadingElement).toBeTruthy();
+    expect(watchQuery).toHaveBeenCalledWith({
+      query: GET_BILLING_HISTORY_QUERY,
+      variables: { organisationId },
+      fetchPolicy: 'network-only',
+    });
+    expect(fixture.nativeElement.textContent).toContain('Loading payments and invoices');
   });
 
-  it('should display error message when query fails', () => {
-    // Setup
-    const error = new Error('Failed to fetch');
-    apolloSpy.watchQuery.mockReturnValueOnce({
+  it('explains a failed history request without leaking raw errors', () => {
+    watchQuery.mockReturnValue({ valueChanges: throwError(() => new Error('internal details')) });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Couldn’t load billing history');
+    expect(fixture.nativeElement.textContent).not.toContain('internal details');
+  });
+
+  it('renders a successful unlinked payment without calling it an invoice', () => {
+    watchQuery.mockReturnValue({
       valueChanges: of({
         loading: false,
-        error,
-        data: { getInvoices: [] },
+        dataState: 'complete',
+        data: {
+          getInvoices: [],
+          getPaymentTransactions: [
+            {
+              id: 42,
+              billingInvoiceId: null,
+              amount: 99,
+              currency: 'INR',
+              status: 'Succeeded',
+              transactionType: 'Charge',
+              occurredAt: '2026-12-30T06:27:07Z',
+            },
+          ],
+        },
       }),
     });
-
-    // Trigger ngOnInit
     fixture.detectChanges();
 
-    // Assert
-    const errorElement = fixture.nativeElement.querySelector('.error-message');
-    expect(errorElement).toBeTruthy();
-    expect(errorElement.textContent).toContain('Failed to fetch');
+    expect(fixture.nativeElement.textContent).toContain('₹99.00');
+    expect(fixture.nativeElement.textContent).toContain('No invoice linked');
+    expect(fixture.nativeElement.textContent).toContain('No invoices in Jobleu yet.');
+    expect(fixture.nativeElement.querySelector('a')).toBeNull();
   });
 
-  it('should display empty state when no invoices', () => {
-    // Setup
-    apolloSpy.watchQuery.mockReturnValueOnce({
+  it('shows actual invoice rows when the server returns them', () => {
+    watchQuery.mockReturnValue({
       valueChanges: of({
         loading: false,
-        error: null,
-        data: { getInvoices: [] },
+        dataState: 'complete',
+        data: {
+          getInvoices: [
+            {
+              id: 14,
+              totalAmount: 100.5,
+              currency: 'USD',
+              status: 'Paid',
+              endDate: '2026-01-31T12:00:00Z',
+            },
+          ],
+          getPaymentTransactions: [],
+        },
       }),
     });
-
-    // Trigger ngOnInit
     fixture.detectChanges();
 
-    // Assert
-    const emptyElement = fixture.nativeElement.querySelector('.empty-state');
-    expect(emptyElement).toBeTruthy();
-    expect(emptyElement.textContent).toContain('No invoices found.');
-  });
-
-  it('should display invoices with correct data', () => {
-    // Setup
-    apolloSpy.watchQuery.mockReturnValueOnce({
-      valueChanges: of({
-        loading: false,
-        error: null,
-        data: { getInvoices: mockInvoices },
-      }),
-    });
-
-    // Trigger ngOnInit
-    fixture.detectChanges();
-
-    // Assert
-    const rows = fixture.nativeElement.querySelectorAll('tbody tr');
-    expect(rows.length).toBe(2);
-
-    // First row (paid invoice)
-    const firstRowCells = rows[0].querySelectorAll('td');
-    expect(firstRowCells[0].textContent).toBe('1'); // ID
-    expect(firstRowCells[1].textContent).toContain('Jan 1, 2026'); // startDate
-    expect(firstRowCells[1].textContent).toContain('Jan 31, 2026'); // endDate
-    expect(firstRowCells[2].textContent).toBe('100.5 USD');
-    expect(firstRowCells[3].querySelector('.status-paid')).toBeTruthy();
-    expect(firstRowCells[4].querySelector('.receipt-link')).toBeTruthy();
-
-    // Second row (pending invoice)
-    const secondRowCells = rows[1].querySelectorAll('td');
-    expect(secondRowCells[0].textContent).toBe('2'); // ID
-    expect(secondRowCells[1].textContent).toContain('Feb 1, 2026'); // startDate
-    expect(secondRowCells[1].textContent).toContain('Feb 28, 2026'); // endDate
-    expect(secondRowCells[2].textContent).toBe('200.75 USD');
-    expect(secondRowCells[3].querySelector('.status-pending')).toBeTruthy();
-    expect(secondRowCells[4].querySelector('span')).toBeTruthy(); // N/A span
-    expect(secondRowCells[4].querySelector('.receipt-link')).toBeNull(); // No link for pending
+    expect(fixture.nativeElement.textContent).toContain('Invoice #14');
+    expect(fixture.nativeElement.textContent).toContain('$100.50');
+    expect(fixture.nativeElement.textContent).not.toContain('No invoices in Jobleu yet.');
   });
 });

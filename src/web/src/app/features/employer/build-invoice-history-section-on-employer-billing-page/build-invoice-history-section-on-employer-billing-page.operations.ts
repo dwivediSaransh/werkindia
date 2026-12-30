@@ -1,33 +1,43 @@
 import { gql } from 'apollo-angular';
 
-/**
- * GraphQL operations for Build Invoice/History Section on Employer Billing Page (IW8-239 / BILL-012).
- * Consumes IW8-238 getInvoices query.
- */
-export const GET_INVOICES_QUERY = gql`
-  query GetInvoices($organisationId: ID!) {
+export const GET_BILLING_HISTORY_QUERY = gql`
+  query GetBillingHistory($organisationId: UUID!) {
     getInvoices(organisationId: $organisationId) {
       id
       totalAmount
       currency
       status
-      transactionCount
       startDate
       endDate
+    }
+    getPaymentTransactions(organisationId: $organisationId) {
+      id
+      billingInvoiceId
+      amount
+      currency
+      status
+      transactionType
+      occurredAt
     }
   }
 `;
 
-export interface InvoiceItem {
-  id: number;
-  totalAmount: number;
-  currency: string;
-  status: string;
-  transactionCount: number;
-  startDate: string | null;
-  endDate: string | null;
-}
-
-export interface GetInvoicesQueryResponse {
-  getInvoices: InvoiceItem[];
+export interface BillingHistory {
+  getInvoices: {
+    id: number;
+    totalAmount: string | number;
+    currency: string;
+    status: string;
+    startDate: string | null;
+    endDate: string | null;
+  }[];
+  getPaymentTransactions: {
+    id: number;
+    billingInvoiceId: number | null;
+    amount: string | number;
+    currency: string;
+    status: string;
+    transactionType: string;
+    occurredAt: string;
+  }[];
 }

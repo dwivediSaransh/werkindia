@@ -19,6 +19,8 @@ namespace IndiaWorks.IntegrationTests.GraphQL.E05;
 
 public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Program>>
 {
+    private static readonly Guid DraftLocalityId = Guid.Parse("b47a892b-af78-466c-a0d8-ba25b31ea6eb");
+    private static readonly Guid DraftCityId = Guid.Parse("cd0a827b-c450-4eac-983f-7380a738c2e1");
     private readonly WebApplicationFactory<Program> _factory;
     private readonly HttpClient _client;
 
@@ -49,6 +51,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
                 collection.AddScoped<ITaxonomyLookupRepository>(sp => sp.GetRequiredService<FakeTaxonomyLookupRepository>());
                 collection.AddSingleton<FakeJobLocationRepository>();
                 collection.AddScoped<IJobLocationRepository>(sp => sp.GetRequiredService<FakeJobLocationRepository>());
+                collection.AddScoped<IJobDraftLocationStore, FakeDraftLocationStore>();
                 collection.AddSingleton<FakeCompensationPackageRepository>();
                 collection.AddScoped<ICompensationPackageRepository>(sp => sp.GetRequiredService<FakeCompensationPackageRepository>());
                 collection.AddSingleton<FakeJobSkillRequirementRepository>();
@@ -201,17 +204,7 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         }
 
         public Task<JobPosting?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
-        {
-            if (_postings.TryGetValue(id, out var posting))
-            {
-                if (posting.Status == DraftStatus.Draft)
-                {
-                    posting.Submit();
-                }
-                return Task.FromResult<JobPosting?>(posting);
-            }
-            return Task.FromResult<JobPosting?>(null);
-        }
+            => Task.FromResult(_postings.GetValueOrDefault(id));
 
         public Task<IReadOnlyList<JobPosting>> GetAllAsync(CancellationToken cancellationToken = default)
         {
@@ -219,6 +212,16 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         }
 
         public Task SaveChangesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
+    private sealed class FakeDraftLocationStore : IJobDraftLocationStore
+    {
+        public Task<T> WithOrganisationLockAsync<T>(Guid organisationId, Func<Task<T>> action,
+            CancellationToken cancellationToken) => action();
+        public Task<bool> AreAuthoringGeographiesAsync(IReadOnlyList<Guid> geographyIds, CancellationToken cancellationToken)
+            => Task.FromResult(geographyIds.All(id => id == DraftLocalityId || id == DraftCityId));
+        public Task LoadLocationsAsync(JobPosting job, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task AddAsync(JobLocation location, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     private sealed class FakeJobPostingRoleRepository : IJobPostingRoleRepository
@@ -374,6 +377,107 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     }
 
     // ── CreateJobDraft mutation ────────────────────────────────────────
+
+    [Fact]
+    public async Task DraftLocations_CanBeCreatedResumedPatchedAndClearedByTheirOrganisation()
+    {
+        var organisationId = Guid.Parse("00000000-0000-0000-0000-000000000001");
+        var callerUserAccountId = Guid.Parse("00000000-0000-0000-0000-000000000002");
+        const string create = """
+            mutation Create($input: CreateJobDraftInput!) {
+                createJobDraft(input: $input) { isSuccess jobPostingId errorCode }
+            }
+            """;
+        const string update = """
+            mutation Update($input: UpdateJobDraftInput!) {
+                updateJobDraft(input: $input) { isSuccess errorCode }
+            }
+            """;
+        const string details = """
+            query Details($jobId: UUID!, $organisationId: UUID!) {
+                jobPublicationDetails(jobPostingId: $jobId, organisationId: $organisationId) {
+                    locations { geographyId candidateRadiusKm isPrimary }
+                }
+            }
+            """;
+        var result = await SendAsync(create, new
+        {
+            input = new
+            {
+                organisationId, callerUserAccountId, title = "Driver", description = "Local work",
+                engagementMode = "FullTime", roleId = 1,
+                locations = new[]
+                {
+                    new { geographyId = DraftLocalityId, candidateRadiusKm = (decimal?)12.25m },
+                    new { geographyId = DraftCityId, candidateRadiusKm = (decimal?)null },
+                },
+            },
+        }, "createJobDraft");
+        Assert.True(result.GetProperty("isSuccess").GetBoolean());
+        var jobPostingId = result.GetProperty("jobPostingId").GetGuid();
+        var locations = await ReadLocationsAsync();
+        Assert.Equal(2, locations.GetArrayLength());
+        Assert.Equal(DraftLocalityId, locations[0].GetProperty("geographyId").GetGuid());
+        Assert.True(locations[0].GetProperty("isPrimary").GetBoolean());
+        Assert.Equal(12.25m, locations[0].GetProperty("candidateRadiusKm").GetDecimal());
+
+        using var outsider = _factory.CreateClient();
+        outsider.SignIn(_factory, Guid.NewGuid(), "Employer");
+        using var denied = await outsider.PostAsJsonAsync("/graphql", new
+        {
+            query = details,
+            variables = new { jobId = jobPostingId, organisationId },
+        });
+        denied.EnsureSuccessStatusCode();
+        TestGraphQL.AssertError(await denied.Content.ReadFromJsonAsync<JsonElement>(), "FORBIDDEN");
+
+        await AssertUpdatedAsync(new { jobPostingId, organisationId, callerUserAccountId, title = "Driver updated" });
+        Assert.Equal(2, (await ReadLocationsAsync()).GetArrayLength());
+
+        var invalid = await SendAsync(update, new
+        {
+            input = new
+            {
+                jobPostingId, organisationId, callerUserAccountId,
+                locations = new[] { new { geographyId = Guid.NewGuid() } },
+            },
+        }, "updateJobDraft");
+        Assert.False(invalid.GetProperty("isSuccess").GetBoolean());
+        Assert.Equal("VALIDATION_FAILED", invalid.GetProperty("errorCode").GetString());
+        Assert.Equal(2, (await ReadLocationsAsync()).GetArrayLength());
+
+        await AssertUpdatedAsync(new
+        {
+            jobPostingId, organisationId, callerUserAccountId,
+            locations = new[] { new { geographyId = DraftCityId, candidateRadiusKm = 5m } },
+        });
+        var replaced = Assert.Single((await ReadLocationsAsync()).EnumerateArray());
+        Assert.Equal(DraftCityId, replaced.GetProperty("geographyId").GetGuid());
+        Assert.True(replaced.GetProperty("isPrimary").GetBoolean());
+        Assert.Equal(5m, replaced.GetProperty("candidateRadiusKm").GetDecimal());
+
+        await AssertUpdatedAsync(new { jobPostingId, organisationId, callerUserAccountId, locations = Array.Empty<object>() });
+        Assert.Equal(0, (await ReadLocationsAsync()).GetArrayLength());
+
+        async Task AssertUpdatedAsync(object input)
+        {
+            var updated = await SendAsync(update, new { input }, "updateJobDraft");
+            Assert.True(updated.GetProperty("isSuccess").GetBoolean());
+        }
+
+        async Task<JsonElement> ReadLocationsAsync()
+            => (await SendAsync(details, new { jobId = jobPostingId, organisationId }, "jobPublicationDetails"))
+                .GetProperty("locations");
+
+        async Task<JsonElement> SendAsync(string query, object variables, string field)
+        {
+            using var response = await _client.PostAsJsonAsync("/graphql", new { query, variables });
+            response.EnsureSuccessStatusCode();
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Null(GetErrors(body));
+            return GetData(body).GetProperty(field);
+        }
+    }
 
     [Fact]
     public async Task CreateJobDraft_happy_path_returns_draft()

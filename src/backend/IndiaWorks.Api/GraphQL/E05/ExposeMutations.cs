@@ -100,7 +100,8 @@ public sealed class ExposeMutations(IHttpContextAccessor accessor)
             WorkContextId: input.WorkContextId,
             VacancyCount: input.VacancyCount,
             Urgency: urgency,
-            ExpiresAt: input.ExpiresAt);
+            ExpiresAt: input.ExpiresAt,
+            Locations: MapLocations(input.Locations));
 
         var result = await service.CreateAsync(request, cancellationToken);
 
@@ -192,7 +193,8 @@ public sealed class ExposeMutations(IHttpContextAccessor accessor)
             WorkContextId: input.WorkContextId,
             VacancyCount: input.VacancyCount,
             Urgency: urgency,
-            ExpiresAt: input.ExpiresAt);
+            ExpiresAt: input.ExpiresAt,
+            Locations: MapLocations(input.Locations));
 
         var result = await service.UpdateAsync(request, cancellationToken);
 
@@ -207,6 +209,9 @@ public sealed class ExposeMutations(IHttpContextAccessor accessor)
             ErrorMessage = result.ErrorMessage
         };
     }
+
+    private static IReadOnlyList<DraftJobLocationInput>? MapLocations(IReadOnlyList<JobDraftLocationInput>? locations)
+        => locations?.Select(location => new DraftJobLocationInput(location.GeographyId, location.CandidateRadiusKm)).ToArray();
 
     /// <summary>
     /// Publishes a job posting after validating membership, entitlement, and moderation.

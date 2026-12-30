@@ -11,10 +11,14 @@ internal sealed class TestJobPublicationStore(IJobPostingRepository jobs, IOrgan
     public Task<T> WithOrganisationLockAsync<T>(Guid organisationId, Func<Task<T>> action, CancellationToken ct) => action();
     public Task<JobPosting?> LoadAsync(Guid jobId, CancellationToken ct) => jobs.GetByIdAsync(jobId, ct);
     public Task<bool> IsCityAsync(Guid geographyId, CancellationToken ct) => Task.FromResult(geographyId != Guid.Empty);
-    public async Task SaveTermsAsync(JobTermsRequest request, CancellationToken ct)
+    public async Task SaveTermsAsync(JobTermsRequest request, bool preserveLocations, CancellationToken ct)
     {
         var job = await jobs.GetByIdAsync(request.JobPostingId, ct) ?? throw new InvalidOperationException();
-        job.JobLocations.Add(JobLocation.Create(job.Id, geographyId: request.GeographyId, isPrimary: true));
+        if (!preserveLocations)
+        {
+            job.JobLocations.Clear();
+            job.JobLocations.Add(JobLocation.Create(job.Id, geographyId: request.GeographyId, isPrimary: true));
+        }
         pay[job.Id] = CompensationPackage.Create(job.Id, CurrencyCode.INR, PayFrequency.Monthly, grossMinAmount: request.MonthlySalaryMin, grossMaxAmount: request.MonthlySalaryMax);
     }
     public Task<bool> ActivateFreeEvaluationAsync(Guid organisationId, CancellationToken ct) => Task.FromResult(false);

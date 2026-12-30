@@ -75,7 +75,9 @@ public static class DependencyInjection
         services.AddScoped<IJobModerationReviewRepository, EfJobModerationReviewRepository>();
         services.AddScoped<ICandidateOrganisationBlockRepository, EfCandidateOrganisationBlockRepository>();
         services.AddScoped<IJobPublicationEventRepository, EfJobPublicationEventRepository>();
-        services.AddScoped<IJobLocationRepository, EfJobLocationRepository>();
+        services.AddScoped<EfJobLocationRepository>();
+        services.AddScoped<IJobLocationRepository>(provider => provider.GetRequiredService<EfJobLocationRepository>());
+        services.AddScoped<IJobDraftLocationStore>(provider => provider.GetRequiredService<EfJobLocationRepository>());
         services.AddScoped<IJobPublicationStore, EfJobPublicationStore>();
         services.AddScoped<IndiaWorks.Application.Features.E09.Implement.IEmployerApplicationNotificationQueue, IndiaWorks.Infrastructure.Persistence.Repositories.E09.EfEmployerApplicationNotificationQueue>();
         services.AddScoped<IndiaWorks.Application.Features.E08.Implement.ICandidateApplicationIdentityStore, IndiaWorks.Infrastructure.Persistence.Repositories.E08.EfCandidateApplicationIdentityStore>();

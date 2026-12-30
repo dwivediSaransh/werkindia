@@ -38,8 +38,10 @@ public sealed class SubscriptionCheckoutService(ISubscriptionPlanRepository plan
             var prior = await provider.VerifyCapturedAsync(checkout, ct);
             if (prior.Captured && prior.PaymentId is not null && prior.PaidAt.HasValue)
             {
-                await store.ActivateAsync(checkout.Id, prior.PaymentId, prior.PaidAt.Value, ct);
-                return new(false, checkout.Id, ErrorCode: "PAYMENT_ALREADY_CAPTURED", Message: "Payment was confirmed. Refresh billing to view your plan.");
+                var activated = await store.ActivateAsync(checkout.Id, prior.PaymentId, prior.PaidAt.Value, ct);
+                return activated
+                    ? new(false, checkout.Id, ErrorCode: "PAYMENT_ALREADY_CAPTURED", Message: "Payment was confirmed. Refresh billing to view your plan.")
+                    : new(false, checkout.Id, ErrorCode: "PAYMENT_ACTIVATION_FAILED", Message: "Payment is being reconciled.");
             }
             if (!prior.TerminalUnpaid) return new(false, checkout.Id, ErrorCode: "CHECKOUT_RECONCILIATION_REQUIRED");
             await store.CloseUnpaidAsync(checkout.Id, ct);

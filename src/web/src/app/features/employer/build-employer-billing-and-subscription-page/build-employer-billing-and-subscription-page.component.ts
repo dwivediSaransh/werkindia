@@ -1,10 +1,10 @@
 import { Component, ChangeDetectionStrategy, inject, signal, computed } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthSessionStore } from '../../../core/auth/auth-session.store';
 import { Apollo, gql } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { DocumentNode } from 'graphql';
-import { DatePipe } from '@angular/common';
+import { DatePipe, Location } from '@angular/common';
 import { BuildInvoiceHistorySectionOnEmployerBillingPageComponent } from '../build-invoice-history-section-on-employer-billing-page/build-invoice-history-section-on-employer-billing-page.component';
 
 import {
@@ -30,6 +30,7 @@ import {
 
 type ViewState = 'loading' | 'success' | 'error';
 type PlanCycle = 'monthly' | 'yearly';
+type CheckoutState = 'checking' | 'confirmed' | 'pending' | 'error';
 
 interface Plan {
   id: string;
@@ -85,7 +86,7 @@ const DEFAULT_VIEW_MODEL: ViewModel = {
 @Component({
   selector: 'iw-build-employer-billing-and-subscription-page',
   standalone: true,
-  imports: [DatePipe, BuildInvoiceHistorySectionOnEmployerBillingPageComponent],
+  imports: [DatePipe, RouterLink, BuildInvoiceHistorySectionOnEmployerBillingPageComponent],
   templateUrl: './build-employer-billing-and-subscription-page.component.html',
   styleUrl: './build-employer-billing-and-subscription-page.component.scss',
 })
@@ -93,7 +94,11 @@ export class BuildEmployerBillingAndSubscriptionPageComponent {
   private readonly apollo = inject(Apollo);
   private readonly session = inject(AuthSessionStore);
   readonly pendingCheckout = signal<string | null>(null);
+  readonly checkoutState = signal<CheckoutState | null>(null);
+  readonly organisationId = signal('');
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly location = inject(Location);
 
   readonly vm = signal<ViewModel>(DEFAULT_VIEW_MODEL);
 
@@ -115,11 +120,24 @@ export class BuildEmployerBillingAndSubscriptionPageComponent {
   readonly isActionLoading = computed(() => this.vm().loadingAction);
 
   ngOnInit(): void {
+    const returnedCheckout = this.readCheckoutReturn();
+    const organisation = this.getOrganisationId();
+    if (organisation && returnedCheckout && typeof sessionStorage !== 'undefined') {
+      const storageKey = 'indiaworks_pending_checkout:' + organisation;
+      const existing = sessionStorage.getItem(storageKey);
+      if (!existing || this.normalizeCheckoutId(existing) === returnedCheckout) {
+        sessionStorage.setItem(storageKey, returnedCheckout);
+        this.pendingCheckout.set(returnedCheckout);
+        void this.confirmPayment();
+        return;
+      }
+    }
     void this.loadData();
   }
 
   loadData(): Promise<void> {
     const organisation = this.getOrganisationId();
+    this.organisationId.set(organisation);
     if (!organisation) {
       this.vm.update((v) => ({
         ...v,
@@ -224,9 +242,33 @@ export class BuildEmployerBillingAndSubscriptionPageComponent {
     }
   }
 
+  private readCheckoutReturn(): string | null {
+    const query = this.route.snapshot.queryParamMap;
+    const gatewayKeys = query.keys.filter((key) => key.startsWith('razorpay_'));
+    if (typeof window === 'undefined' || !gatewayKeys.length) return null;
+
+    const url = new URL(window.location.href);
+    for (const key of gatewayKeys) url.searchParams.delete(key);
+    this.location.replaceState(url.pathname + url.search + url.hash, '', this.location.getState());
+    return this.normalizeCheckoutId(query.get('razorpay_payment_link_reference_id') ?? '');
+  }
+
+  private normalizeCheckoutId(value: string): string | null {
+    if (!/^(?:[\da-f]{32}|[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})$/i.test(value)) return null;
+    const hex = value.replaceAll('-', '').toLowerCase();
+    return [
+      hex.slice(0, 8),
+      hex.slice(8, 12),
+      hex.slice(12, 16),
+      hex.slice(16, 20),
+      hex.slice(20),
+    ].join('-');
+  }
+
   async onUpgradeToPlan(planId: string): Promise<void> {
     if (this.vm().loadingAction) return;
 
+    this.checkoutState.set(null);
     this.vm.update((v) => ({ ...v, loadingAction: true, errorMessage: null }));
 
     try {
@@ -290,7 +332,10 @@ export class BuildEmployerBillingAndSubscriptionPageComponent {
         }).format(amount);
   }
   async confirmPayment(): Promise<void> {
-    if (!this.pendingCheckout() || this.isActionLoading()) return;
+    const checkoutId = this.pendingCheckout();
+    const organisationId = this.getOrganisationId();
+    if (!checkoutId || !organisationId || this.isActionLoading()) return;
+    this.checkoutState.set('checking');
     this.vm.update((v) => ({ ...v, loadingAction: true, errorMessage: null }));
     try {
       const result = await firstValueFrom(
@@ -307,24 +352,28 @@ export class BuildEmployerBillingAndSubscriptionPageComponent {
             }
           `,
           variables: {
-            organisationId: this.getOrganisationId(),
-            checkoutId: this.pendingCheckout(),
+            organisationId,
+            checkoutId,
           },
         }),
       );
-      if (!result.data?.confirmCheckout.success)
-        throw new Error(
-          result.data?.confirmCheckout.message ?? 'Payment has not been confirmed yet.',
-        );
-      sessionStorage.removeItem('indiaworks_pending_checkout:' + this.getOrganisationId());
-      this.pendingCheckout.set(null);
-      await this.loadData();
-    } catch (error) {
-      this.vm.update((v) => ({
-        ...v,
-        errorMessage: error instanceof Error ? error.message : 'Unable to verify payment.',
-      }));
+      const confirmation = result.data?.confirmCheckout;
+      const code = confirmation?.errorCode;
+      if (confirmation?.success || code === 'FORBIDDEN' || code === 'CHECKOUT_UNAVAILABLE') {
+        sessionStorage.removeItem('indiaworks_pending_checkout:' + organisationId);
+        this.pendingCheckout.set(null);
+      }
+      if (confirmation?.success) {
+        this.checkoutState.set('confirmed');
+      } else if (code === 'PAYMENT_NOT_CAPTURED' || code === 'PAYMENT_ACTIVATION_FAILED') {
+        this.checkoutState.set('pending');
+      } else {
+        this.checkoutState.set('error');
+      }
+    } catch {
+      this.checkoutState.set('error');
     } finally {
+      await this.loadData();
       this.vm.update((v) => ({ ...v, loadingAction: false }));
     }
   }

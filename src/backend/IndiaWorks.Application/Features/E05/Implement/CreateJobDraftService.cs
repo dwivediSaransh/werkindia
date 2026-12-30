@@ -17,6 +17,7 @@ public sealed class CreateJobDraftService(
     IJobPostingRepository jobPostingRepository,
     IJobPostingRoleRepository jobPostingRoleRepository,
     ITaxonomyLookupRepository taxonomyLookupRepository,
+    IJobDraftLocationStore locationStore,
     ILogger<CreateJobDraftService> logger)
 {
     public async Task<CreateJobDraftResult> CreateAsync(
@@ -134,8 +135,13 @@ public sealed class CreateJobDraftService(
             }
         }
 
+        if (request.Locations is { } locations &&
+            await DraftJobLocationValidation.GetErrorAsync(locations, locationStore, cancellationToken) is { } error)
+        {
+            return CreateJobDraftResult.Fail(CreateJobDraftErrorCodes.ValidationFailed, error);
+        }
+
         // 7. Create domain entities
-        var now = DateTime.UtcNow;
         var jobPosting = JobPosting.Create(
             organisationId: request.OrganisationId,
             title: request.Title.Trim(),
@@ -150,6 +156,16 @@ public sealed class CreateJobDraftService(
             roleId: request.RoleId,
             specialisationId: request.SpecialisationId,
             workContextId: request.WorkContextId);
+
+        if (request.Locations is { } draftLocations)
+        {
+            for (var index = 0; index < draftLocations.Count; index++)
+            {
+                var location = draftLocations[index];
+                jobPosting.JobLocations.Add(JobLocation.Create(jobPosting.Id, geographyId: location.GeographyId,
+                    candidateRadiusKm: location.CandidateRadiusKm, isPrimary: index == 0));
+            }
+        }
 
         // 8. Persist transactionally (one SaveChanges call)
         jobPosting.AssignCreator(request.CallerUserAccountId);

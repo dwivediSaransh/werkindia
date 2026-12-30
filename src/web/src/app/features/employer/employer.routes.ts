@@ -5,7 +5,7 @@ import { BuildEmployerTeamInvitationUiComponent } from './build-employer-team-in
 import { BuildEmployerOrganisationSetupUiComponent } from './build-employer-organisation-setup-ui/build-employer-organisation-setup-ui.component';
 import { BuildAngularFiveCandidatePaywallModalComponent } from './build-angular-five-candidate-paywall-modal/paywall-modal.component';
 import { BuildEmployerBillingAndSubscriptionPageComponent } from './build-employer-billing-and-subscription-page/build-employer-billing-and-subscription-page.component';
-import { CreateAngularEmployerJobWizardShellComponent } from './create-angular-employer-job-wizard-shell/create-angular-employer-job-wizard-shell.component';
+import type { CreateAngularEmployerJobWizardShellComponent } from './create-angular-employer-job-wizard-shell/create-angular-employer-job-wizard-shell.component';
 import { BuildEmployerJobListAndStatusFiltersComponent } from './build-employer-job-list-and-status-filters/build-employer-job-list-and-status-filters.component';
 import { BuildEmployerJobDetailAndLifecycleActionsComponent } from './build-employer-job-detail-and-lifecycle-actions/build-employer-job-detail-and-lifecycle-actions.component';
 import { BuildEmployerApplicantsListWithMaskedCardsComponent } from './build-employer-applicants-list-with-masked-cards/build-employer-applicants-list-with-masked-cards.component';
@@ -127,8 +127,14 @@ export const employerRoutes: Routes = [
   },
   {
     path: 'create-job',
-    component: CreateAngularEmployerJobWizardShellComponent,
+    loadComponent: () =>
+      import('./create-angular-employer-job-wizard-shell/create-angular-employer-job-wizard-shell.component').then(
+        (module) => module.CreateAngularEmployerJobWizardShellComponent,
+      ),
     title: 'IndiaWorks — Create Job',
     canActivate: [authGuard, personaGuard('Employer')],
+    canDeactivate: [
+      (component: CreateAngularEmployerJobWizardShellComponent) => component.canDeactivate(),
+    ],
   },
 ];

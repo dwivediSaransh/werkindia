@@ -1,6 +1,7 @@
 using IndiaWorks.Application.Features.E04.Provision;
 using IndiaWorks.Domain.E04;
 using Microsoft.EntityFrameworkCore;
+using System.Transactions;
 
 namespace IndiaWorks.Infrastructure.Persistence.Repositories.E04;
 
@@ -32,6 +33,14 @@ public sealed class EfOrganisationCommercialAccessStateRepository(AppDbContext d
         Guid organisationId,
         CancellationToken cancellationToken = default)
     {
+        if (Transaction.Current is not null && dbContext.Database.IsSqlServer())
+        {
+            // Hold the organisation quota row through the unlock decision to prevent competing reads from upgrading their locks.
+            return await dbContext.OrganisationCommercialAccessStates
+                .FromSqlInterpolated($"SELECT * FROM dbo.OrganisationCommercialAccessStates WITH (UPDLOCK) WHERE OrganisationId = {organisationId}")
+                .SingleOrDefaultAsync(cancellationToken);
+        }
+
         return await dbContext.OrganisationCommercialAccessStates
             .FirstOrDefaultAsync(s => s.OrganisationId == organisationId, cancellationToken);
     }

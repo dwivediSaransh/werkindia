@@ -65,29 +65,7 @@ public sealed class CandidateUnlockDecisionService
         // In a real implementation, we would call a candidate privacy service.
         // For now, we skip this step and note that it's out of scope for this story (to be handled by dependencies).
 
-        // 3. Query OrganisationCandidateUnlock by unique (OrganisationId, CandidateProfileId). If found, return existing access without consuming quota.
-        var existingUnlock = await _organisationCandidateUnlockRepository.GetByOrganisationAndCandidateAsync(
-            request.OrganisationId,
-            request.CandidateProfileId,
-            cancellationToken);
-
-        if (existingUnlock != null)
-        {
-            // Existing unlock found, return current state without consuming quota.
-            var state = await _organisationCommercialAccessStateRepository.GetByOrganisationIdAsync(
-                request.OrganisationId,
-                cancellationToken);
-
-            return new ProvisionCandidateUnlockResult(
-                Success: true,
-                AccessSource: existingUnlock.Source.ToString(),
-                FreeLimit: state?.FreeCandidateUnlockLimit ?? 0,
-                FreeUsed: state?.FreeCandidateUnlockUsed ?? 0,
-                FreeRemaining: state != null ? state.FreeCandidateUnlockLimit - state.FreeCandidateUnlockUsed : 0,
-                PaywallRequired: false);
-        }
-
-        // 4. Start transaction at an isolation/concurrency level that protects the free counter/unique insert.
+        // Start the transaction before reading the quota and checking for an existing unlock.
         var transactionOptions = new TransactionOptions
         {
             IsolationLevel = IsolationLevel.Serializable,
@@ -96,10 +74,25 @@ public sealed class CandidateUnlockDecisionService
 
         using (var scope = new TransactionScope(TransactionScopeOption.Required, transactionOptions, TransactionScopeAsyncFlowOption.Enabled))
         {
-            // 5. Load OrganisationCommercialAccessState for the commercial/legal-entity identity.
             var accessState = await _organisationCommercialAccessStateRepository.GetByOrganisationIdAsync(
                 request.OrganisationId,
                 cancellationToken);
+            var existingUnlock = await _organisationCandidateUnlockRepository.GetByOrganisationAndCandidateAsync(
+                request.OrganisationId,
+                request.CandidateProfileId,
+                cancellationToken);
+
+            if (existingUnlock is not null)
+            {
+                scope.Complete();
+                return new ProvisionCandidateUnlockResult(
+                    Success: true,
+                    AccessSource: existingUnlock.Source.ToString(),
+                    FreeLimit: accessState?.FreeCandidateUnlockLimit ?? 0,
+                    FreeUsed: accessState?.FreeCandidateUnlockUsed ?? 0,
+                    FreeRemaining: accessState is null ? 0 : accessState.FreeCandidateUnlockLimit - accessState.FreeCandidateUnlockUsed,
+                    PaywallRequired: false);
+            }
 
             if (accessState == null)
             {

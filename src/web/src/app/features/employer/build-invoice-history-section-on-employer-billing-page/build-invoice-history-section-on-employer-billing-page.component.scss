@@ -1,60 +1,41 @@
-.invoice-history-section {
-  padding: 1rem;
+:host {
+  display: block;
+}
 
-  h2 {
-    margin-top: 0;
+h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+}
+
+.history-list {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+
+  &:last-child {
+    margin-bottom: 0;
   }
 
-  .invoice-table {
-    width: 100%;
-    border-collapse: collapse;
-
-    th,
-    td {
-      padding: 0.75rem;
-      text-align: left;
-      border-bottom: 1px solid #ddd;
-    }
-
-    th {
-      background-color: #f2f2f2;
-    }
-
-    tr:hover {
-      background-color: #f5f5f5;
-    }
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.4rem 1rem;
+    flex-wrap: wrap;
+    padding: 0.65rem 0;
+    border-bottom: 1px solid #e2e8f0;
   }
 
-  .status-paid {
-    color: #28a745;
-    font-weight: bold;
+  span {
+    display: block;
+    color: #475569;
+    font-size: 0.875rem;
   }
+}
 
-  .status-pending {
-    color: #ffc107;
-    font-weight: bold;
-  }
+.history-result {
+  text-align: end;
+}
 
-  .receipt-link {
-    color: #007bff;
-    text-decoration: none;
-
-    &:hover {
-      text-decoration: underline;
-    }
-  }
-
-  .error-message {
-    color: #dc3545;
-    padding: 1rem;
-    background-color: #f8d7da;
-    border: 1px solid #f5c6cb;
-    border-radius: 0.25rem;
-  }
-
-  .empty-state {
-    text-align: center;
-    padding: 2rem;
-    color: #6c757d;
-  }
+.history-note {
+  color: #475569;
 }
