@@ -1,6 +1,6 @@
 using IndiaWorks.Application.Features.E05.Implement;
 using IndiaWorks.Domain.E05;
-using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 using Xunit;
 
 namespace IndiaWorks.Application.Tests.E05;
@@ -11,8 +11,7 @@ public class ErrorMessageTest
 
     public ErrorMessageTest()
     {
-        _service = new RoleTemplateDefaultRequirementService(
-            NullLogger<RoleTemplateDefaultRequirementService>.Instance);
+        _service = new RoleTemplateDefaultRequirementService(Mock.Of<IRoleTemplateTaxonomyReader>());
     }
 
     [Fact]
