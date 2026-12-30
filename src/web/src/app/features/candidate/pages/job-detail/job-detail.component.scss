@@ -146,7 +146,7 @@ dd {
 }
 .guidance {
   position: sticky;
-  top: 1rem;
+  top: 5.5rem;
 }
 .guidance p {
   color: #526575;
@@ -206,7 +206,7 @@ dd {
   flex-shrink: 0;
 }
 .application {
-  scroll-margin-top: 1rem;
+  scroll-margin-block-start: 5.5rem;
 }
 .state {
   max-width: 700px;

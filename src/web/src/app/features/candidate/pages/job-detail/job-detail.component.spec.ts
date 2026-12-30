@@ -35,6 +35,9 @@ const detail: JobSeekerDetail = {
   expiresAt: null,
   hasBonus: false,
   hasIncentive: false,
+  urgency: 'Normal',
+  availableActions: ['APPLY'],
+  match: { status: 'NOT_EVALUATED', hardBlocks: [], warnings: [], missingFields: [], reasons: [] },
 };
 describe('Candidate job detail route', () => {
   let params: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
@@ -65,6 +68,38 @@ describe('Candidate job detail route', () => {
     expect(f.nativeElement.querySelector('.apply-bar button').textContent).toContain(
       'Apply to job',
     );
+  });
+  it('shows recorded hiring urgency and evaluated profile guidance', () => {
+    load.mockReturnValue(
+      of({
+        ...detail,
+        urgency: 'Urgent',
+        match: {
+          status: 'EVALUATED',
+          hardBlocks: ['Driving licence required'],
+          warnings: ['Confirm evening availability'],
+          missingFields: ['Preferred working hours'],
+          reasons: ['Delivery experience aligns'],
+        },
+      }),
+    );
+    const f = TestBed.createComponent(JobDetailComponent);
+    f.detectChanges();
+    expect(f.nativeElement.textContent).toContain('Hiring urgently');
+    const match = f.nativeElement.querySelector('.match-details');
+    expect(match.textContent).toContain('Driving licence required');
+    expect(match.textContent).toContain('Confirm evening availability');
+    expect(match.textContent).toContain('Preferred working hours');
+    expect(match.textContent).toContain('Delivery experience aligns');
+  });
+  it('shows no apply controls when that action is unavailable or match is unevaluated', () => {
+    load.mockReturnValue(of({ ...detail, availableActions: ['CALL'] }));
+    const f = TestBed.createComponent(JobDetailComponent);
+    f.detectChanges();
+    expect(f.nativeElement.textContent).toContain('Applications are currently unavailable');
+    expect(f.nativeElement.querySelector('iw-apply-to-job')).toBeNull();
+    expect(f.nativeElement.querySelector('.apply-bar')).toBeNull();
+    expect(f.nativeElement.querySelector('.match-details')).toBeNull();
   });
   it('keeps a loading state until the request completes', () => {
     const response = new Subject<JobSeekerDetail | null>();

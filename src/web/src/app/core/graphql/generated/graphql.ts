@@ -241,6 +241,15 @@ export type JobSeekerJobDetailQuery = {
     expiresAt: string | null;
     hasBonus: boolean;
     hasIncentive: boolean;
+    urgency: string;
+    availableActions: Array<string>;
+    match: {
+      status: string;
+      hardBlocks: Array<string>;
+      warnings: Array<string>;
+      missingFields: Array<string>;
+      reasons: Array<string>;
+    } | null;
   } | null;
 };
 
@@ -860,6 +869,22 @@ export const JobSeekerJobDetailDocument = {
                 { kind: 'Field', name: { kind: 'Name', value: 'expiresAt' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'hasBonus' } },
                 { kind: 'Field', name: { kind: 'Name', value: 'hasIncentive' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'urgency' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'availableActions' } },
+                {
+                  kind: 'Field',
+                  name: { kind: 'Name', value: 'match' },
+                  selectionSet: {
+                    kind: 'SelectionSet',
+                    selections: [
+                      { kind: 'Field', name: { kind: 'Name', value: 'status' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'hardBlocks' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'warnings' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'missingFields' } },
+                      { kind: 'Field', name: { kind: 'Name', value: 'reasons' } },
+                    ],
+                  },
+                },
               ],
             },
           },

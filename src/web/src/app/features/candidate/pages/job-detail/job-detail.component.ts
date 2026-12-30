@@ -4,6 +4,7 @@ import {
   DestroyRef,
   ElementRef,
   ViewChild,
+  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -28,6 +29,9 @@ export class JobDetailComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly retryRequest = new Subject<void>();
   readonly job = signal<JobSeekerDetail | null>(null);
+  readonly applicationAllowed = computed(
+    () => this.job()?.availableActions.includes('APPLY') ?? false,
+  );
   readonly vm = signal<'loading' | 'error' | 'success' | 'empty'>('loading');
   constructor() {
     combineLatest([this.route.paramMap, this.retryRequest.pipe(startWith(undefined))])

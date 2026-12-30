@@ -143,7 +143,7 @@ async function stubCandidateBackend(page: Page, options: CandidateStubOptions = 
               status: "MATCHED",
               score: 92,
               hardBlocks: [],
-              warnings: [],
+              warnings: ["Confirm evening availability"],
               missingFields: [],
               reasons: ["Valid driving license matches", "Location preferences aligned"],
               promotionApplied: false,
@@ -273,6 +273,25 @@ test.describe("Candidate Job Discovery Suite (IW8-170)", () => {
 
     await page.getByRole("button", { name: "Clear role filters" }).click();
     await expect(cards).toHaveCount(2);
+  });
+
+  test("keeps the application heading visible after using the sticky Apply action on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await stubCandidateBackend(page);
+    await signInAsCandidate(page);
+    await page.getByRole("link", { name: "Courier Driver - Nagpur Hub", exact: true }).click();
+
+    await expect(page.getByRole("heading", { name: "Courier Driver - Nagpur Hub", level: 1 })).toBeVisible();
+    await expect(page.getByText("Hiring urgently", { exact: true })).toBeVisible();
+    await expect(page.getByText("Confirm evening availability", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Apply to job", exact: true }).click();
+    await expect(page.locator("#job-application")).toBeFocused();
+    await expect.poll(() => page.evaluate(() => {
+      const header = document.querySelector(".page-bar")!.getBoundingClientRect();
+      const heading = document.querySelector("#apply-heading")!.getBoundingClientRect();
+      return heading.top >= header.bottom;
+    })).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 
   test("opens structured job detail and views pay, eligibility and responsibilities", async ({

@@ -39,6 +39,9 @@
           @if (job.fresherFriendly) {
             <span>Freshers welcome</span>
           }
+          @if (job.urgency.toUpperCase() === 'URGENT') {
+            <span>Hiring urgently</span>
+          }
         </div>
         <p class="pay">{{ salary(job) }}</p>
         <div class="dates">
@@ -133,16 +136,68 @@
               <p>Ask the employer about eligibility and amounts.</p>
             </section>
           }
-          <section
-            id="job-application"
-            #application
-            tabindex="-1"
-            class="panel application"
-            aria-labelledby="apply-heading"
-          >
-            <h2 id="apply-heading">Interested in this opportunity?</h2>
-            <iw-apply-to-job [jobId]="job.jobPostingId" [jobTitle]="job.title" />
-          </section>
+          @if (job.match; as match) {
+            @if (
+              match.status !== 'NOT_EVALUATED' &&
+              (match.hardBlocks.length ||
+                match.warnings.length ||
+                match.missingFields.length ||
+                match.reasons.length)
+            ) {
+              <section class="panel match-details" aria-labelledby="match-heading">
+                <h2 id="match-heading">How this job matches your profile</h2>
+                @if (match.hardBlocks.length) {
+                  <h3>Requirements to review</h3>
+                  <ul>
+                    @for (item of match.hardBlocks; track $index) {
+                      <li>{{ label(item) }}</li>
+                    }
+                  </ul>
+                }
+                @if (match.warnings.length) {
+                  <h3>Things to check</h3>
+                  <ul>
+                    @for (item of match.warnings; track $index) {
+                      <li>{{ label(item) }}</li>
+                    }
+                  </ul>
+                }
+                @if (match.missingFields.length) {
+                  <h3>Profile details to add</h3>
+                  <ul>
+                    @for (item of match.missingFields; track $index) {
+                      <li>{{ label(item) }}</li>
+                    }
+                  </ul>
+                }
+                @if (match.reasons.length) {
+                  <h3>What matches</h3>
+                  <ul>
+                    @for (item of match.reasons; track $index) {
+                      <li>{{ label(item) }}</li>
+                    }
+                  </ul>
+                }
+              </section>
+            }
+          }
+          @if (applicationAllowed()) {
+            <section
+              id="job-application"
+              #application
+              tabindex="-1"
+              class="panel application"
+              aria-labelledby="apply-heading"
+            >
+              <h2 id="apply-heading">Interested in this opportunity?</h2>
+              <iw-apply-to-job [jobId]="job.jobPostingId" [jobTitle]="job.title" />
+            </section>
+          } @else {
+            <section class="panel">
+              <h2>Applications are currently unavailable</h2>
+              <a routerLink="/candidate/jobs">Browse other jobs</a>
+            </section>
+          }
         </div>
         <aside class="panel guidance">
           <p class="eyebrow">Before you apply</p>
@@ -161,13 +216,15 @@
           <a routerLink="/candidate/jobs">Explore more opportunities</a>
         </aside>
       </div>
-      <footer class="apply-bar">
-        <div>
-          <strong>{{ salary(job) }}</strong
-          ><span>{{ job.organisationName }}</span>
-        </div>
-        <button type="button" class="primary" (click)="focusApplication()">Apply to job</button>
-      </footer>
+      @if (applicationAllowed()) {
+        <footer class="apply-bar">
+          <div>
+            <strong>{{ salary(job) }}</strong
+            ><span>{{ job.organisationName }}</span>
+          </div>
+          <button type="button" class="primary" (click)="focusApplication()">Apply to job</button>
+        </footer>
+      }
     </article>
   }
 </main>
