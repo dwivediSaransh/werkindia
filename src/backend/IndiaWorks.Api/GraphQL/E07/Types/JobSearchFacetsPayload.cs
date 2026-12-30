@@ -1,36 +1,48 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
+using IndiaWorks.Application.Features.E07.Implement;
 using IndiaWorks.Domain.E07;
 
 namespace IndiaWorks.Api.GraphQL.E07.Types;
 
-public sealed record FacetBucket(string Key, string? Label, int Count);
+public sealed record FacetBucket(string Key, string? Label, int Count, bool Selected = false);
 
 public sealed class JobSearchFacetsPayload
 {
-    public IReadOnlyList<FacetBucket> Roles { get; init; } = Array.Empty<FacetBucket>();
-    public IReadOnlyList<FacetBucket> Specialisations { get; init; } = Array.Empty<FacetBucket>();
-    public IReadOnlyList<FacetBucket> Locations { get; init; } = Array.Empty<FacetBucket>();
-    public IReadOnlyList<FacetBucket> WorkModes { get; init; } = Array.Empty<FacetBucket>();
-    public IReadOnlyList<FacetBucket> EngagementTypes { get; init; } = Array.Empty<FacetBucket>();
-    public IReadOnlyList<FacetBucket> Experience { get; init; } = Array.Empty<FacetBucket>();
-    public IReadOnlyList<FacetBucket> EducationLevels { get; init; } = Array.Empty<FacetBucket>();
-    public IReadOnlyList<FacetBucket> Courses { get; init; } = Array.Empty<FacetBucket>();
-    public IReadOnlyList<FacetBucket> Shifts { get; init; } = Array.Empty<FacetBucket>();
-    public IReadOnlyList<FacetBucket> SalaryBands { get; init; } = Array.Empty<FacetBucket>();
+    public IReadOnlyList<FacetBucket> Roles { get; init; } = [];
+    public IReadOnlyList<FacetBucket> Specialisations { get; init; } = [];
+    public IReadOnlyList<FacetBucket> Locations { get; init; } = [];
+    public IReadOnlyList<FacetBucket> WorkModes { get; init; } = [];
+    public IReadOnlyList<FacetBucket> EngagementTypes { get; init; } = [];
+    public IReadOnlyList<FacetBucket> Experience { get; init; } = [];
+    public IReadOnlyList<FacetBucket> EducationLevels { get; init; } = [];
+    public IReadOnlyList<FacetBucket> Courses { get; init; } = [];
+    public IReadOnlyList<FacetBucket> Shifts { get; init; } = [];
+    public IReadOnlyList<FacetBucket> SalaryBands { get; init; } = [];
+    public IReadOnlyList<FacetBucket> EmployerSectors { get; init; } = [];
+    public IReadOnlyList<FacetBucket> Industries { get; init; } = [];
+    public IReadOnlyList<FacetBucket> Languages { get; init; } = [];
+    public IReadOnlyList<FacetBucket> Benefits { get; init; } = [];
 
-    public static JobSearchFacetsPayload FromDomain(JobSearchFacetCounts domain)
+    public static JobSearchFacetsPayload FromDomain(JobSearchFacetCounts domain, JobSearchCriteria criteria) => new()
     {
-        return new JobSearchFacetsPayload
-        {
-            Roles = domain.RoleIds != null ? domain.RoleIds.Select(kv => new FacetBucket(kv.Key.ToString(), null, kv.Value)).ToList() : new List<FacetBucket>(),
-            Specialisations = domain.SpecialisationIds != null ? domain.SpecialisationIds.Select(kv => new FacetBucket(kv.Key.ToString(), null, kv.Value)).ToList() : new List<FacetBucket>(),
-            WorkModes = domain.WorkModes != null ? domain.WorkModes.Select(kv => new FacetBucket(kv.Key.ToString(), null, kv.Value)).ToList() : new List<FacetBucket>(),
-            EngagementTypes = domain.EngagementModes != null ? domain.EngagementModes.Select(kv => new FacetBucket(kv.Key.ToString(), null, kv.Value)).ToList() : new List<FacetBucket>(),
-            EducationLevels = domain.EducationLevelCounts != null ? domain.EducationLevelCounts.Select(kv => new FacetBucket(kv.Key, null, kv.Value)).ToList() : new List<FacetBucket>(),
-            Experience = domain.ExperienceBucketCounts != null ? domain.ExperienceBucketCounts.Select(kv => new FacetBucket(kv.Key, null, kv.Value)).ToList() : new List<FacetBucket>(),
-            Courses = domain.CourseCodeCounts != null ? domain.CourseCodeCounts.Select(kv => new FacetBucket(kv.Key, null, kv.Value)).ToList() : new List<FacetBucket>()
-        };
-    }
+        Roles = Buckets(domain.RoleIds, criteria.RoleIds),
+        Specialisations = Buckets(domain.SpecialisationIds, criteria.SpecialisationIds),
+        Locations = Buckets(domain.LocationIds, criteria.GeographyIds),
+        WorkModes = Buckets(domain.WorkModes, criteria.WorkModes),
+        EngagementTypes = Buckets(domain.EngagementModes, criteria.EngagementModes),
+        EducationLevels = Buckets(domain.EducationLevelCounts, criteria.EducationLevelCodes),
+        Experience = Buckets(domain.ExperienceBucketCounts),
+        Courses = Buckets(domain.CourseCodeCounts, criteria.CourseCodes),
+        Shifts = Buckets(domain.ShiftTypes, criteria.ShiftTypes),
+        EmployerSectors = Buckets(domain.EmployerSectors, criteria.EmployerSectors),
+        Industries = Buckets(domain.Industries, criteria.OrganisationIndustryCodes),
+        Languages = Buckets(domain.Languages, criteria.LanguageCodes),
+        Benefits = Buckets(domain.Benefits, criteria.BenefitCodes)
+    };
+
+    private static IReadOnlyList<FacetBucket> Buckets<TKey>(IReadOnlyDictionary<TKey, int> counts,
+        IReadOnlyCollection<TKey>? selected = null) where TKey : notnull => counts.Select(entry =>
+    {
+        var key = entry.Key.ToString()!;
+        return new FacetBucket(key, key, entry.Value, selected?.Contains(entry.Key) == true);
+    }).OrderByDescending(bucket => bucket.Count).ThenBy(bucket => bucket.Key, StringComparer.Ordinal).ToArray();
 }

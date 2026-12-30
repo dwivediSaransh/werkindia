@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using IndiaWorks.Domain.E05;
 using IndiaWorks.Domain.E07;
 
 namespace IndiaWorks.Application.Features.E07.Implement;
@@ -27,8 +28,6 @@ public sealed class JobSearchInputParser
 {
     public JobSearchParseResult Parse(JobSearchInput? input, DateTime? referenceTimeUtc = null)
     {
-        System.Console.WriteLine("DEBUG: Entering JobSearchInputParser.Parse");
-        System.Console.WriteLine($"DEBUG: input.Sort={input?.Sort}");
         if (input == null)
         {
             return JobSearchParseResult.Success(new JobSearchCriteria(
@@ -73,6 +72,27 @@ public sealed class JobSearchInputParser
         }
 
         var now = referenceTimeUtc ?? DateTime.UtcNow;
+
+        if (input.Location is { } location &&
+            (location.Latitude.HasValue != location.Longitude.HasValue ||
+             location.Latitude is < -90 or > 90 || location.Longitude is < -180 or > 180 ||
+             location.RadiusKm is < 0 || (location.RadiusKm.HasValue && !location.Latitude.HasValue)))
+        {
+            return JobSearchParseResult.Failure(JobSearchErrorCodes.InvalidFilter,
+                "Radius search requires valid latitude and longitude and a non-negative radius.");
+        }
+
+        List<PayFrequency>? payFrequencies = null;
+        if (input.Salary?.PayFrequencies is { Count: > 0 } requestedFrequencies)
+        {
+            payFrequencies = new List<PayFrequency>(requestedFrequencies.Count);
+            foreach (var value in requestedFrequencies)
+            {
+                if (!Enum.TryParse<PayFrequency>(value, true, out var frequency) || !Enum.IsDefined(frequency))
+                    return JobSearchParseResult.Failure(JobSearchErrorCodes.InvalidFilter, "Unknown pay frequency.");
+                payFrequencies.Add(frequency);
+            }
+        }
 
         // 1. Pagination validation
         int pageSize = 20;
@@ -243,7 +263,13 @@ public sealed class JobSearchInputParser
             Sort: input.Sort,
             Cursor: cursor,
             PageSize: pageSize
-        );
+        )
+        {
+            CourseCodes = input.EducationCourseCodes,
+            PayFrequencies = payFrequencies,
+            IncludeIncentive = input.Salary?.IncludeIncentive,
+            BonusOffered = input.Salary?.BonusOffered
+        };
 
         // Validate that Distance sort requires coordinates
         if (criteria.Sort == JobSort.Distance && (!criteria.Latitude.HasValue || !criteria.Longitude.HasValue))

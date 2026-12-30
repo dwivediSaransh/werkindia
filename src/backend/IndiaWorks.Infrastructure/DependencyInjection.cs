@@ -94,6 +94,7 @@ public static class DependencyInjection
         services.AddScoped<ICandidateCredentialAssetPrivacyWriteRepository, EfCandidateCredentialAssetPrivacyWriteRepository>();
         services.AddScoped<IJobSearchProjectionRepository, EfJobSearchProjectionRepository>();
         services.AddScoped<IJobSearchRebuildStore, EfJobSearchRebuildStore>();
+        services.AddScoped<IJobSearchReadStore, EfJobSearchReadStore>();
         services.AddScoped<IndiaWorks.Application.Features.E09.Implement.ISavedJobRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E09.EfSavedJobRepository>();
         services.AddScoped<IndiaWorks.Application.Features.E09.Implement.IJobLinkRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E09.EfJobLinkRepository>();
         services.AddScoped<IndiaWorks.Application.Features.E09.Implement.IJobAlertRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E09.EfJobAlertRepository>();

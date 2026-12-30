@@ -6,6 +6,8 @@ using IndiaWorks.Domain.E07;
 using IndiaWorks.Infrastructure.Persistence.Repositories.E07;
 using IJobSearchProjectionRepository = IndiaWorks.Application.Features.E07.Implement.IJobSearchProjectionRepository;
 using IJobPostingRepository = IndiaWorks.Application.Features.E05.Implement.IJobPostingRepository;
+using IJobSearchReadStore = IndiaWorks.Application.Features.E07.Implement.IJobSearchReadStore;
+using JobSearchCriteria = IndiaWorks.Application.Features.E07.Implement.JobSearchCriteria;
 using JobSearchInput = IndiaWorks.Application.Features.E07.Implement.JobSearchInput;
 using JobSearchInputParser = IndiaWorks.Application.Features.E07.Implement.JobSearchInputParser;
 using IndiaWorks.Api.GraphQL.E07.Types;
@@ -15,104 +17,51 @@ namespace IndiaWorks.Api.GraphQL.E07;
 [ExtendObjectType(OperationTypeNames.Query)]
 public sealed class JobSearchQueries
 {
-    public async Task<JobSearchResultPage> JobSearch(
+    public async Task<JobSearchConnectionPayload> JobSearch(
         JobSearchInput input,
-        [Service] IJobSearchProjectionRepository projectionRepository,
-        [Service] JobSearchInputParser jobSearchInputParser,
+        int? first,
+        string? after,
+        [Service] IJobSearchReadStore store,
+        [Service] JobSearchInputParser parser,
+        [Service] TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        var parseResult = jobSearchInputParser.Parse(input);
-        if (!parseResult.IsSuccess)
-        {
-            throw new GraphQLException(ErrorBuilder.New()
-                .SetMessage(parseResult.ErrorMessage ?? "Unknown error")
-                .SetCode(parseResult.ErrorCode ?? "UnknownError")
-                .Build());
-        }
-        var criteria = parseResult.Criteria!;
-
-        // Convert criteria to JobSearchFilter (domain layer)
-        var filter = criteria.ToDomainFilter();
-
-        // Get all projections
-        var allProjections = await projectionRepository.GetAllAsync(cancellationToken);
-
-        // Map sort from application layer to domain layer
-        var domainSort = criteria.ToDomainSort();
-
-        var result = JobSearchQueryEngine.Execute(allProjections, filter, input.First ?? 20, input.After, domainSort);
-
+        var now = clock.GetUtcNow().UtcDateTime;
+        var criteria = ParseSearch(input with { First = first ?? input.First, After = after ?? input.After }, parser, now);
+        var result = await store.SearchAsync(criteria, now, cancellationToken);
         if (!result.IsSuccess)
-        {
-            throw new GraphQLException(ErrorBuilder.New()
-                .SetMessage(result.ErrorMessage ?? "Unknown error")
-                .SetCode(result.ErrorCode ?? "UnknownError")
-                .Build());
-        }
+            throw SearchError(result.ErrorCode, result.ErrorMessage);
 
-        // For safety, ensure Value is not null (should never happen if IsSuccess is true)
-        var page = result.Value ?? throw new GraphQLException(ErrorBuilder.New()
-            .SetMessage("Unexpected null result")
-            .SetCode("InternalError")
-            .Build());
-
-        return page;
+        return new JobSearchConnectionPayload(result.Value!, criteria, now);
     }
 
     public async Task<JobSearchFacetsPayload> JobSearchFacets(
         JobSearchInput input,
-        [Service] IJobSearchProjectionRepository projectionRepository,
-        [Service] JobSearchInputParser jobSearchInputParser,
+        [Service] IJobSearchReadStore store,
+        [Service] JobSearchInputParser parser,
+        [Service] TimeProvider clock,
         CancellationToken cancellationToken)
     {
-        var parseResult = jobSearchInputParser.Parse(input);
-        if (!parseResult.IsSuccess)
-        {
-            throw new GraphQLException(ErrorBuilder.New()
-                .SetMessage(parseResult.ErrorMessage ?? "Unknown error")
-                .SetCode(parseResult.ErrorCode ?? "UnknownError")
-                .Build());
-        }
-        var criteria = parseResult.Criteria!;
-
-        // Convert criteria to JobSearchFilter (domain layer)
-        var filter = criteria.ToDomainFilter();
-
-        // Get all projections
-        var allProjections = await projectionRepository.GetAllAsync(cancellationToken);
-
-        // Map sort from application layer to domain layer
-        var domainSort = criteria.ToDomainSort();
-
-        var result = JobSearchQueryEngine.Execute(allProjections, filter, input.First ?? 20, input.After, domainSort);
-
-        if (!result.IsSuccess)
-        {
-            throw new GraphQLException(ErrorBuilder.New()
-                .SetMessage(result.ErrorMessage ?? "Unknown error")
-                .SetCode(result.ErrorCode ?? "UnknownError")
-                .Build());
-        }
-
-        // For safety, ensure Value is not null (should never happen if IsSuccess is true)
-        var page = result.Value ?? throw new GraphQLException(ErrorBuilder.New()
-            .SetMessage("Unexpected null result")
-            .SetCode("InternalError")
-            .Build());
-
-        var counts = page.FacetCounts ?? new JobSearchFacetCounts
-        {
-            RoleIds = new Dictionary<Guid, int>(),
-            SpecialisationIds = new Dictionary<Guid, int>(),
-            WorkModes = new Dictionary<WorkMode, int>(),
-            EngagementModes = new Dictionary<EngagementMode, int>(),
-            EducationLevelCounts = new Dictionary<string, int>(),
-            ExperienceBucketCounts = new Dictionary<string, int>(),
-            CourseCodeCounts = new Dictionary<string, int>()
-        };
-
-        return JobSearchFacetsPayload.FromDomain(counts);
+        var now = clock.GetUtcNow().UtcDateTime;
+        var criteria = ParseSearch(input, parser, now);
+        var facets = await store.FacetsAsync(criteria, now, cancellationToken);
+        return JobSearchFacetsPayload.FromDomain(facets, criteria);
     }
+
+    private static JobSearchCriteria ParseSearch(JobSearchInput input, JobSearchInputParser parser, DateTime now)
+    {
+        if (input.LanguageIds is { Count: > 0 } || input.WorkplaceTags is { Count: > 0 })
+            throw SearchError(JobSearchErrorCodes.InvalidFilter,
+                "Use language codes for job search. Workplace tags are not supported.");
+
+        var parsed = parser.Parse(input, now);
+        return parsed.IsSuccess ? parsed.Criteria! : throw SearchError(parsed.ErrorCode, parsed.ErrorMessage);
+    }
+
+    private static GraphQLException SearchError(string? code, string? message) => new(ErrorBuilder.New()
+        .SetCode(code ?? "INTERNAL_ERROR")
+        .SetMessage(message ?? "Job search could not be completed.")
+        .Build());
 
     public async Task<JobFeedConnection> JobFeed(
         JobSearchInput? input,

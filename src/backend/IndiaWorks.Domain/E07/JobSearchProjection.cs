@@ -277,6 +277,12 @@ public sealed class JobSearchFacetCounts
     public IReadOnlyDictionary<string, int> EducationLevelCounts { get; init; } = null!;
     public IReadOnlyDictionary<string, int> ExperienceBucketCounts { get; init; } = null!;
     public IReadOnlyDictionary<string, int> CourseCodeCounts { get; init; } = null!;
+    public IReadOnlyDictionary<Guid, int> LocationIds { get; init; } = new Dictionary<Guid, int>();
+    public IReadOnlyDictionary<string, int> ShiftTypes { get; init; } = new Dictionary<string, int>();
+    public IReadOnlyDictionary<string, int> EmployerSectors { get; init; } = new Dictionary<string, int>();
+    public IReadOnlyDictionary<string, int> Industries { get; init; } = new Dictionary<string, int>();
+    public IReadOnlyDictionary<string, int> Languages { get; init; } = new Dictionary<string, int>();
+    public IReadOnlyDictionary<string, int> Benefits { get; init; } = new Dictionary<string, int>();
 }
 
 public sealed record JobSearchFilter(
@@ -327,11 +333,14 @@ public sealed record JobSearchPageInfo(
     string? EndCursor
 );
 
+public sealed record JobSearchResultEdge(string Cursor, JobSearchReadModel Node);
+
 public sealed record JobSearchResultPage(
     IReadOnlyList<JobSearchReadModel> Items,
     int TotalCount,
     JobSearchPageInfo PageInfo,
-    JobSearchFacetCounts? FacetCounts = null
+    JobSearchFacetCounts? FacetCounts = null,
+    IReadOnlyList<JobSearchResultEdge>? Edges = null
 );
 
 public sealed record JobSearchReadModel(
