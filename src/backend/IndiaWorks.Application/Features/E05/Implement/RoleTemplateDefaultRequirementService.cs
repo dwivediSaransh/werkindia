@@ -27,10 +27,12 @@ public sealed class RoleTemplateDefaultRequirementService(IRoleTemplateTaxonomyR
             return Fail(RoleTemplateDefaultRequirementErrorCodes.WorkContextNotFound,
                 "Choose an active work context for the selected role.");
 
-        // The taxonomy has no approved template records. Do not generate candidate requirements
-        // from taxonomy IDs or apply generic screening rules to every role.
-        return Fail(RoleTemplateDefaultRequirementErrorCodes.TemplateNotConfigured,
-            "No approved requirement template is configured for this selection.");
+        if (match.ReviewedRequirements is not { Count: > 0 } requirements)
+            return Fail(RoleTemplateDefaultRequirementErrorCodes.TemplateNotConfigured,
+                "No approved requirement template is configured for this selection.");
+
+        return RoleTemplateDefaultRequirementResult.Ok(request.RoleId, request.SpecialisationId,
+            request.WorkContextId, requirements);
 
         RoleTemplateDefaultRequirementResult Fail(string code, string message)
             => RoleTemplateDefaultRequirementResult.Fail(request.RoleId, request.SpecialisationId,

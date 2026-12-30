@@ -73,6 +73,7 @@ public static class DependencyInjection
         services.AddScoped<IOrganisationSubscriptionRepository, EfOrganisationSubscriptionRepository>();
         services.AddScoped<IJobPostingRepository, EfJobPostingRepository>();
         services.AddScoped<IJobPostingRoleRepository, EfJobPostingRoleRepository>();
+        services.AddSingleton(_ => new ReviewedRoleTemplateCatalog(configuration));
         services.AddScoped<IRoleTemplateTaxonomyReader, EfRoleTemplateTaxonomyReader>();
         services.AddScoped<IJobModerationReviewRepository, EfJobModerationReviewRepository>();
         services.AddScoped<ICandidateOrganisationBlockRepository, EfCandidateOrganisationBlockRepository>();

@@ -6,4 +6,7 @@ public interface IRoleTemplateTaxonomyReader
         CancellationToken cancellationToken);
 }
 
-public sealed record RoleTemplateTaxonomyMatch(bool SpecialisationMatches, bool WorkContextMatches);
+public sealed record RoleTemplateTaxonomyMatch(
+    bool SpecialisationMatches,
+    bool WorkContextMatches,
+    IReadOnlyList<RoleTemplateDefaultRequirementItem>? ReviewedRequirements = null);
