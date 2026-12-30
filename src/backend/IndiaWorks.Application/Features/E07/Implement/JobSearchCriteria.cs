@@ -50,6 +50,11 @@ public sealed record JobSearchCriteria(
     int PageSize
 )
 {
+    public IReadOnlyList<string>? CourseCodes { get; init; }
+    public IReadOnlyList<PayFrequency>? PayFrequencies { get; init; }
+    public bool? IncludeIncentive { get; init; }
+    public bool? BonusOffered { get; init; }
+
     public JobSearchFilter ToDomainFilter() => new(
         Query: Query,
         RoleIds: RoleIds,

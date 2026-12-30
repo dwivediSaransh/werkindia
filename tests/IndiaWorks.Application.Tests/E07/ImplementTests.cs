@@ -632,104 +632,45 @@ public class ImplementTests
         Assert.Equal(2, page.Items.Count); // Should find both jobs
     }
 
+    [Theory]
+    [InlineData(13, 78, -5)]
+    [InlineData(13, null, 10)]
+    [InlineData(null, 78, 10)]
+    [InlineData(null, null, 10)]
+    [InlineData(91, 78, 10)]
+    [InlineData(13, 181, 10)]
+    public void JobSearchInputParser_RejectsInvalidGeoRadiusFilters(int? latitude, int? longitude, int radius)
+    {
+        var result = new JobSearchInputParser().Parse(new JobSearchInput(
+            Location: new JobLocationFilterInput(Latitude: latitude, Longitude: longitude, RadiusKm: radius)));
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(JobSearchErrorCodes.InvalidFilter, result.ErrorCode);
+    }
+
     [Fact]
     public void JobSearchQueryEngine_GeoRadiusFilter_NegativeRadius_ReturnsValidationFailed()
     {
-        // Arrange
-        var parser = new JobSearchInputParser();
-        var projections = new List<JobSearchProjection>
-        {
-            JobSearchProjection.Create(
-                jobPostingId: Guid.NewGuid(),
-                organisationId: Guid.NewGuid(),
-                organisationName: "Test Co",
-                title: "Test Job",
-                engagementMode: EngagementMode.FullTime,
-                workMode: WorkMode.Onsite
-            )
-        };
+        var filter = new JobSearchFilter(Latitude: 12.9716m, Longitude: 77.5946m, RadiusKm: -5m);
+        var result = JobSearchQueryEngineImpl.Execute([], filter, first: 10, after: null, JobSearchSort.Relevance);
 
-        // Act: Search with negative radius
-        var input = new JobSearchInput(
-            Location: new JobLocationFilterInput(
-                Latitude: 12.9716m,
-                Longitude: 77.5946m,
-                RadiusKm: -5m)
-        );
-        var parseRes = parser.Parse(input);
-        Assert.True(parseRes.IsSuccess); // Parser should succeed, validation happens in query engine
-
-        var result = JobSearchQueryEngineImpl.Execute(
-            projections,
-            parseRes.Criteria!.ToDomainFilter(),
-            first: 10,
-            after: input.After,
-            sort: parseRes.Criteria.ToDomainSort());
-
-        // Assert
         Assert.False(result.IsSuccess);
         Assert.Equal(JobSearchErrorCodes.InvalidFilter, result.ErrorCode);
         Assert.Contains("Radius cannot be negative", result.ErrorMessage!);
     }
 
-    [Fact]
-    public void JobSearchQueryEngine_GeoRadiusFilter_MissingLatitudeOrLongitude_ReturnsValidationFailed()
+    [Theory]
+    [InlineData(13, null)]
+    [InlineData(null, 78)]
+    public void JobSearchQueryEngine_GeoRadiusFilter_MissingLatitudeOrLongitude_ReturnsValidationFailed(
+        int? latitude, int? longitude)
     {
-        // Arrange
-        var parser = new JobSearchInputParser();
-        var projections = new List<JobSearchProjection>
-        {
-            JobSearchProjection.Create(
-                jobPostingId: Guid.NewGuid(),
-                organisationId: Guid.NewGuid(),
-                organisationName: "Test Co",
-                title: "Test Job",
-                engagementMode: EngagementMode.FullTime,
-                workMode: WorkMode.Onsite
-            )
-        };
+        var filter = new JobSearchFilter(Latitude: latitude, Longitude: longitude, RadiusKm: 10m);
+        var result = JobSearchQueryEngineImpl.Execute([], filter, first: 10, after: null, JobSearchSort.Relevance);
 
-        // Act: Search with latitude but no longitude
-        var input = new JobSearchInput(
-            Location: new JobLocationFilterInput(
-                Latitude: 12.9716m,
-                RadiusKm: 10m)
-        );
-        var parseRes = parser.Parse(input);
-        Assert.True(parseRes.IsSuccess);
-
-        var result = JobSearchQueryEngineImpl.Execute(
-            projections,
-            parseRes.Criteria!.ToDomainFilter(),
-            first: 10,
-            after: input.After,
-            sort: parseRes.Criteria.ToDomainSort());
-
-        // Assert
         Assert.False(result.IsSuccess);
         Assert.Equal(JobSearchErrorCodes.InvalidFilter, result.ErrorCode);
         Assert.Contains("Latitude and Longitude must both be provided", result.ErrorMessage!);
-        
-        // Act: Search with longitude but no latitude
-        var input2 = new JobSearchInput(
-            Location: new JobLocationFilterInput(
-                Longitude: 77.5946m,
-                RadiusKm: 10m)
-        );
-        var parseRes2 = parser.Parse(input2);
-        Assert.True(parseRes2.IsSuccess);
-
-        var result2 = JobSearchQueryEngineImpl.Execute(
-            projections,
-            parseRes2.Criteria!.ToDomainFilter(),
-            first: 10,
-            after: input2.After,
-            sort: parseRes2.Criteria.ToDomainSort());
-
-        // Assert
-        Assert.False(result2.IsSuccess);
-        Assert.Equal(JobSearchErrorCodes.InvalidFilter, result2.ErrorCode);
-        Assert.Contains("Latitude and Longitude must both be provided", result2.ErrorMessage!);
     }
 
     [Fact]

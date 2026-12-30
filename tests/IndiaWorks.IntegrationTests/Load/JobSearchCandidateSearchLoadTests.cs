@@ -17,6 +17,8 @@ using IndiaWorks.Domain.E05;
 using IndiaWorks.Domain.E06;
 using IndiaWorks.Domain.E07;
 using IndiaWorks.Domain.E11;
+using IndiaWorks.IntegrationTests.Database;
+using IndiaWorks.IntegrationTests.GraphQL.E07;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,10 +26,11 @@ using Xunit;
 
 namespace IndiaWorks.IntegrationTests.Load;
 
-public sealed class JobSearchCandidateSearchLoadTests : IClassFixture<WebApplicationFactory<Program>>
+public sealed class JobSearchCandidateSearchLoadTests : IClassFixture<WebApplicationFactory<Program>>, IClassFixture<SqlServerContainerFixture>, IAsyncLifetime
 {
     private readonly WebApplicationFactory<Program> _factory;
     private readonly HttpClient _client;
+    private readonly SqlServerContainerFixture _database;
     private static readonly FakeJobSearchProjectionRepository _jobRepo = new();
     private static readonly FakeCandidateSearchProjectionRepository _candidateRepo = new();
     private static readonly FakeOrganisationRepository _orgRepo = new();
@@ -37,19 +40,21 @@ public sealed class JobSearchCandidateSearchLoadTests : IClassFixture<WebApplica
     private static readonly Guid OrgId = Guid.Parse("44444444-4444-4444-4444-444444444444");
     private static readonly Guid CallerId = Guid.Parse("55555555-5555-5555-5555-555555555555");
 
-    public JobSearchCandidateSearchLoadTests(WebApplicationFactory<Program> factory)
+    public JobSearchCandidateSearchLoadTests(WebApplicationFactory<Program> factory, SqlServerContainerFixture database)
     {
+        _database = database;
         _factory = factory.WithWebHostBuilder(builder =>
         {
             builder.ConfigureAppConfiguration((context, config) =>
             {
                 config.AddInMemoryCollection(new Dictionary<string, string?>
                 {
-                    ["ConnectionStrings:IndiaWorksDb"] = "Server=localhost;Database=IndiaWorks_Test;Trusted_Connection=True;TrustServerCertificate=True;"
+                    ["ConnectionStrings:IndiaWorksDb"] = database.ConnectionString
                 });
             });
             builder.ConfigureServices(services =>
             {
+                services.AddScoped(_ => JobSearchTestDatabase.CreateContext(database));
                 services.AddSingleton<IJobSearchProjectionRepository>(_jobRepo);
                 services.AddSingleton<ICandidateSearchProjectionQueryRepository>(_candidateRepo);
                 services.AddSingleton<IOrganisationRepository>(_orgRepo);
@@ -60,6 +65,14 @@ public sealed class JobSearchCandidateSearchLoadTests : IClassFixture<WebApplica
         _client = _factory.CreateClient();
 
         _orgRepo.SetIsMember(OrgId, CallerId, true);
+    }
+
+    public async Task InitializeAsync() => await JobSearchTestDatabase.SeedAsync(_database, await _jobRepo.GetAllAsync());
+
+    public async Task DisposeAsync()
+    {
+        _client.Dispose();
+        await _factory.DisposeAsync();
     }
 
     [Fact]
