@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace IndiaWorks.Infrastructure.Persistence.Repositories.E04;
 
-public sealed class EfEntitlementEvaluatorRepository(AppDbContext dbContext) : IEntitlementEvaluatorRepository
+public sealed class EfEntitlementEvaluatorRepository(AppDbContext dbContext) : IEntitlementEvaluatorRepository, IEntitlementBalanceRepository
 {
     public async Task<OrganisationSubscription?> GetActiveSubscriptionAsync(Guid organisationId, CancellationToken cancellationToken = default)
     {
@@ -27,6 +27,32 @@ public sealed class EfEntitlementEvaluatorRepository(AppDbContext dbContext) : I
     {
         return await dbContext.EntitlementDefinitions
             .FirstOrDefaultAsync(ed => ed.Code == code, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<EntitlementAllowance>> GetAllowancesAsync(
+        Guid planVersionId, CancellationToken ct)
+    {
+        return await (
+            from entitlement in dbContext.PlanEntitlements
+            join definition in dbContext.EntitlementDefinitions
+                on entitlement.EntitlementDefinitionCode equals definition.Code
+            join version in dbContext.SubscriptionPlanVersions on entitlement.PlanVersionId equals version.Id
+            where version.Id == planVersionId && version.Amount > 0 && entitlement.Enabled && definition.IsActive
+            select new EntitlementAllowance(
+                definition.Code, definition.Unit, definition.ResetCadence, entitlement.Limit))
+            .ToListAsync(ct);
+    }
+
+    public async Task<IReadOnlyDictionary<string, decimal>> GetUsageForWindowAsync(
+        Guid organisationId, string[] entitlementCodes, DateTime start, DateTime end, CancellationToken ct)
+    {
+        return await dbContext.EntitlementUsageEvents
+            .Where(usage => usage.OrganisationId == organisationId
+                && entitlementCodes.Contains(usage.EntitlementDefinitionCode)
+                && usage.EventDate >= start && usage.EventDate < end)
+            .GroupBy(usage => usage.EntitlementDefinitionCode)
+            .Select(group => new { Code = group.Key, Used = group.Sum(usage => usage.Quantity) })
+            .ToDictionaryAsync(group => group.Code, group => group.Used, ct);
     }
 
     public async Task<decimal> GetUsageAsync(Guid organisationId, string entitlementDefinitionCode, DateTime windowStart, DateTime windowEnd, CancellationToken cancellationToken = default)

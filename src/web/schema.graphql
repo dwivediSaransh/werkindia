@@ -640,6 +640,11 @@ type EmployerJobSummary {
 
 type EntitlementBalanceType {
   entitlementDefinitionCode: String!
+  unit: EntitlementUnit!
+  cadence: ResetCadence!
+  allowance: Decimal
+  consumption: Decimal!
+  available: Decimal
   limit: Int!
   used: Int!
   remaining: Int!
@@ -2244,6 +2249,15 @@ enum EngagementMode {
   FREELANCE
 }
 
+enum EntitlementUnit {
+  BOOLEAN
+  COUNT
+  CREDIT
+  SEAT
+  GB
+  API_CALL
+}
+
 enum GeographyType {
   COUNTRY
   STATE
@@ -2279,6 +2293,14 @@ enum PromotionStatus {
   INACTIVE
   ACTIVE
   EXPIRED
+}
+
+enum ResetCadence {
+  NONE
+  DAILY
+  MONTHLY
+  YEARLY
+  BILLING_PERIOD
 }
 
 enum SearchDatePosted {

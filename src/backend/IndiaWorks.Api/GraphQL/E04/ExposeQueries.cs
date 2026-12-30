@@ -241,36 +241,20 @@ public sealed class CandidateAccessStatusQueries
 
     [GraphQLDescription("Returns the entitlement balances for the organisation.")]
     [GraphQLName("getEntitlementBalances")]
-    public List<EntitlementBalanceType> GetEntitlementBalances(Guid organisationId)
+    public async Task<IReadOnlyList<EntitlementBalanceType>> GetEntitlementBalances(
+        Guid organisationId,
+        [Service] EntitlementBalanceReader reader,
+        CancellationToken cancellationToken)
     {
-        // TODO: Implement actual entitlement balance calculation from usage events.
-        // For now, return a placeholder list.
-        return new List<EntitlementBalanceType>
+        var balances = await reader.ReadAsync(organisationId, cancellationToken);
+        return balances.Select(balance => new EntitlementBalanceType
         {
-            new EntitlementBalanceType
-            {
-                EntitlementDefinitionCode = "CANDIDATE_UNLOCK",
-                Limit = 0,
-                Used = 0
-            },
-            new EntitlementBalanceType
-            {
-                EntitlementDefinitionCode = "CONTACT_REVEALS",
-                Limit = 0,
-                Used = 0
-            },
-            new EntitlementBalanceType
-            {
-                EntitlementDefinitionCode = "JOB_SLOTS",
-                Limit = 0,
-                Used = 0
-            },
-            new EntitlementBalanceType
-            {
-                EntitlementDefinitionCode = "CANDIDATE_UNLOCK_BUNDLE",
-                Limit = 0,
-                Used = 0
-            }
-        };
+            EntitlementDefinitionCode = balance.Allowance.Code,
+            Unit = balance.Allowance.Unit,
+            Cadence = balance.Allowance.Cadence,
+            Allowance = balance.Allowance.Limit,
+            Consumption = balance.Used,
+            Available = balance.Remaining
+        }).ToArray();
     }
 }
