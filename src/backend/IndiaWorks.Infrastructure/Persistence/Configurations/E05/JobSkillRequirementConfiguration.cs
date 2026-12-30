@@ -8,7 +8,8 @@ internal sealed class JobSkillRequirementConfiguration : IEntityTypeConfiguratio
 {
     public void Configure(EntityTypeBuilder<JobSkillRequirement> builder)
     {
-        builder.ToTable("JobSkillRequirements");
+        builder.ToTable("JobSkillRequirements", table =>
+            table.HasCheckConstraint("CK_JobSkillRequirements_MinMonthsExperience", "[MinMonthsExperience] >= 0"));
         builder.HasKey(x => x.Id);
 
         builder.Property(x => x.Id)
@@ -20,6 +21,8 @@ internal sealed class JobSkillRequirementConfiguration : IEntityTypeConfiguratio
 
         builder.Property(x => x.SkillId)
             .IsRequired();
+
+        builder.Property(x => x.MinProficiency).HasMaxLength(30);
 
         builder.Property(x => x.Level)
             .HasConversion<string>()

@@ -35,6 +35,25 @@ public sealed class JobSkillRequirementTests
         Assert.Equal(RequirementLevel.Preferred, req.Level);
         Assert.Equal(ApplicationGate.Block, req.ApplicationGate);
     }
+
+    [Fact]
+    public void Minimums_AreNormalised_AndLegacyUpdatePreservesThem()
+    {
+        var requirement = JobSkillRequirement.Create(Guid.NewGuid(), 10,
+            minProficiency: " intermediate ", minMonthsExperience: 12);
+
+        requirement.Update(10, RequirementLevel.Preferred, ApplicationGate.Warn);
+
+        Assert.Equal("INTERMEDIATE", requirement.MinProficiency);
+        Assert.Equal(12, requirement.MinMonthsExperience);
+        Assert.Throws<ArgumentOutOfRangeException>(() => requirement.SetMinimums("advanced", -1));
+        Assert.Equal("INTERMEDIATE", requirement.MinProficiency);
+        Assert.Equal(12, requirement.MinMonthsExperience);
+
+        requirement.SetMinimums(null, null);
+        Assert.Null(requirement.MinProficiency);
+        Assert.Null(requirement.MinMonthsExperience);
+    }
 }
 
 public sealed class JobLanguageRequirementTests
@@ -88,6 +107,21 @@ public sealed class JobLanguageRequirementTests
             req.Update(null!, RequirementLevel.Required, ApplicationGate.Warn));
 
         Assert.Equal("languageCode", exception.ParamName);
+    }
+
+    [Fact]
+    public void MinimumProficiency_IsNormalised_AndCanBeClearedExplicitly()
+    {
+        var requirement = JobLanguageRequirement.Create(Guid.NewGuid(), "mr",
+            minProficiency: " fluent ");
+
+        requirement.Update("mr", RequirementLevel.Preferred, ApplicationGate.Warn);
+        Assert.Equal("FLUENT", requirement.MinProficiency);
+        Assert.Throws<ArgumentOutOfRangeException>(() => requirement.SetMinimumProficiency(new string('x', 21)));
+        Assert.Equal("FLUENT", requirement.MinProficiency);
+
+        requirement.SetMinimumProficiency(null);
+        Assert.Null(requirement.MinProficiency);
     }
 }
 

@@ -22,6 +22,8 @@ internal sealed class JobLanguageRequirementConfiguration : IEntityTypeConfigura
             .IsRequired()
             .HasMaxLength(10);
 
+        builder.Property(x => x.MinProficiency).HasMaxLength(20);
+
         builder.Property(x => x.Level)
             .HasConversion<string>()
             .HasMaxLength(20)

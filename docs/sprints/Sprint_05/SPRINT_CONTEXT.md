@@ -25,8 +25,8 @@ This sprint folder is the only backlog/package working set Hermes should load wh
 - **IW8-098** [P0] Create Angular employer job wizard shell - dependencies: IW8-056, IW8-058, IW8-095
 - **IW8-099** [P0] Build role/specialisation/work-context wizard step - dependencies: IW8-098, IW8-096
 - **IW8-100** [P0] Build vacancy, urgency and job-location wizard step - dependencies: IW8-098, IW8-058
-- **IW8-101** [P0] Build experience, education and language requirement step - dependencies: IW8-099
-- **IW8-102** [P0] Build skills, credential and asset requirement step - dependencies: IW8-099
+- **IW8-101** [P0] Build experience, education and language requirement step - dependencies: IW8-099, IW8-095
+- **IW8-102** [P0] Build skills, credential and asset requirement step - dependencies: IW8-099, IW8-095
 - **IW8-103** [P0] Build compensation and benefits wizard step - dependencies: IW8-098
 - **IW8-104** [P0] Build schedule and contact-policy wizard step - dependencies: IW8-098
 - **IW8-105** [P0] Build screening and interview wizard step - dependencies: IW8-098
