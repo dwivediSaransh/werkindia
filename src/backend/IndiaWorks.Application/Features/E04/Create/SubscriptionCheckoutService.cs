@@ -53,13 +53,15 @@ public sealed class SubscriptionCheckoutService(ISubscriptionPlanRepository plan
                     ? new(false, checkout.Id, ErrorCode: "PAYMENT_ALREADY_CAPTURED", Message: "Payment was confirmed. Refresh billing to view your plan.")
                     : new(false, checkout.Id, ErrorCode: "PAYMENT_ACTIVATION_FAILED", Message: "Payment is being reconciled.");
             }
-            if (!prior.TerminalUnpaid) return new(false, checkout.Id, ErrorCode: "CHECKOUT_RECONCILIATION_REQUIRED");
-            await store.CloseUnpaidAsync(checkout.Id, ct);
-            return await StartAsync(organisationId, planId, ct);
+            if (!prior.TerminalUnpaid || !await store.CloseUnpaidAsync(checkout.Id, ct))
+                return new(false, checkout.Id, ErrorCode: "CHECKOUT_RECONCILIATION_REQUIRED");
+            claim = await store.ClaimAsync(organisationId, version, ct);
+            if (claim.Checkout is null) return new(false, ErrorCode: claim.ErrorCode ?? "CHECKOUT_UNAVAILABLE");
+            checkout = claim.Checkout;
         }
         if (checkout.PlanVersionId != version.Id) return new(false, checkout.Id, ErrorCode: "CHECKOUT_ACTIVE_FOR_OTHER_PLAN");
         if (!claim.Created)
-            return checkout.Status == "Open" ? new(true, checkout.Id, checkout.CheckoutUrl, ProviderSessionId: checkout.ProviderLinkId) : new(false, checkout.Id, ErrorCode: "CHECKOUT_RECONCILIATION_REQUIRED", Message: "An earlier checkout is being reconciled. Please contact support.");
+            return checkout.Status == "Open" && checkout.ExpiresAt > DateTime.UtcNow ? new(true, checkout.Id, checkout.CheckoutUrl, ProviderSessionId: checkout.ProviderLinkId) : new(false, checkout.Id, ErrorCode: "CHECKOUT_RECONCILIATION_REQUIRED", Message: "An earlier checkout is being reconciled. Please contact support.");
         var result = await provider.CreateAsync(checkout, ct);
         await store.SaveCreationAsync(checkout.Id, result, ct);
         return result.Success ? new(true, checkout.Id, result.Url, ProviderSessionId: result.LinkId) : new(false, checkout.Id, ErrorCode: result.ErrorCode ?? "CHECKOUT_FAILED", Message: "Checkout is unavailable. Please try again later.");
