@@ -17,6 +17,8 @@ import { signInUsingEmailFixture } from "./support/session";
 const CANDIDATE_USER_ACCOUNT_ID = "00000000-0000-0000-0000-000000000099";
 const SEEDED_JOB_ID_1 = "11111111-2222-3333-4444-555555555555";
 const SEEDED_JOB_ID_2 = "22222222-3333-4444-5555-666666666666";
+const DRIVER_ROLE_ID = "00000065-0000-0000-0000-000000000000";
+const ELECTRICIAN_ROLE_ID = "00000066-0000-0000-0000-000000000000";
 
 interface CandidateStubOptions {
   initialSaved?: boolean;
@@ -63,6 +65,27 @@ async function stubCandidateBackend(page: Page, options: CandidateStubOptions = 
     const json = (body: unknown) =>
       route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
 
+    if (postData?.operationName === "Roles") {
+      const role = (id: number, canonicalName: string) => ({
+        id, canonicalName, slug: canonicalName.toLowerCase(), jobFamilyId: 1,
+        jobFamilyCode: "TRADES", jobFamilyName: "Trades", taxonomyVersionId: 1,
+        taxonomyVersion: "1", isActive: true, validFrom: "2026-01-01", validTo: null,
+        createdAt: "2026-01-01T00:00:00Z",
+      });
+      return json({ data: { roles: [role(101, "Driver"), role(102, "Electrician")] } });
+    }
+
+    if (postData?.operationName === "Specialisations") {
+      return json({ data: { specialisations: [] } });
+    }
+
+    if (postData?.operationName === "CandidateJobTaxonomyFacets") {
+      return json({ data: { jobSearchFacets: {
+        roles: [{ key: DRIVER_ROLE_ID, count: 1 }, { key: ELECTRICIAN_ROLE_ID, count: 1 }],
+        specialisations: [],
+      } } });
+    }
+
     if (query.includes("jobSearch")) {
       const jobs = [
         { jobPostingId: SEEDED_JOB_ID_1, title: "Courier Driver - Nagpur Hub", organisationName: "Nagpur Express Logistics",
@@ -73,7 +96,11 @@ async function stubCandidateBackend(page: Page, options: CandidateStubOptions = 
           primaryState: "Maharashtra", roleName: "Electrician", descriptionSnippet: "Electrical maintenance" },
       ];
       const input = variables.input ?? {};
-      const items = jobs.filter((job) => !input.query || job.title.toLowerCase().includes(input.query.toLowerCase()));
+      const items = jobs.filter((job) => {
+        const roleId = job.jobPostingId === SEEDED_JOB_ID_1 ? DRIVER_ROLE_ID : ELECTRICIAN_ROLE_ID;
+        const roleMatches = !input.roleIds?.length || input.roleIds.includes(roleId);
+        return roleMatches && (!input.query || job.title.toLowerCase().includes(input.query.toLowerCase()));
+      });
       if (input.sort === "SALARY_HIGH_TO_LOW") items.sort((left, right) => right.maxSalary - left.maxSalary);
       return json({ data: { jobSearch: { items, totalCount: items.length, pageInfo: { hasNextPage: false, endCursor: null } } } });
     }
@@ -228,6 +255,24 @@ test.describe("Candidate Job Discovery Suite (IW8-170)", () => {
     await page.getByLabel("Sort by").selectOption("SALARY_HIGH_TO_LOW");
     await page.getByRole("button", { name: "Search jobs" }).click();
     await expect(cards.first()).toContainText("Electrician");
+  });
+
+  test("uses role facet counts to filter the candidate list on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await stubCandidateBackend(page);
+    await signInAsCandidate(page);
+
+    const cards = page.locator("article.job-card");
+    await expect(cards).toHaveCount(2);
+    await page.getByRole("button", { name: "Role filters", exact: true }).click();
+    await page.getByRole("checkbox", { name: "Driver 1", exact: true }).check();
+    await page.getByRole("button", { name: "Apply role filters" }).click();
+    await expect(cards).toHaveCount(1);
+    await expect(cards.first()).toContainText("Courier Driver");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+    await page.getByRole("button", { name: "Clear role filters" }).click();
+    await expect(cards).toHaveCount(2);
   });
 
   test("opens structured job detail and views pay, eligibility and responsibilities", async ({

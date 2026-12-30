@@ -1,4 +1,11 @@
-import { Component, ChangeDetectionStrategy, DestroyRef, inject, signal } from '@angular/core';
+import {
+  Component,
+  ChangeDetectionStrategy,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { ApplyToJobComponent } from '../apply-to-job/apply-to-job.component';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -8,6 +15,11 @@ import { firstValueFrom } from 'rxjs';
 import { AuthSessionStore } from '../../../core/auth/auth-session.store';
 import { AuthService } from '../../../core/auth/auth.service';
 import { JobleuBrandComponent } from '../../../shared/components/jobleu-brand/jobleu-brand.component';
+import {
+  BuildJobSearchTextAndTaxonomyFilterSheetComponent,
+  JobTaxonomyFilters,
+  JobTaxonomySearchInput,
+} from '../build-job-search-text-and-taxonomy-filter-sheet/build-job-search-text-and-taxonomy-filter-sheet.component';
 
 export interface LiveJob {
   jobPostingId: string;
@@ -57,6 +69,7 @@ const SEARCH = gql`
     RouterLinkActive,
     ApplyToJobComponent,
     JobleuBrandComponent,
+    BuildJobSearchTextAndTaxonomyFilterSheetComponent,
   ],
   templateUrl: './live-candidate-jobs.component.html',
   styleUrl: './live-candidate-jobs.component.scss',
@@ -73,6 +86,17 @@ export class LiveCandidateJobsComponent {
   readonly total = signal(0);
   readonly hasNext = signal(false);
   readonly applying = signal<string | null>(null);
+  readonly showFilters = signal(false);
+  readonly activeSearch = signal<JobTaxonomySearchInput & { sort: string }>({
+    query: null,
+    sort: 'NEWEST',
+    roleIds: [],
+    specialisationIds: [],
+  });
+  readonly taxonomyContext = computed<JobTaxonomySearchInput>(() => {
+    const { query, roleIds, specialisationIds } = this.activeSearch();
+    return { query, roleIds, specialisationIds };
+  });
   query = '';
   sort = 'NEWEST';
   private cursor: string | null = null;
@@ -81,13 +105,21 @@ export class LiveCandidateJobsComponent {
     void this.search();
     inject(DestroyRef).onDestroy(() => this.generation++);
   }
-  async search(more = false): Promise<void> {
+  async search(more = false, filters: JobTaxonomyFilters = this.taxonomyContext()): Promise<void> {
+    if (more && (this.loading() || !this.hasNext() || !this.cursor)) return;
     const generation = ++this.generation;
     this.loading.set(true);
     this.error.set(null);
     if (!more) {
       this.cursor = null;
       this.jobs.set([]);
+      this.hasNext.set(false);
+      this.activeSearch.set({
+        query: this.query.trim() || null,
+        sort: this.sort,
+        roleIds: filters.roleIds,
+        specialisationIds: filters.specialisationIds,
+      });
     }
     try {
       const response = await firstValueFrom(
@@ -101,8 +133,7 @@ export class LiveCandidateJobsComponent {
           query: SEARCH,
           variables: {
             input: {
-              query: this.query.trim() || null,
-              sort: this.sort,
+              ...this.activeSearch(),
               first: 20,
               after: more ? this.cursor : null,
             },
@@ -127,7 +158,7 @@ export class LiveCandidateJobsComponent {
   reset(): void {
     this.query = '';
     this.sort = 'NEWEST';
-    void this.search();
+    void this.search(false, { roleIds: [], specialisationIds: [] });
   }
   signOut(): void {
     const userId = this.session.userId(),
