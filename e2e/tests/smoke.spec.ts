@@ -12,8 +12,9 @@ test.describe('IndiaWorks E2E foundations', () => {
     // Act
     await page.goto('/');
 
-    // Assert - the app bootstrap renders something useful rather than a blank document
-    await expect(page).toHaveTitle(/IndiaWorks/i);
+    // Anonymous visitors reach the candidate sign-in page after the route guard runs.
+    await expect(page).toHaveURL(/\/candidate\/otp-login(?:[?#].*)?$/);
+    await expect(page).toHaveTitle('Jobleu — Candidate OTP Login');
   });
 
   test('unknown route renders the not-found boundary', async ({ page }) => {

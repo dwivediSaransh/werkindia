@@ -6,7 +6,7 @@ export const publicRoutes: Routes = [
   {
     path: 'j/:id',
     component: PublicJobComponent,
-    title: 'IndiaWorks — Shared job',
+    title: 'Jobleu — Shared job',
     data: { renderMode: 'client' as const },
   },
   {
@@ -17,6 +17,6 @@ export const publicRoutes: Routes = [
   {
     path: '**',
     component: NotFoundComponent,
-    title: 'IndiaWorks — Page not found',
+    title: 'Jobleu — Page not found',
   },
 ];

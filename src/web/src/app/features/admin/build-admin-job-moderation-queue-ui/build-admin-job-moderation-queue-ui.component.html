@@ -25,7 +25,21 @@
 
   <!-- Empty state -->
   <div *ngIf="!vm().loading && vm().queue && vm().queue!.edges.length === 0" class="empty-state">
-    <div class="empty-icon" aria-hidden="true">✅</div>
+    <div class="empty-icon" aria-hidden="true">
+      <svg
+        class="iw-svg-icon"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <path d="m9 12 2 2 4-4" />
+      </svg>
+    </div>
     <h2>No pending reviews</h2>
     <p>All job postings have been moderated.</p>
   </div>

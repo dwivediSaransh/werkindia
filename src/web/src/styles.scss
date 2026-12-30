@@ -26,6 +26,32 @@ $breakpoint-desktop: 1280px;
   }
 }
 
+:root {
+  /* Jobleu.com Brand & Surface Tokens (aligned with existing teal brand token) */
+  --iw-brand: #0f766e;
+  --iw-brand-hover: #0d665f;
+  --iw-brand-dark: #115e59;
+  --iw-brand-soft: #e9f5f2;
+  --iw-brand-border: #99d5cc;
+  --iw-accent: #14b8a6;
+  --iw-success: #0d9488;
+  --iw-success-soft: #f0fdfa;
+  --iw-ink: #15343b;
+  --iw-muted: #526575;
+  --iw-subtle: #64748b;
+  --iw-surface: #ffffff;
+  --iw-canvas: #f5f7f2;
+  --iw-border: #cbd5df;
+  --iw-border-soft: #dce5e7;
+  --iw-danger: #b42318;
+  --iw-danger-soft: #fef2f2;
+  --iw-radius-sm: 8px;
+  --iw-radius-md: 12px;
+  --iw-radius-lg: 16px;
+  --iw-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --iw-shadow-md: 0 6px 20px rgba(15, 23, 42, 0.07);
+}
+
 html {
   min-height: 100%;
   color-scheme: light;
@@ -37,13 +63,17 @@ html {
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
-  background: #f5f7f2;
+  background: var(--iw-canvas);
+  color: var(--iw-ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
   min-height: 100%;
   margin: 0;
-  background: #f5f7f2;
+  background: var(--iw-canvas);
+  color: var(--iw-ink);
   overflow-x: hidden;
 }
 
@@ -55,18 +85,9 @@ textarea {
   min-height: 44px; // WCAG 2.1 touch target minimum
 }
 
-:root {
-  --iw-brand: #0f766e;
-  --iw-brand-dark: #115e59;
-  --iw-ink: #15343b;
-  --iw-muted: #526575;
-  --iw-border: #cbd5df;
-  --iw-danger: #b42318;
-}
-
 :focus-visible {
-  outline: 3px solid #0f766e;
-  outline-offset: 3px;
+  outline: 3px solid var(--iw-brand);
+  outline-offset: 2px;
 }
 
 input:not([type='checkbox']):not([type='radio']),
@@ -92,9 +113,14 @@ button:disabled {
   top: -5rem;
   z-index: 1000;
   padding: 0.8rem 1rem;
-  border-radius: 0.5rem;
-  background: #fff;
+  border-radius: var(--iw-radius-sm);
+  background: var(--iw-surface);
   color: var(--iw-brand-dark);
+  font-weight: 600;
+  box-shadow: var(--iw-shadow-md);
+  border: 1px solid var(--iw-brand-border);
+  text-decoration: none;
+
   &:focus {
     top: 0.5rem;
   }
@@ -105,10 +131,27 @@ button:disabled {
   font-size: 0.875rem;
   margin: 0.4rem 0;
 }
+
 .iw-field-help {
   color: var(--iw-muted);
   font-size: 0.875rem;
   margin: 0.4rem 0 0.8rem;
+}
+
+@keyframes jobleu-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.jobleu-skeleton {
+  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+  background-size: 200% 100%;
+  animation: jobleu-shimmer 1.5s ease-in-out infinite;
+  border-radius: var(--iw-radius-sm);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -156,4 +199,12 @@ button:disabled {
 
 [hidden] {
   display: none !important;
+}
+
+.iw-svg-icon {
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.18em;
+  flex-shrink: 0;
 }

@@ -18,7 +18,22 @@
 
   <!-- Error State -->
   <div *ngIf="vm() === 'error'" class="error-container" data-testid="error-state" role="alert">
-    <div class="error-icon">⚠️</div>
+    <div class="error-icon">
+      <svg
+        class="iw-svg-icon"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+        <path d="M12 9v4" />
+        <path d="M12 17h.01" />
+      </svg>
+    </div>
     <h2>Unable to Load Saved Jobs</h2>
     <p class="error-code" *ngIf="errorCode()">
       Error code: <code>{{ errorCode() }}</code>
@@ -31,7 +46,20 @@
 
   <!-- Empty State -->
   <div *ngIf="vm() === 'empty'" class="empty-container" data-testid="empty-state">
-    <div class="empty-icon">🔖</div>
+    <div class="empty-icon">
+      <svg
+        class="iw-svg-icon"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+      </svg>
+    </div>
     <h2>No Saved Jobs Yet</h2>
     <p>Jobs you save from search results or job pages will appear here for easy access.</p>
     <a routerLink="/jobs" class="btn btn-primary browse-btn">Explore Jobs</a>

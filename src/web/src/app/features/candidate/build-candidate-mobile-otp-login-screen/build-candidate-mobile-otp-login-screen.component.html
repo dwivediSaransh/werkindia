@@ -1,7 +1,10 @@
 <div class="otp-login-screen">
   <div class="card">
     <div class="header">
-      <div class="logo" aria-hidden="true">IW</div>
+      <div class="brand-lockup">
+        <iw-jobleu-brand size="lg" [showWordmark]="false" />
+        <span class="brand-wordmark">Jobleu<span>.com</span></span>
+      </div>
       <h1>Candidate Login</h1>
       <p class="subtitle">Sign in with your mobile number</p>
     </div>
@@ -49,7 +52,20 @@
     @if (showOtpStep()) {
       <form (ngSubmit)="onOtpSubmit()" class="otp-form">
         <div class="otp-info">
-          <span class="otp-icon" aria-hidden="true">📱</span>
+          <span class="otp-icon" aria-hidden="true"
+            ><svg
+              class="iw-svg-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+              <path d="M12 18h.01" /></svg
+          ></span>
           <span class="otp-message">{{ vm().message }}</span>
         </div>
 
@@ -128,5 +144,8 @@
     }
   </div>
 
-  <p class="footer">By continuing, you agree to our terms of service and privacy policy.</p>
+  <p class="footer">
+    By continuing, you agree to the Jobleu.com
+    <a routerLink="/terms">Terms of Service</a> and <a routerLink="/privacy">Privacy Policy</a>.
+  </p>
 </div>

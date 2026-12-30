@@ -58,7 +58,7 @@ describe('AddWhatsappFacebookTelegramNativeJobShareUiComponent', () => {
       expect(el.querySelector('.org-name')?.textContent).toContain('Bharat Heavy Motors');
 
       const urlInput = el.querySelector('[data-testid="share-url-input"]') as HTMLInputElement;
-      expect(urlInput.value).toBe('https://indiaworks.in/jobs/job-12345');
+      expect(urlInput.value).toBe('https://jobleu.com/jobs/job-12345');
     });
 
     it('should generate attributed link and open WhatsApp on WhatsApp click', () => {

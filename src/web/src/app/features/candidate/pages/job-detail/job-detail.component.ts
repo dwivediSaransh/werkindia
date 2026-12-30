@@ -13,11 +13,12 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, combineLatest, map, of, startWith, Subject, switchMap, tap } from 'rxjs';
 import { ApplyToJobComponent } from '../../apply-to-job/apply-to-job.component';
 import { JobDetailService, JobSeekerDetail } from './job-detail.service';
+import { JobleuBrandComponent } from '../../../../shared/components/jobleu-brand/jobleu-brand.component';
 
 @Component({
   selector: 'iw-job-detail',
   standalone: true,
-  imports: [CommonModule, RouterLink, ApplyToJobComponent],
+  imports: [CommonModule, RouterLink, ApplyToJobComponent, JobleuBrandComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './job-detail.component.html',
   styleUrl: './job-detail.component.scss',

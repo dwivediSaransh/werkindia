@@ -22,7 +22,7 @@ export const employerRoutes: Routes = [
   {
     path: 'otp-login',
     component: EmployerOtpLoginComponent,
-    title: 'IndiaWorks — Employer OTP Login',
+    title: 'Jobleu — Employer OTP Login',
     // Public: intentionally not guarded.
   },
   {
@@ -31,98 +31,98 @@ export const employerRoutes: Routes = [
       import('./accept-invitation/accept-invitation.component').then(
         (module) => module.AcceptInvitationComponent,
       ),
-    title: 'IndiaWorks — Join organisation',
+    title: 'Jobleu — Join organisation',
     canActivate: [authGuard, personaGuard('Employer')],
   },
   {
     path: 'organisation-setup',
     component: BuildEmployerOrganisationSetupUiComponent,
-    title: 'IndiaWorks — Organisation Setup',
+    title: 'Jobleu — Organisation Setup',
     canActivate: [authGuard, personaGuard('Employer')],
   },
   {
     path: 'team-invitation',
     component: BuildEmployerTeamInvitationUiComponent,
-    title: 'IndiaWorks — Team Invitation',
+    title: 'Jobleu — Team Invitation',
     canActivate: [authGuard, personaGuard('Employer')],
   },
   {
     path: 'paywall-modal',
     component: BuildAngularFiveCandidatePaywallModalComponent,
-    title: 'IndiaWorks — Candidate Paywall',
+    title: 'Jobleu — Candidate Paywall',
     canActivate: [authGuard, personaGuard('Employer')],
   },
   {
     path: 'billing',
     component: BuildEmployerBillingAndSubscriptionPageComponent,
-    title: 'IndiaWorks — Employer Billing',
+    title: 'Jobleu — Employer Billing',
     canActivate: [authGuard, personaGuard('Employer')],
   },
   {
     path: 'add-ons',
     component: BuildAddOnPurchaseUiComponent,
-    title: 'IndiaWorks — Purchase Add-ons',
+    title: 'Jobleu — Purchase Add-ons',
     canActivate: [authGuard, personaGuard('Employer')],
   },
 
   {
     path: '',
     component: EmployerDashboardComponent,
-    title: 'IndiaWorks — Employer workspace',
+    title: 'Jobleu — Employer workspace',
     canActivate: [authGuard, personaGuard('Employer')],
   },
   {
     path: 'jobs',
     component: BuildEmployerJobListAndStatusFiltersComponent,
-    title: 'IndiaWorks — Employer jobs',
+    title: 'Jobleu — Employer jobs',
     canActivate: [authGuard, personaGuard('Employer')],
   },
   {
     path: 'jobs/:id',
     component: BuildEmployerJobDetailAndLifecycleActionsComponent,
-    title: 'IndiaWorks — Job Details',
+    title: 'Jobleu — Job Details',
     canActivate: [authGuard, personaGuard('Employer')],
   },
   {
     path: 'jobs/:id/promote',
     component: BuildEmployerPromoteJobUiComponent,
-    title: 'IndiaWorks — Promote Job',
+    title: 'Jobleu — Promote Job',
     canActivate: [authGuard, personaGuard('Employer')],
   },
   {
     path: 'jobs/:id/applicants',
     component: BuildEmployerApplicantsListWithMaskedCardsComponent,
-    title: 'IndiaWorks — Job Applicants',
+    title: 'Jobleu — Job Applicants',
     canActivate: [authGuard, personaGuard('Employer')],
   },
   {
     path: 'jobs/:id/applicants/:candidateId',
     component: IntegrateFiveFreeUnlockIntoApplicantDetailComponent,
-    title: 'IndiaWorks — Candidate Applicant Detail',
+    title: 'Jobleu — Candidate Applicant Detail',
     canActivate: [authGuard, personaGuard('Employer')],
   },
   {
     path: 'candidates',
     component: BuildEmployerCandidateDatabaseSearchPageComponent,
-    title: 'IndiaWorks — Candidate Database Search',
+    title: 'Jobleu — Candidate Database Search',
     canActivate: [authGuard, personaGuard('Employer')],
   },
   {
     path: 'candidates/:candidateId',
     component: BuildEmployerCandidateProfileWorkspaceComponent,
-    title: 'IndiaWorks — Candidate Profile Workspace',
+    title: 'Jobleu — Candidate Profile Workspace',
     canActivate: [authGuard, personaGuard('Employer')],
   },
   {
     path: 'interviews/:applicationId',
     component: ExposeInterviewGraphqlOperationsAndEmployerUiComponent,
-    title: 'IndiaWorks — Interview Management',
+    title: 'Jobleu — Interview Management',
     canActivate: [authGuard, personaGuard('Employer')],
   },
   {
     path: 'offers/:applicationId',
     component: ExposeOfferGraphqlOperationsAndEmployerUiComponent,
-    title: 'IndiaWorks — Job Offer Management',
+    title: 'Jobleu — Job Offer Management',
     canActivate: [authGuard, personaGuard('Employer')],
   },
   {
@@ -131,7 +131,7 @@ export const employerRoutes: Routes = [
       import('./create-angular-employer-job-wizard-shell/create-angular-employer-job-wizard-shell.component').then(
         (module) => module.CreateAngularEmployerJobWizardShellComponent,
       ),
-    title: 'IndiaWorks — Create Job',
+    title: 'Jobleu — Create Job',
     canActivate: [authGuard, personaGuard('Employer')],
     canDeactivate: [
       (component: CreateAngularEmployerJobWizardShellComponent) => component.canDeactivate(),

@@ -1,23 +1,28 @@
 @if (vm() === 'loading') {
   <div class="iw-public">
-    <p class="eyebrow">Loading shared job</p>
-    <div class="skeleton"></div>
+    <div class="iw-public__shell">
+      <p class="eyebrow">Loading shared job</p>
+      <div class="skeleton jobleu-skeleton"></div>
+    </div>
   </div>
 } @else if (vm() === 'expired') {
   <div class="iw-public iw-public--expired">
-    <p class="eyebrow">This job link has expired</p>
-    <h1>This shared role is no longer available.</h1>
-    <p>The employer may have closed the posting or removed the shared link.</p>
-    <a class="primary-button" href="/">Browse current jobs</a>
+    <div class="iw-public__shell">
+      <iw-jobleu-brand size="sm" />
+      <p class="eyebrow">This job link has expired</p>
+      <h1>This shared role is no longer available.</h1>
+      <p>The employer may have closed the posting or removed the shared link.</p>
+      <a class="primary-button" href="/">Browse current jobs</a>
+    </div>
   </div>
 } @else {
   <article class="iw-public">
     <header class="iw-public__header">
-      <span class="iw-brand__mark">IW</span>
+      <iw-jobleu-brand subtitle="Shared job" />
       <div>
-        <p class="eyebrow">Shared job from IndiaWorks</p>
+        <p class="eyebrow">Shared job from Jobleu.com</p>
         <h1>Direct hiring role</h1>
-        <p class="iw-public__meta">Shared by the employer · IndiaWorks</p>
+        <p class="iw-public__meta">Shared by the employer · Jobleu.com</p>
       </div>
     </header>
 
@@ -28,12 +33,12 @@
       </p>
       <p>
         Once the public job story is implemented, this page will show the public job card, pay
-        range, location, and a deep link into the app.
+        range, location, and a deep link into Jobleu.com.
       </p>
     </section>
 
     <footer class="iw-public__actions">
-      <a class="primary-button" href="/jobs">View in app</a>
+      <a class="primary-button" href="/candidate/jobs">View in Jobleu</a>
       <a class="secondary-button" href="/">Back to home</a>
     </footer>
   </article>

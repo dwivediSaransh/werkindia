@@ -22,7 +22,21 @@
   <!-- Error State Alert -->
   <div *ngIf="vm() === 'error'" class="error-alert" role="alert" data-testid="error-state">
     <div class="error-content">
-      <span class="error-icon">⚠️</span>
+      <span class="error-icon"
+        ><svg
+          class="iw-svg-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+          <path d="M12 9v4" />
+          <path d="M12 17h.01" /></svg
+      ></span>
       <div class="error-text">
         <span class="error-code" *ngIf="errorCode()"
           >Error code: <code>{{ errorCode() }}</code></span
@@ -73,7 +87,20 @@
       [disabled]="submitting()"
       data-testid="share-native-btn"
     >
-      <span class="channel-icon">📱</span>
+      <span class="channel-icon"
+        ><svg
+          class="iw-svg-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+          <path d="M12 18h.01" /></svg
+      ></span>
       <span class="channel-name">Share via...</span>
     </button>
 
@@ -85,7 +112,19 @@
       [disabled]="submitting()"
       data-testid="share-whatsapp-btn"
     >
-      <span class="channel-icon">💬</span>
+      <span class="channel-icon"
+        ><svg
+          class="iw-svg-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg
+      ></span>
       <span class="channel-name">WhatsApp</span>
     </button>
 
@@ -97,7 +136,20 @@
       [disabled]="submitting()"
       data-testid="share-telegram-btn"
     >
-      <span class="channel-icon">✈️</span>
+      <span class="channel-icon"
+        ><svg
+          class="iw-svg-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m22 2-7 20-4-9-9-4Z" />
+          <path d="M22 2 11 13" /></svg
+      ></span>
       <span class="channel-name">Telegram</span>
     </button>
 
@@ -109,7 +161,23 @@
       [disabled]="submitting()"
       data-testid="share-facebook-btn"
     >
-      <span class="channel-icon">📘</span>
+      <span class="channel-icon"
+        ><svg
+          class="iw-svg-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="18" cy="5" r="3" />
+          <circle cx="6" cy="12" r="3" />
+          <circle cx="18" cy="19" r="3" />
+          <line x1="8.59" x2="15.42" y1="13.51" y2="17.49" />
+          <line x1="15.41" x2="8.59" y1="6.51" y2="10.49" /></svg
+      ></span>
       <span class="channel-name">Facebook</span>
     </button>
   </div>

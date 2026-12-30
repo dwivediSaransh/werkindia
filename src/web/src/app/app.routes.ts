@@ -25,7 +25,7 @@ export const routes: Routes = [
       import('./features/candidate/configure-angular-app-links-universal-link-compatible-routes/configure-angular-app-links-universal-link-compatible-routes.component').then(
         (m) => m.ConfigureAngularAppLinksUniversalLinkCompatibleRoutesComponent,
       ),
-    title: 'IndiaWorks — Shared Job',
+    title: 'Jobleu — Shared Job',
     data: { renderMode: 'client' as const },
   },
   {
@@ -34,8 +34,24 @@ export const routes: Routes = [
       import('./features/candidate/configure-angular-app-links-universal-link-compatible-routes/configure-angular-app-links-universal-link-compatible-routes.component').then(
         (m) => m.ConfigureAngularAppLinksUniversalLinkCompatibleRoutesComponent,
       ),
-    title: 'IndiaWorks — Shared Job',
+    title: 'Jobleu — Shared Job',
     data: { renderMode: 'client' as const },
+  },
+  {
+    path: 'privacy',
+    loadComponent: () =>
+      import('./features/public/pages/privacy-policy/privacy-policy.component').then(
+        (m) => m.PrivacyPolicyComponent,
+      ),
+    title: 'Jobleu — Privacy Policy',
+  },
+  {
+    path: 'terms',
+    loadComponent: () =>
+      import('./features/public/pages/terms-of-service/terms-of-service.component').then(
+        (m) => m.TermsOfServiceComponent,
+      ),
+    title: 'Jobleu — Terms of Service',
   },
   {
     path: '',
@@ -45,6 +61,6 @@ export const routes: Routes = [
   {
     path: '**',
     component: NotFoundComponent,
-    title: 'IndiaWorks — Page not found',
+    title: 'Jobleu — Page not found',
   },
 ];

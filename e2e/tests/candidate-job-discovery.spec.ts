@@ -275,7 +275,7 @@ test.describe("Candidate Job Discovery Suite (IW8-170)", () => {
     await page.goto("/j/DRV101/courier-driver");
 
     // Route resolves successfully to universal link compatible shared job view
-    await expect(page).toHaveTitle(/IndiaWorks/i);
+    await expect(page).toHaveTitle("Jobleu — Shared Job");
     const body = page.locator("body");
     await expect(body).toBeVisible();
     await expect(body).not.toContainText(/Page not found/i);

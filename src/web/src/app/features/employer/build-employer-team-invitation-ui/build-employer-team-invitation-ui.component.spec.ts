@@ -386,9 +386,7 @@ describe('BuildEmployerTeamInvitationUiComponent', () => {
       const submit = component.onInviteSubmit();
 
       expect(component.vm().inviteLoading).toBe(true);
-      await new Promise((resolve) => setTimeout(resolve, 25));
-
-      const inviteOp = apolloTesting.expectOne('InviteMember');
+      const inviteOp = await vi.waitFor(() => apolloTesting.expectOne('InviteMember'));
       inviteOp.flush({
         data: {
           inviteMember: {
@@ -430,8 +428,7 @@ describe('BuildEmployerTeamInvitationUiComponent', () => {
 
       const submit = component.onInviteSubmit();
 
-      await new Promise((resolve) => setTimeout(resolve, 25));
-      const inviteOp = apolloTesting.expectOne('InviteMember');
+      const inviteOp = await vi.waitFor(() => apolloTesting.expectOne('InviteMember'));
       inviteOp.flush({
         data: {
           inviteMember: {
@@ -470,8 +467,7 @@ describe('BuildEmployerTeamInvitationUiComponent', () => {
 
       const submit = component.onInviteSubmit();
 
-      await new Promise((resolve) => setTimeout(resolve, 25));
-      const inviteOp = apolloTesting.expectOne('InviteMember');
+      const inviteOp = await vi.waitFor(() => apolloTesting.expectOne('InviteMember'));
       inviteOp.flush({
         errors: [{ message: 'GRAPHQL_ERROR' }],
       });

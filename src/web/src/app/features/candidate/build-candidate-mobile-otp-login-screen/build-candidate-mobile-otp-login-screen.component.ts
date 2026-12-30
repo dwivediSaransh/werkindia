@@ -7,8 +7,9 @@ import {
   OnInit,
   OnDestroy,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { JobleuBrandComponent } from '../../../shared/components/jobleu-brand/jobleu-brand.component';
 import {
   AuthService,
   RequestOtpRequest,
@@ -40,7 +41,7 @@ const PHONE_REGEX = /^[6-9]\d{9}$/;
 @Component({
   selector: 'app-build-candidate-mobile-otp-login-screen',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink, JobleuBrandComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './build-candidate-mobile-otp-login-screen.component.html',
   styleUrl: './build-candidate-mobile-otp-login-screen.component.scss',
