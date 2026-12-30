@@ -2,7 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { RouterTestingModule } from '@angular/router/testing';
 import { AuthSessionStore } from '../../../core/auth/auth-session.store';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
+import { Location } from '@angular/common';
 import { ApolloTestingModule, ApolloTestingController } from 'apollo-angular/testing';
 import { BuildEmployerBillingAndSubscriptionPageComponent } from './build-employer-billing-and-subscription-page.component';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -380,6 +381,65 @@ describe('BuildEmployerBillingAndSubscriptionPageComponent', () => {
       await pending;
       expect(component.vm().subscription).toEqual(original);
       expect(component.pendingCheckout()).toBe('synthetic-checkout');
+    });
+  });
+
+  describe('Razorpay return', () => {
+    const checkoutId = '55555555-5555-5555-5555-555555555555';
+
+    function startReturn() {
+      const reference = checkoutId.replaceAll('-', '');
+      const query = {
+        razorpay_payment_link_reference_id: reference,
+        razorpay_payment_link_status: 'paid',
+        razorpay_signature: 'test-only',
+      };
+      vi.spyOn(TestBed.inject(ActivatedRoute).snapshot, 'queryParamMap', 'get').mockReturnValue(
+        convertToParamMap(query),
+      );
+      const previousUrl = window.location.href;
+      window.history.replaceState(
+        {},
+        '',
+        '/employer/billing?view=history&' + new URLSearchParams(query),
+      );
+      const replaceState = vi
+        .spyOn(TestBed.inject(Location), 'replaceState')
+        .mockImplementation(() => {});
+      try {
+        fixture.detectChanges();
+      } finally {
+        window.history.replaceState({}, '', previousUrl);
+      }
+      expect(replaceState.mock.calls[0]?.slice(0, 2)).toEqual([
+        '/employer/billing?view=history',
+        '',
+      ]);
+      return apolloTesting.expectOne('ConfirmCheckout');
+    }
+
+    it('normalizes the callback reference and confirms with the owning organisation before showing success', async () => {
+      const reload = vi.spyOn(component, 'loadData').mockResolvedValue();
+      const request = startReturn();
+      expect(request.operation.variables).toEqual({
+        checkoutId,
+        organisationId: '44444444-4444-4444-4444-444444444444',
+      });
+      expect(component.checkoutState()).toBe('checking');
+      request.flush({ data: { confirmCheckout: { success: true } } });
+      await vi.waitFor(() => expect(component.checkoutState()).toBe('confirmed'));
+      expect(component.pendingCheckout()).toBeNull();
+      expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not treat the gateway paid flag as confirmation when the server still awaits capture', async () => {
+      vi.spyOn(component, 'loadData').mockResolvedValue();
+      const request = startReturn();
+      request.flush({
+        data: { confirmCheckout: { success: false, errorCode: 'PAYMENT_NOT_CAPTURED' } },
+      });
+      await vi.waitFor(() => expect(component.checkoutState()).toBe('pending'));
+      expect(component.pendingCheckout()).toBe(checkoutId);
     });
   });
 

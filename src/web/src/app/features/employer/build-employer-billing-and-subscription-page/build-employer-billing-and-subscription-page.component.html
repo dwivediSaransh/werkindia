@@ -1,18 +1,63 @@
 <div class="container py-4">
-  <h1>Plans and billing</h1>
-  <p>Your first job is free for one month. Additional postings require a paid plan.</p>
-  @if (pendingCheckout()) {
-    <div role="status">
-      <p>After completing checkout, return here to verify your payment.</p>
-      <button type="button" (click)="confirmPayment()" [disabled]="isActionLoading()">
-        Verify payment
-      </button>
-    </div>
+  <header class="billing-header">
+    <h1>Plans and billing</h1>
+    @if (!checkoutState() && subscription()?.status?.toLowerCase() !== 'active') {
+      <p>Your first job is free for one month. Additional postings require a paid plan.</p>
+    }
+  </header>
+  @if (checkoutState() || pendingCheckout()) {
+    <section class="checkout-status" [class.checkout-confirmed]="checkoutState() === 'confirmed'">
+      <div role="status">
+        @switch (checkoutState()) {
+          @case ('confirmed') {
+            <h2>Payment received</h2>
+            @if (subscription(); as current) {
+              @if (current.status.toLowerCase() === 'active') {
+                <p>
+                  Your {{ current.planName }} plan is active until
+                  {{ current.currentPeriodEnd | date: 'mediumDate' }}.
+                </p>
+              }
+            }
+          }
+          @case ('checking') {
+            <h2>Checking your payment</h2>
+            <p>We’re confirming the payment with Razorpay.</p>
+          }
+          @case ('pending') {
+            <h2>Payment confirmation pending</h2>
+            <p>Your plan will activate when the payment is confirmed.</p>
+          }
+          @case ('error') {
+            <h2>Payment status unavailable</h2>
+            <p>Check your payment history before starting another checkout.</p>
+          }
+          @default {
+            <h2>Checkout started</h2>
+            <p>If you’ve paid, check the status here.</p>
+          }
+        }
+      </div>
+      @if (pendingCheckout() && checkoutState() !== 'checking') {
+        <button
+          type="button"
+          class="btn btn-outline-primary"
+          (click)="confirmPayment()"
+          [disabled]="isActionLoading()"
+        >
+          Check payment status
+        </button>
+      } @else if (
+        checkoutState() === 'confirmed' && subscription()?.status?.toLowerCase() === 'active'
+      ) {
+        <a routerLink="/employer/create-job" class="btn btn-outline-primary">Create job</a>
+      }
+    </section>
   }
   @if (showSuccess() && errorMessage()) {
     <p role="alert">{{ errorMessage() }}</p>
   }
-  @if (showLoading()) {
+  @if (showLoading() && checkoutState() !== 'checking') {
     <div class="text-center py-5">
       <div class="spinner-border text-primary" role="status">
         <span class="visually-hidden">Loading...</span>
@@ -23,14 +68,17 @@
     <div class="alert alert-danger" role="alert">
       <i class="bi bi-exclamation-triangle me-2"></i>
       {{ errorMessage() }}
+      @if (!organisationId()) {
+        <a routerLink="/employer/organisation-setup">Choose an organisation</a>
+      }
     </div>
   } @else if (showSuccess()) {
-    <div class="row g-4">
+    <div class="billing-layout">
       <!-- Plans Section -->
       <div class="col-md-6">
         <div class="card h-100">
           <div class="card-header">
-            <h5 class="card-title mb-0">Subscription Plans</h5>
+            <h2 class="card-title mb-0">Subscription plans</h2>
           </div>
           <div class="card-body">
             @if (plans().length === 0) {
@@ -40,9 +88,9 @@
                 @for (plan of plans(); track plan.id) {
                   <div class="list-group-item d-flex justify-content-between align-items-start">
                     <div>
-                      <h6 class="mb-1">{{ plan.name }}</h6>
+                      <h3 class="plan-name">{{ plan.name }}</h3>
                       <p class="mb-1 text-muted small">{{ plan.description }}</p>
-                      <p>
+                      <p class="plan-price">
                         {{ formatPrice(plan.monthlyAmount)
                         }}{{
                           plan.monthlyAmount != null && plan.monthlyAmount > 0
@@ -59,7 +107,7 @@
                     </div>
                     @let sub = subscription();
                     @if (sub && sub.planId === plan.id) {
-                      <span class="badge bg-success rounded-pill">Current Plan</span>
+                      <span class="badge badge-success">Current plan</span>
                     } @else {
                       <button
                         type="button"
@@ -86,7 +134,7 @@
       <div class="col-md-6">
         <div class="card h-100">
           <div class="card-header">
-            <h5 class="card-title mb-0">Current Subscription</h5>
+            <h2 class="card-title mb-0">Current subscription</h2>
           </div>
           <div class="card-body">
             @if (!subscription()) {
@@ -139,11 +187,25 @@
         </div>
       </div>
 
-      <!-- Usage Section -->
-      <div class="col-12">
+      <!-- Invoice History Section -->
+      <div class="billing-wide">
         <div class="card mt-4">
           <div class="card-header">
-            <h5 class="card-title mb-0">Candidate Unlock Usage</h5>
+            <h2 class="card-title mb-0">Payments and invoices</h2>
+          </div>
+          <div class="card-body">
+            <app-build-invoice-history-section-on-employer-billing-page
+              [organisationId]="organisationId()"
+            ></app-build-invoice-history-section-on-employer-billing-page>
+          </div>
+        </div>
+      </div>
+
+      <!-- Usage Section -->
+      <div class="billing-wide">
+        <div class="card mt-4">
+          <div class="card-header">
+            <h2 class="card-title mb-0">Candidate unlock usage</h2>
           </div>
           <div class="card-body">
             @if (!usage()) {
@@ -178,17 +240,6 @@
                 }
               </div>
             }
-          </div>
-        </div>
-      </div>
-      <!-- Invoice History Section -->
-      <div class="col-12">
-        <div class="card mt-4">
-          <div class="card-header">
-            <h5 class="card-title mb-0">Invoice History</h5>
-          </div>
-          <div class="card-body">
-            <app-build-invoice-history-section-on-employer-billing-page></app-build-invoice-history-section-on-employer-billing-page>
           </div>
         </div>
       </div>
