@@ -13,7 +13,7 @@
         type="button"
         class="btn btn-primary"
         data-testid="schedule-interview-btn"
-        [disabled]="vm().isSubmitting"
+        [disabled]="vm().isSubmitting || vm().state !== 'ready'"
         (click)="openScheduleModal()"
       >
         <span class="icon">+</span> Schedule Interview
@@ -22,7 +22,7 @@
   </div>
 
   <!-- Error Alert -->
-  @if (vm().errorMessage) {
+  @if (vm().errorMessage && vm().activeAction === 'none') {
     <div class="alert alert-error" data-testid="interview-error-alert" role="alert">
       <div class="alert-content">
         @if (vm().errorCode) {
@@ -30,6 +30,11 @@
         }
         <span class="error-text">{{ vm().errorMessage }}</span>
       </div>
+      @if (vm().state === 'error' && vm().applicationId && vm().organisationId) {
+        <button type="button" class="btn btn-secondary" (click)="loadInterviews()">
+          Try again
+        </button>
+      }
       <button
         type="button"
         class="btn-close"
@@ -40,6 +45,12 @@
       </button>
     </div>
   }
+
+  <ng-template #actionError>
+    @if (vm().errorMessage; as message) {
+      <p class="alert alert-error" role="alert">{{ message }}</p>
+    }
+  </ng-template>
 
   <!-- Loading Skeleton -->
   @if (vm().state === 'loading') {
@@ -127,14 +138,12 @@
                     <polyline points="12 6 12 12 16 14" /></svg
                 ></span>
                 <span class="time-text" [attr.data-testid]="'interview-start-' + item.id">
-                  {{ item.scheduledStartAt | date: 'medium' }}
+                  {{ displayTime(item.scheduledStartAt, item) }}
                 </span>
                 @if (item.scheduledEndAt) {
-                  <span class="end-time"> - {{ item.scheduledEndAt | date: 'shortTime' }}</span>
+                  <span class="end-time">– {{ displayTime(item.scheduledEndAt, item) }}</span>
                 }
-                @if (item.timezone) {
-                  <span class="tz-badge">({{ item.timezone }})</span>
-                }
+                <span class="tz-badge">({{ interviewZone(item) }})</span>
               </div>
 
               @if (item.locationText) {
@@ -231,6 +240,7 @@
           </button>
         </div>
         <form (ngSubmit)="submitSchedule()" class="modal-body">
+          <ng-container *ngTemplateOutlet="actionError"></ng-container>
           <div class="form-group">
             <label for="schedule-type">Interview Type</label>
             <select
@@ -246,7 +256,7 @@
           </div>
 
           <div class="form-group">
-            <label for="schedule-start">Start Time *</label>
+            <label for="schedule-start">Start time ({{ scheduleTimezone }}) *</label>
             <input
               type="datetime-local"
               id="schedule-start"
@@ -258,7 +268,7 @@
           </div>
 
           <div class="form-group">
-            <label for="schedule-end">End Time</label>
+            <label for="schedule-end">End time ({{ scheduleTimezone }})</label>
             <input
               type="datetime-local"
               id="schedule-end"
@@ -332,8 +342,9 @@
           </button>
         </div>
         <form (ngSubmit)="submitReschedule()" class="modal-body">
+          <ng-container *ngTemplateOutlet="actionError"></ng-container>
           <div class="form-group">
-            <label for="reschedule-start">New Start Time *</label>
+            <label for="reschedule-start">New start time ({{ rescheduleTimezone }}) *</label>
             <input
               type="datetime-local"
               id="reschedule-start"
@@ -345,7 +356,7 @@
           </div>
 
           <div class="form-group">
-            <label for="reschedule-end">New End Time</label>
+            <label for="reschedule-end">New end time ({{ rescheduleTimezone }})</label>
             <input
               type="datetime-local"
               id="reschedule-end"
@@ -418,6 +429,7 @@
           </button>
         </div>
         <form (ngSubmit)="submitCancel()" class="modal-body">
+          <ng-container *ngTemplateOutlet="actionError"></ng-container>
           <p class="confirm-text">
             Are you sure you want to cancel this interview? This action cannot be undone.
           </p>
@@ -473,6 +485,7 @@
           </button>
         </div>
         <form (ngSubmit)="submitComplete()" class="modal-body">
+          <ng-container *ngTemplateOutlet="actionError"></ng-container>
           <div class="form-group">
             <label for="complete-outcome">Interview Outcome</label>
             <select

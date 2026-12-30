@@ -7,7 +7,7 @@ import {
   computed,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import {
@@ -75,7 +75,7 @@ export const CRM_STAGE_OPTIONS = [
 @Component({
   selector: 'iw-build-employer-applicants-list-with-masked-cards',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './build-employer-applicants-list-with-masked-cards.component.html',
   styleUrl: './build-employer-applicants-list-with-masked-cards.component.scss',

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { Apollo } from 'apollo-angular';
+import { CombinedGraphQLErrors } from '@apollo/client/errors';
 import { firstValueFrom } from 'rxjs';
 import {
   Interview,
@@ -16,6 +17,7 @@ import {
   CancelInterviewInput,
   CompleteInterviewInput,
 } from './interview.operations';
+import { interviewFormTime, interviewUtcTime, storedInterviewTimeZone } from './interview-time';
 
 export type ActionModalType = 'none' | 'schedule' | 'reschedule' | 'cancel' | 'complete';
 
@@ -118,8 +120,9 @@ export class ExposeInterviewGraphqlOperationsAndEmployerUiComponent implements O
     } else {
       this.vm.update((s) => ({
         ...s,
-        state: 'ready',
-        interviews: [],
+        state: 'error',
+        errorCode: 'CONTEXT_REQUIRED',
+        errorMessage: 'Open interviews from an application in your organisation.',
       }));
     }
   }
@@ -139,17 +142,17 @@ export class ExposeInterviewGraphqlOperationsAndEmployerUiComponent implements O
         }),
       );
 
-      this.vm.update((s) => ({
-        ...s,
-        state: 'ready',
-        interviews: response.data?.interviews || [],
-      }));
+      const interviews = response.data?.interviews;
+      if (response.error) throw response.error;
+      if (!interviews) throw new Error();
+      this.vm.update((s) => ({ ...s, state: 'ready', interviews }));
     } catch (err: unknown) {
-      this.handleError(err, 'Failed to load interviews.');
+      this.handleError(err, 'Failed to load interviews.', true);
     }
   }
 
   openScheduleModal(): void {
+    if (this.vm().state !== 'ready' || this.vm().isSubmitting) return;
     this.scheduleType = 'VIDEO';
     this.scheduleStartAt = '';
     this.scheduleEndAt = '';
@@ -166,11 +169,11 @@ export class ExposeInterviewGraphqlOperationsAndEmployerUiComponent implements O
   }
 
   openRescheduleModal(interview: Interview): void {
-    this.rescheduleStartAt = interview.scheduledStartAt
-      ? interview.scheduledStartAt.slice(0, 16)
+    this.rescheduleTimezone = storedInterviewTimeZone(interview.timezone);
+    this.rescheduleStartAt = interviewFormTime(interview.scheduledStartAt, this.rescheduleTimezone);
+    this.rescheduleEndAt = interview.scheduledEndAt
+      ? interviewFormTime(interview.scheduledEndAt, this.rescheduleTimezone)
       : '';
-    this.rescheduleEndAt = interview.scheduledEndAt ? interview.scheduledEndAt.slice(0, 16) : '';
-    this.rescheduleTimezone = interview.timezone || 'Asia/Kolkata';
     this.rescheduleLocationText = interview.locationText || '';
     this.rescheduleNotes = '';
     this.vm.update((s) => ({
@@ -206,7 +209,16 @@ export class ExposeInterviewGraphqlOperationsAndEmployerUiComponent implements O
   }
 
   closeActionModal(): void {
+    if (this.vm().isSubmitting) return;
     this.vm.update((s) => ({ ...s, activeAction: 'none', selectedInterview: null }));
+  }
+
+  interviewZone(interview: Interview): string {
+    return storedInterviewTimeZone(interview.timezone);
+  }
+
+  displayTime(value: string, interview: Interview): string {
+    return interviewFormTime(value, this.interviewZone(interview)).replace('T', ' ');
   }
 
   async submitSchedule(): Promise<void> {
@@ -222,6 +234,13 @@ export class ExposeInterviewGraphqlOperationsAndEmployerUiComponent implements O
     }
 
     const { organisationId, applicationId } = this.vm();
+    if (!organisationId || !applicationId) return;
+    const range = this.readTimeRange(
+      this.scheduleStartAt,
+      this.scheduleEndAt,
+      this.scheduleTimezone,
+    );
+    if (!range) return;
     this.vm.update((s) => ({ ...s, isSubmitting: true, errorCode: null, errorMessage: null }));
 
     try {
@@ -229,8 +248,7 @@ export class ExposeInterviewGraphqlOperationsAndEmployerUiComponent implements O
         organisationId,
         applicationId,
         interviewType: this.scheduleType,
-        startAt: new Date(this.scheduleStartAt).toISOString(),
-        endAt: this.scheduleEndAt ? new Date(this.scheduleEndAt).toISOString() : null,
+        ...range,
         timezone: this.scheduleTimezone || null,
         locationText: this.scheduleLocationText.trim() || null,
         notes: this.scheduleNotes.trim() || null,
@@ -244,11 +262,13 @@ export class ExposeInterviewGraphqlOperationsAndEmployerUiComponent implements O
       );
 
       const created = result.data?.scheduleInterview;
+      if (result.error) throw result.error;
+      if (!created) throw new Error();
       this.vm.update((s) => ({
         ...s,
         isSubmitting: false,
         activeAction: 'none',
-        interviews: created ? [...s.interviews, created] : s.interviews,
+        interviews: [...s.interviews, created],
       }));
     } catch (err: unknown) {
       this.handleError(err, 'Failed to schedule interview.');
@@ -271,14 +291,19 @@ export class ExposeInterviewGraphqlOperationsAndEmployerUiComponent implements O
     }
 
     const { organisationId } = this.vm();
+    const range = this.readTimeRange(
+      this.rescheduleStartAt,
+      this.rescheduleEndAt,
+      this.rescheduleTimezone,
+    );
+    if (!range) return;
     this.vm.update((s) => ({ ...s, isSubmitting: true, errorCode: null, errorMessage: null }));
 
     try {
       const input: RescheduleInterviewInput = {
         organisationId,
         interviewId: interview.id,
-        startAt: new Date(this.rescheduleStartAt).toISOString(),
-        endAt: this.rescheduleEndAt ? new Date(this.rescheduleEndAt).toISOString() : null,
+        ...range,
         timezone: this.rescheduleTimezone || null,
         locationText: this.rescheduleLocationText.trim() || null,
         notes: this.rescheduleNotes.trim() || null,
@@ -292,14 +317,14 @@ export class ExposeInterviewGraphqlOperationsAndEmployerUiComponent implements O
       );
 
       const updated = result.data?.rescheduleInterview;
+      if (result.error) throw result.error;
+      if (!updated) throw new Error();
       this.vm.update((s) => ({
         ...s,
         isSubmitting: false,
         activeAction: 'none',
         selectedInterview: null,
-        interviews: updated
-          ? s.interviews.map((i) => (i.id === updated.id ? updated : i))
-          : s.interviews,
+        interviews: s.interviews.map((i) => (i.id === updated.id ? updated : i)),
       }));
     } catch (err: unknown) {
       this.handleError(err, 'Failed to reschedule interview.');
@@ -330,14 +355,14 @@ export class ExposeInterviewGraphqlOperationsAndEmployerUiComponent implements O
       );
 
       const updated = result.data?.cancelInterview;
+      if (result.error) throw result.error;
+      if (!updated) throw new Error();
       this.vm.update((s) => ({
         ...s,
         isSubmitting: false,
         activeAction: 'none',
         selectedInterview: null,
-        interviews: updated
-          ? s.interviews.map((i) => (i.id === updated.id ? updated : i))
-          : s.interviews,
+        interviews: s.interviews.map((i) => (i.id === updated.id ? updated : i)),
       }));
     } catch (err: unknown) {
       this.handleError(err, 'Failed to cancel interview.');
@@ -369,48 +394,49 @@ export class ExposeInterviewGraphqlOperationsAndEmployerUiComponent implements O
       );
 
       const updated = result.data?.completeInterview;
+      if (result.error) throw result.error;
+      if (!updated) throw new Error();
       this.vm.update((s) => ({
         ...s,
         isSubmitting: false,
         activeAction: 'none',
         selectedInterview: null,
-        interviews: updated
-          ? s.interviews.map((i) => (i.id === updated.id ? updated : i))
-          : s.interviews,
+        interviews: s.interviews.map((i) => (i.id === updated.id ? updated : i)),
       }));
     } catch (err: unknown) {
       this.handleError(err, 'Failed to complete interview.');
     }
   }
 
-  private handleError(err: unknown, fallbackMessage: string): void {
-    let code = 'OPERATION_FAILED';
-    let message = fallbackMessage;
-
-    if (err && typeof err === 'object') {
-      const errorObj = err as Record<string, unknown>;
-      if (Array.isArray(errorObj['graphQLErrors']) && errorObj['graphQLErrors'].length > 0) {
-        const gqlErr = errorObj['graphQLErrors'][0] as Record<string, unknown>;
-        message = (gqlErr['message'] as string) || fallbackMessage;
-        const extensions = gqlErr['extensions'] as Record<string, unknown> | undefined;
-        if (extensions?.['code']) {
-          code = extensions['code'] as string;
-        }
-      } else if (errorObj['message']) {
-        message = errorObj['message'] as string;
-        if (message.includes('FORBIDDEN')) code = 'FORBIDDEN';
-        else if (message.includes('VALIDATION_FAILED')) code = 'VALIDATION_FAILED';
-        else if (message.includes('CONFLICT')) code = 'CONFLICT';
-        else if (message.includes('NOT_FOUND')) code = 'NOT_FOUND';
-      }
+  private readTimeRange(start: string, end: string, zone: string) {
+    const startAt = interviewUtcTime(start, zone);
+    const endAt = end ? interviewUtcTime(end, zone) : null;
+    if (!startAt || (end && !endAt)) {
+      this.showTimeError(`Choose an unambiguous interview time in ${zone}.`);
+      return null;
     }
+    if (endAt && endAt < startAt) {
+      this.showTimeError('End time cannot be earlier than start time.');
+      return null;
+    }
+    return { startAt, endAt };
+  }
 
+  private showTimeError(errorMessage: string): void {
+    this.vm.update((s) => ({ ...s, errorCode: 'VALIDATION_FAILED', errorMessage }));
+  }
+
+  private handleError(err: unknown, fallbackMessage: string, loadFailed = false): void {
+    const code = CombinedGraphQLErrors.is(err) ? err.errors[0]?.extensions?.['code'] : null;
     this.vm.update((s) => ({
       ...s,
       isSubmitting: false,
-      state: s.interviews.length > 0 ? 'ready' : 'error',
-      errorCode: code,
-      errorMessage: message,
+      state: loadFailed ? 'error' : s.state,
+      errorCode: typeof code === 'string' ? code : 'OPERATION_FAILED',
+      errorMessage:
+        code === 'FORBIDDEN' || code === 'UNAUTHENTICATED'
+          ? 'You don’t have access to interviews for this application.'
+          : fallbackMessage,
     }));
   }
 
@@ -424,13 +450,11 @@ export class ExposeInterviewGraphqlOperationsAndEmployerUiComponent implements O
       const session = localStorage.getItem('indiaworks_session');
       if (session) {
         const parsed = JSON.parse(session);
-        return (
-          parsed.organisationId ?? parsed.organisation_id ?? '11111111-1111-1111-1111-111111111111'
-        );
+        return parsed.organisationId ?? parsed.organisation_id ?? '';
       }
     } catch {
       // fallback
     }
-    return '11111111-1111-1111-1111-111111111111';
+    return '';
   }
 }
