@@ -20,6 +20,7 @@ using CandidateQueries = IndiaWorks.Api.GraphQL.E06.ExposeQueries;
 using CandidateMutations = IndiaWorks.Api.GraphQL.E06.ExposeMutations;
 using IndiaWorks.Api.GraphQL.E07;
 using IndiaWorks.Api.GraphQL.E07.Types;
+using IndiaWorks.Api.Health;
 using IndiaWorks.Api.Options;
 using IndiaWorks.Api.Routing;
 using IndiaWorks.Api.Rest.E01;
@@ -28,6 +29,9 @@ using IndiaWorks.Application;
 using IndiaWorks.Contracts.Health;
 using IndiaWorks.Domain;
 using IndiaWorks.Infrastructure;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 var employerEmailConfigurationFile = builder.Configuration["IndiaWorks:EmployerEmail:ConfigurationFile"];
@@ -64,7 +68,10 @@ builder.Services
     .ValidateOnStart();
 
 builder.Services.AddProblemDetails();
-builder.Services.AddHealthChecks();
+builder.Services.AddHealthChecks().AddCheck<DatabaseReadinessCheck>(
+    "sql-schema",
+    tags: [DatabaseReadinessCheck.Tag],
+    timeout: TimeSpan.FromSeconds(3));
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
@@ -255,23 +262,9 @@ app.UseMiddleware<AccessTokenMiddleware>();
 
 app.MapGet("/", () => Results.Redirect("/health"))
     .WithName("IndiaWorks.Root");
-app.MapGet("/ready", (Microsoft.Extensions.Options.IOptions<IndiaWorksApiOptions> options) =>
-{
-    var value = options.Value;
-    return Results.Ok(new ServiceReadinessResponse(
-        value.ServiceName,
-        "ready",
-        value.ArchitectureBaseline));
-}).WithName(ApiEndpointNames.Readiness);
-app.MapGet("/health/ready", (Microsoft.Extensions.Options.IOptions<IndiaWorksApiOptions> options) =>
-{
-    var value = options.Value;
-    return Results.Ok(new ServiceReadinessResponse(
-        value.ServiceName,
-        "ready",
-        value.ArchitectureBaseline));
-});
-app.MapHealthChecks("/health")
+app.MapGet("/ready", GetReadinessAsync).WithName(ApiEndpointNames.Readiness);
+app.MapGet("/health/ready", GetReadinessAsync);
+app.MapHealthChecks("/health", new HealthCheckOptions { Predicate = _ => false })
     .WithName(ApiEndpointNames.Health);
 
 app.MapAuthOtpEndpoints();
@@ -286,6 +279,22 @@ if (builder.Environment.IsDevelopment())
 }
 
 app.Run();
+
+static async Task<IResult> GetReadinessAsync(
+    IOptions<IndiaWorksApiOptions> options,
+    HealthCheckService checks,
+    HttpContext context)
+{
+    var report = await checks.CheckHealthAsync(
+        check => check.Tags.Contains(DatabaseReadinessCheck.Tag), context.RequestAborted);
+    var ready = report.Status == HealthStatus.Healthy;
+    var response = new ServiceReadinessResponse(
+        options.Value.ServiceName,
+        ready ? "ready" : "not-ready",
+        options.Value.ArchitectureBaseline);
+    context.Response.Headers.CacheControl = "no-store";
+    return Results.Json(response, statusCode: ready ? StatusCodes.Status200OK : StatusCodes.Status503ServiceUnavailable);
+}
 
 public partial class Program { }
 

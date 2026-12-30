@@ -8,11 +8,13 @@ using Microsoft.EntityFrameworkCore;
 namespace IndiaWorks.IntegrationTests.Database.E04;
 public sealed class PaymentCheckoutStoreTests(SqlServerContainerFixture database) : IClassFixture<SqlServerContainerFixture>
 {
+    private AppDbContext Context() => new(new DbContextOptionsBuilder<AppDbContext>()
+        .UseSqlServer(database.ConnectionString).Options);
+
     [Fact]
     public async Task ConcurrentCheckoutAndCaptureAreDurableIdempotentAndPreserveTheQuotedPrice()
     {
-        AppDbContext Context() => new(new DbContextOptionsBuilder<AppDbContext>()
-            .UseSqlServer(database.ConnectionString).Options);
+        database.ResetDatabase();
 
         Guid organisationId; Guid versionId;
         await using (var db = Context())
@@ -46,14 +48,46 @@ public sealed class PaymentCheckoutStoreTests(SqlServerContainerFixture database
         var results = await Task.WhenAll(Capture(), Capture()); Assert.All(results, result => Assert.True(result));
         await using (var db = Context())
         {
+            var store = new EfSubscriptionCheckoutStore(db);
+            var mismatchedReplay = await store.ActivateAsync(checkoutId, "pay_unequal_synthetic", paidAt, default);
+            Assert.False(mismatchedReplay);
             Assert.Equal(1, await db.PaymentTransactions.CountAsync());
             var subscription = await db.OrganisationSubscriptions.SingleAsync();
             Assert.Equal(versionId, subscription.PlanId); Assert.Equal(SubscriptionStatus.Active, subscription.Status);
             Assert.True(Math.Abs((subscription.CurrentPeriodEnd - paidAt.AddMonths(1)).TotalMilliseconds) < 1);
-            Assert.Equal(99m, (await db.PaymentTransactions.SingleAsync()).Amount);
+            var receipt = await db.PaymentTransactions.SingleAsync();
+            Assert.Equal(99m, receipt.Amount);
+            Assert.Equal("pay_synthetic", receipt.ProviderTransactionId);
             var version = await db.SubscriptionPlanVersions.SingleAsync(v => v.Id == versionId);
             var blocked = await new EfSubscriptionCheckoutStore(db).ClaimAsync(organisationId, version, default);
             Assert.Null(blocked.Checkout); Assert.Equal("PAID_PLAN_ALREADY_ACTIVE", blocked.ErrorCode);
         }
+    }
+
+    [Fact]
+    public async Task CaptureAfterCheckoutClosureDoesNotWriteAnEntitlementOrReceipt()
+    {
+        database.ResetDatabase();
+        await using var db = Context();
+        await db.Database.MigrateAsync();
+        var organisation = Organisation.Create("Synthetic checkout employer");
+        var plan = SubscriptionPlan.Create("STARTER", "Starter");
+        var version = plan.AddVersion(BillingInterval.Monthly, "INR", 99m);
+        db.Add(organisation);
+        db.Add(plan);
+        await db.SaveChangesAsync();
+
+        var store = new EfSubscriptionCheckoutStore(db);
+        var claim = await store.ClaimAsync(organisation.Id, version, default);
+        var checkout = Assert.IsType<PaymentCheckout>(claim.Checkout);
+        await store.SaveCreationAsync(checkout.Id, new(true, "plink_closed_test", "https://rzp.io/rzp/closed"), default);
+        await store.CloseUnpaidAsync(checkout.Id, default);
+
+        var activated = await store.ActivateAsync(checkout.Id, "pay_closed_test", DateTime.UtcNow, default);
+
+        Assert.False(activated);
+        Assert.Equal("Expired", (await store.GetAsync(checkout.Id, default))!.Status);
+        Assert.Empty(await db.PaymentTransactions.ToListAsync());
+        Assert.Empty(await db.OrganisationSubscriptions.ToListAsync());
     }
 }

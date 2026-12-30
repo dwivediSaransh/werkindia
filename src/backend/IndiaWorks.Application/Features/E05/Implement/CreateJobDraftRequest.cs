@@ -16,6 +16,7 @@ namespace IndiaWorks.Application.Features.E05.Implement;
 /// <param name="VacancyCount">Optional number of vacancies (must be positive).</param>
 /// <param name="Urgency">Urgency level (default Normal).</param>
 /// <param name="ExpiresAt">Optional expiry date for the posting.</param>
+/// <param name="Locations">Optional ordered locations. The first entry is primary.</param>
 public sealed record CreateJobDraftRequest(
     Guid OrganisationId,
     Guid CallerUserAccountId,
@@ -27,4 +28,5 @@ public sealed record CreateJobDraftRequest(
     long? WorkContextId = null,
     int? VacancyCount = null,
     Urgency Urgency = Urgency.Normal,
-    DateTime? ExpiresAt = null);
+    DateTime? ExpiresAt = null,
+    IReadOnlyList<DraftJobLocationInput>? Locations = null);

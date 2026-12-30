@@ -5,11 +5,12 @@ import {
   signal,
   computed,
   OnInit,
-  OnDestroy,
+  PLATFORM_ID,
   ViewChild,
 } from '@angular/core';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink, CanDeactivate } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Apollo, gql } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { AuthSessionStore } from '../../../core/auth/auth-session.store';
@@ -45,6 +46,8 @@ interface DraftRecord {
   currentStep: StepId;
   savedAt: string;
   isNew: boolean;
+  ownerId?: string;
+  organisationId?: string;
   input?: JobDescriptionDraftInput;
 }
 
@@ -73,7 +76,6 @@ const WIZARD_STEPS: WizardStep[] = [
 
 const DRAFT_STORAGE_KEY = 'indiaworks_job_draft_id';
 const DRAFTS_LIST_KEY = 'indiaworks_job_drafts';
-const DIRTY_FLAG_KEY = 'indiaworks_job_draft_dirty';
 
 // ── Component ──────────────────────────────────────────────────────────────
 
@@ -84,11 +86,23 @@ const DIRTY_FLAG_KEY = 'indiaworks_job_draft_dirty';
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './create-angular-employer-job-wizard-shell.component.html',
   styleUrl: './create-angular-employer-job-wizard-shell.component.scss',
+  host: { '(window:beforeunload)': 'onBeforeUnload($event)' },
 })
-export class CreateAngularEmployerJobWizardShellComponent implements OnInit, OnDestroy {
+export class CreateAngularEmployerJobWizardShellComponent implements OnInit {
   private readonly apollo = inject(Apollo);
   private readonly router = inject(Router);
   private readonly session = inject(AuthSessionStore);
+  private readonly browser = isPlatformBrowser(inject(PLATFORM_ID))
+    ? inject(DOCUMENT).defaultView
+    : null;
+
+  private get storage(): Storage | null {
+    try {
+      return this.browser?.localStorage ?? null;
+    } catch {
+      return null;
+    }
+  }
   @ViewChild(BuildJobDescriptionPreviewAndSaveDraftStepComponent)
   descriptionStep?: BuildJobDescriptionPreviewAndSaveDraftStepComponent;
   readonly organisations = signal<Array<{ id: string; legalName: string }>>([]);
@@ -157,11 +171,11 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit, OnD
   // ── Lifecycle ───────────────────────────────────────────────────────────
 
   ngOnInit(): void {
-    this.loadDrafts();
     void this.loadReferences();
   }
 
   private async loadReferences(): Promise<void> {
+    this.vm.update((v) => ({ ...v, state: 'loading', errorCode: null, errorMessage: null }));
     try {
       const result = await firstValueFrom(
         this.apollo.query<{
@@ -186,12 +200,18 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit, OnD
       if (!result.data || result.error) throw new Error('REFERENCE_DATA_UNAVAILABLE');
       this.organisations.set(result.data.myOrganisations);
       this.roles.set(result.data.roles);
-      const stored = JSON.parse(localStorage.getItem('indiaworks_session') ?? '{}');
+      const preferredOrganisation = this.readStored<{ organisationId?: string }>(
+        'indiaworks_session',
+      )?.organisationId;
       this.organisationId =
-        this.organisations().find((org) => org.id === stored.organisationId)?.id ??
+        this.organisations().find((org) => org.id === preferredOrganisation)?.id ??
         this.organisations()[0]?.id ??
         '';
-      if (!this.organisationId) await this.router.navigate(['/employer/organisation-setup']);
+      if (!this.organisationId) {
+        await this.router.navigate(['/employer/organisation-setup']);
+        return;
+      }
+      this.loadDrafts();
     } catch {
       this.vm.update((v) => ({
         ...v,
@@ -235,7 +255,7 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit, OnD
   }
 
   onDraftSaved(result: JobDraftSaveResult): void {
-    localStorage.setItem(
+    this.writeStored(
       'indiaworks_session',
       JSON.stringify({ userId: this.session.userId(), organisationId: this.organisationId }),
     );
@@ -262,39 +282,47 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit, OnD
       },
     ]);
     this.persistDraftId();
-    this.persistDirtyState();
-  }
-
-  ngOnDestroy(): void {
-    // Persist dirty state before cleanup
-    this.persistDirtyState();
   }
 
   // ── CanDeactivate guard ─────────────────────────────────────────────────
 
   canDeactivate(): boolean {
-    if (this.vm().isDirty && this.vm().state === 'wizard') {
-      return window.confirm(
-        'You have unsaved changes. Are you sure you want to leave? Your draft will be preserved.',
-      );
-    }
-    return true;
+    if (!this.session.isAuthenticated()) return true;
+    if (this.isSaving()) return false;
+    return (
+      !this.hasUnsavedChanges() ||
+      this.browser?.confirm('Leave this draft and discard changes made since the last save?') ===
+        true
+    );
+  }
+
+  private isSaving(): boolean {
+    return this.submitLoading() || this.descriptionStep?.submitLoading?.() === true;
+  }
+
+  private hasUnsavedChanges(): boolean {
+    const descriptionStep = this.descriptionStep;
+    return (
+      this.vm().isDirty ||
+      (this.showWizard() &&
+        descriptionStep?.showForm?.() === true &&
+        (descriptionStep.title() !== this.title ||
+          descriptionStep.description() !== this.description))
+    );
   }
 
   // ── Draft persistence ───────────────────────────────────────────────────
 
   private loadDrafts(): void {
     try {
-      const stored = localStorage.getItem(DRAFTS_LIST_KEY);
-      const drafts: DraftRecord[] = stored ? JSON.parse(stored) : [];
-      const savedDraftId = localStorage.getItem(DRAFT_STORAGE_KEY);
-      const isDirty = localStorage.getItem(DIRTY_FLAG_KEY) === 'true';
+      const drafts = this.readStoredDrafts().filter((draft) => this.canResume(draft));
+      const savedDraftId = this.storage?.getItem(DRAFT_STORAGE_KEY) ?? null;
 
       this.vm.update((v) => ({
         ...v,
         drafts,
-        draftId: savedDraftId,
-        isDirty,
+        draftId: drafts.some((draft) => draft.draftId === savedDraftId) ? savedDraftId : null,
+        isDirty: false,
         hasDrafts: drafts.length > 0,
         state: drafts.length > 0 ? 'draft-picker' : 'wizard',
       }));
@@ -304,25 +332,50 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit, OnD
   }
 
   private persistDraftId(): void {
-    const draftId = this.vm().draftId;
-    if (draftId) {
-      localStorage.setItem(DRAFT_STORAGE_KEY, draftId);
-    } else {
-      localStorage.removeItem(DRAFT_STORAGE_KEY);
-    }
-  }
-
-  private persistDirtyState(): void {
-    if (this.vm().isDirty) {
-      localStorage.setItem(DIRTY_FLAG_KEY, 'true');
-    } else {
-      localStorage.removeItem(DIRTY_FLAG_KEY);
-    }
+    this.writeStored(DRAFT_STORAGE_KEY, this.vm().draftId);
   }
 
   private saveDraftsList(drafts: DraftRecord[]): void {
-    localStorage.setItem(DRAFTS_LIST_KEY, JSON.stringify(drafts));
+    const unavailable = this.readStoredDrafts().filter((draft) => !this.canResume(draft));
+    this.writeStored(DRAFTS_LIST_KEY, JSON.stringify([...unavailable, ...drafts]));
     this.vm.update((v) => ({ ...v, drafts, hasDrafts: drafts.length > 0 }));
+  }
+
+  private readStored<T>(key: string): T | undefined {
+    try {
+      const stored = this.storage?.getItem(key);
+      if (!stored) return undefined;
+      return JSON.parse(stored) as T;
+    } catch {
+      return undefined;
+    }
+  }
+
+  private writeStored(key: string, value: string | null): void {
+    try {
+      if (value === null) this.storage?.removeItem(key);
+      else this.storage?.setItem(key, value);
+    } catch {
+      // A browser cache failure does not invalidate a server-saved draft.
+    }
+  }
+
+  private readStoredDrafts(): DraftRecord[] {
+    const stored = this.readStored<DraftRecord[]>(DRAFTS_LIST_KEY);
+    return Array.isArray(stored)
+      ? stored.filter((draft) => typeof draft?.draftId === 'string')
+      : [];
+  }
+
+  private canResume(draft: DraftRecord): boolean {
+    const userId = this.session.userId();
+    const ownerId = draft.input?.callerUserAccountId ?? draft.ownerId;
+    const organisationId = draft.input?.organisationId ?? draft.organisationId;
+    return (
+      !!userId &&
+      ownerId === userId &&
+      this.organisations().some((org) => org.id === organisationId)
+    );
   }
 
   // ── Draft actions ───────────────────────────────────────────────────────
@@ -334,7 +387,15 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit, OnD
 
     const drafts: DraftRecord[] = [
       ...this.vm().drafts,
-      { draftId, title, currentStep: 'role', savedAt: now, isNew: true },
+      {
+        draftId,
+        title,
+        currentStep: 'role',
+        savedAt: now,
+        isNew: true,
+        ownerId: this.session.userId() ?? undefined,
+        organisationId: this.organisationId,
+      },
     ];
 
     this.saveDraftsList(drafts);
@@ -343,31 +404,18 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit, OnD
 
   onSelectDraft(draftId: string): void {
     const draft = this.vm().drafts.find((d) => d.draftId === draftId);
-    if (!draft) return;
-
-    this.vm.update((v) => ({
-      ...v,
-      selectedDraftId: draftId,
-      currentStep: draft.currentStep,
-      isDirty: false,
-      errorCode: null,
-      errorMessage: null,
-    }));
-
-    this.resumeDraft(draftId);
+    if (!draft || !this.canResume(draft)) return;
+    this.resumeDraft(draft);
   }
 
   onResumeDraft(): void {
     const draftId = this.vm().selectedDraftId ?? this.vm().draftId;
-    if (!draftId) return;
-    this.resumeDraft(draftId);
+    const draft = this.vm().drafts.find((item) => item.draftId === draftId);
+    if (draft && this.canResume(draft)) this.resumeDraft(draft);
   }
 
   onStartNewWizard(): void {
-    this.title = '';
-    this.description = '';
-    this.roleId = 0;
-    this.vacancyCount = 1;
+    this.resetFields();
     this.vm.update((v) => ({
       ...v,
       state: 'wizard',
@@ -379,8 +427,7 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit, OnD
       selectedDraftId: null,
       newDraftTitle: '',
     }));
-    localStorage.removeItem(DRAFT_STORAGE_KEY);
-    localStorage.removeItem(DIRTY_FLAG_KEY);
+    this.persistDraftId();
   }
 
   // ── Step navigation ─────────────────────────────────────────────────────
@@ -421,6 +468,7 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit, OnD
   }
 
   onBackStep(): void {
+    if (this.isSaving()) return;
     this.validationMessage.set(null);
     if (this.vm().currentStep === 'preview') {
       this.descriptionStep?.onBackToDescription();
@@ -435,6 +483,7 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit, OnD
   }
 
   onStepClick(stepId: StepId): void {
+    if (this.isSaving()) return;
     this.validationMessage.set(null);
     if (stepId === 'description' && this.vm().currentStep === 'preview') {
       this.descriptionStep?.onBackToDescription();
@@ -473,7 +522,10 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit, OnD
 
   onRetryFromError(): void {
     if (this.vm().state === 'error') {
-      if (this.vm().errorCode === 'REFERENCE_DATA_UNAVAILABLE') void this.loadReferences();
+      if (this.vm().errorCode === 'REFERENCE_DATA_UNAVAILABLE') {
+        void this.loadReferences();
+        return;
+      }
       this.vm.update((v) => ({
         ...v,
         state: 'wizard',
@@ -493,13 +545,13 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit, OnD
       errorMessage: null,
       selectedDraftId: null,
     }));
-    localStorage.removeItem(DRAFT_STORAGE_KEY);
-    localStorage.removeItem(DIRTY_FLAG_KEY);
+    this.persistDraftId();
   }
 
   // ── Private helpers ─────────────────────────────────────────────────────
 
   private startDraft(draftId: string, title: string): void {
+    this.resetFields(title);
     this.vm.update((v) => ({
       ...v,
       state: 'wizard',
@@ -511,11 +563,20 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit, OnD
       newDraftTitle: '',
     }));
     this.persistDraftId();
-    localStorage.removeItem(DIRTY_FLAG_KEY);
   }
 
-  private resumeDraft(draftId: string): void {
-    const input = this.vm().drafts.find((draft) => draft.draftId === draftId)?.input;
+  private resetFields(title = ''): void {
+    this.title = title;
+    this.description = '';
+    this.roleId = 0;
+    this.engagementMode = 'FullTime';
+    this.vacancyCount = 1;
+    this.validationMessage.set(null);
+  }
+
+  private resumeDraft(draft: DraftRecord): void {
+    this.resetFields(draft.title);
+    const input = draft.input;
     if (input) {
       this.organisationId = input.organisationId;
       this.title = input.title;
@@ -527,13 +588,17 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit, OnD
     this.vm.update((v) => ({
       ...v,
       state: 'wizard',
-      draftId,
+      draftId: draft.draftId,
+      selectedDraftId: draft.draftId,
+      currentStep:
+        input && WIZARD_STEPS.some((step) => step.id === draft.currentStep)
+          ? draft.currentStep
+          : 'role',
       isDirty: false,
       errorCode: null,
       errorMessage: null,
     }));
     this.persistDraftId();
-    localStorage.removeItem(DIRTY_FLAG_KEY);
   }
 
   private persistDraftState(): void {
@@ -544,17 +609,13 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit, OnD
     if (this.vm().draftId) {
       this.saveDraftsList(drafts);
     }
-    this.persistDirtyState();
   }
 
   // ── Unsaved-change protection ───────────────────────────────────────────
 
-  private readonly beforeUnloadHandler = (e: BeforeUnloadEvent): string | null => {
-    if (this.vm().isDirty && this.vm().state === 'wizard') {
-      e.preventDefault();
-      e.returnValue = 'You have unsaved changes.';
-      return 'You have unsaved changes.';
-    }
-    return null;
-  };
+  onBeforeUnload(event: BeforeUnloadEvent): void {
+    if (!this.hasUnsavedChanges() && !this.isSaving()) return;
+    event.preventDefault();
+    event.returnValue = '';
+  }
 }

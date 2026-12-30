@@ -50,6 +50,7 @@ public sealed class EfSubscriptionCheckoutStore(AppDbContext db) : ISubscription
         {
             var checkout = await db.Set<PaymentCheckout>().SingleAsync(x => x.Id == id, ct);
             if (checkout.Status == "Paid") return checkout.ProviderPaymentId == paymentId;
+            if (checkout.Status != "Open" || string.IsNullOrWhiteSpace(paymentId)) return false;
             if (await db.Set<PaymentCheckout>().AnyAsync(x => x.Id != id && x.ProviderPaymentId == paymentId, ct)) return false;
             if (paidAt < checkout.CreatedAt.AddMinutes(-5) || paidAt > DateTime.UtcNow.AddMinutes(5) || paidAt > checkout.ExpiresAt.AddMinutes(5) || !checkout.MarkPaid(paymentId, paidAt)) return false;
             var subscription = await db.OrganisationSubscriptions.SingleOrDefaultAsync(x => x.OrganisationId == checkout.OrganisationId, ct);

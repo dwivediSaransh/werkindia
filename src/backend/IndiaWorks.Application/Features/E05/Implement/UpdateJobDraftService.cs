@@ -1,5 +1,4 @@
 using IndiaWorks.Domain.E02;
-using IndiaWorks.Domain.E03;
 using IndiaWorks.Domain.E05;
 using IndiaWorks.Application.Features.E02.Implement;
 using IndiaWorks.Application.Features.E03.Implement;
@@ -10,7 +9,7 @@ namespace IndiaWorks.Application.Features.E05.Implement;
 /// <summary>
 /// Updates an existing JobPosting draft. Patches only editable fields
 /// when the posting is in a mutable state (not Published/Closed/Cancelled/Expired).
-/// Reconciles the JobPostingRole child without creating duplicate rows.
+/// Reconciles the role and authoring locations without creating duplicate rows.
 /// </summary>
 public sealed class UpdateJobDraftService(
     IOrganisationRepository organisationRepository,
@@ -18,6 +17,7 @@ public sealed class UpdateJobDraftService(
     IJobPostingRepository jobPostingRepository,
     IJobPostingRoleRepository jobPostingRoleRepository,
     ITaxonomyLookupRepository taxonomyLookupRepository,
+    IJobDraftLocationStore locationStore,
     ILogger<UpdateJobDraftService> logger)
 {
     public async Task<UpdateJobDraftResult> UpdateAsync(
@@ -73,6 +73,17 @@ public sealed class UpdateJobDraftService(
             return UpdateJobDraftResult.Fail(UpdateJobDraftErrorCodes.OrganisationNotFound, $"Organisation {request.OrganisationId} not found.");
         }
 
+        if (request.Locations is null)
+            return await UpdateOwnedJobAsync(request, cancellationToken);
+
+        // Serialize location replacements with other authoring and publication for this organisation.
+        return await locationStore.WithOrganisationLockAsync(request.OrganisationId,
+            () => UpdateOwnedJobAsync(request, cancellationToken), cancellationToken);
+    }
+
+    private async Task<UpdateJobDraftResult> UpdateOwnedJobAsync(
+        UpdateJobDraftRequest request, CancellationToken cancellationToken)
+    {
         // 4. Load existing job posting
         var jobPosting = await jobPostingRepository.GetByIdAsync(request.JobPostingId, cancellationToken);
 
@@ -128,9 +139,22 @@ public sealed class UpdateJobDraftService(
             return UpdateJobDraftResult.Fail(UpdateJobDraftErrorCodes.ValidationFailed, "VacancyCount must be positive.");
         }
 
-        jobPosting.UpdateDetails(title, description, engagementMode, vacancyCount, urgency, expiresAt);
+        if (request.Locations is { } locations)
+        {
+            if (jobPosting.Status is not (DraftStatus.Draft or DraftStatus.Paused))
+            {
+                return UpdateJobDraftResult.Fail(UpdateJobDraftErrorCodes.JobPostingNotEditable,
+                    "Locations can only be edited on draft or paused jobs.");
+            }
 
-        // 8. Reconcile JobPostingRole child collection without duplicate rows
+            var error = await DraftJobLocationValidation.GetErrorAsync(locations, locationStore, cancellationToken);
+            if (error is not null)
+            {
+                return UpdateJobDraftResult.Fail(UpdateJobDraftErrorCodes.ValidationFailed, error);
+            }
+        }
+
+        // Validate references before changing tracked fields or child collections.
         if (request.RoleId.HasValue)
         {
             // Validate canonical role reference
@@ -180,8 +204,18 @@ public sealed class UpdateJobDraftService(
                         $"WorkContext {request.WorkContextId.Value} not found for role {request.RoleId.Value}.");
                 }
             }
+        }
 
-            // Reconcile: update existing role or add new one
+        if (request.Locations is not null)
+            await locationStore.LoadLocationsAsync(jobPosting, cancellationToken);
+
+        jobPosting.UpdateDetails(title, description, engagementMode, vacancyCount, urgency, expiresAt);
+
+        if (request.Locations is not null)
+            await ReconcileLocationsAsync(jobPosting, request.Locations, cancellationToken);
+
+        if (request.RoleId.HasValue)
+        {
             var existingRole = await jobPostingRoleRepository.GetByJobPostingIdAsync(request.JobPostingId, cancellationToken);
 
             if (existingRole != null)
@@ -210,5 +244,40 @@ public sealed class UpdateJobDraftService(
             jobPosting.Id, request.OrganisationId, request.CallerUserAccountId);
 
         return UpdateJobDraftResult.Ok(jobPosting.Id, jobPosting.Title, jobPosting.Status, request.OrganisationId);
+    }
+
+    private async Task ReconcileLocationsAsync(JobPosting job, IReadOnlyList<DraftJobLocationInput> locations,
+        CancellationToken cancellationToken)
+    {
+        var existing = job.JobLocations
+            .Where(location => location.GeographyId.HasValue)
+            .OrderByDescending(location => location.IsPrimary)
+            .ThenBy(location => location.CreatedAt)
+            .ThenBy(location => location.Id)
+            .GroupBy(location => location.GeographyId!.Value)
+            .ToDictionary(group => group.Key, group => group.First());
+
+        var retained = new HashSet<Guid>();
+        for (var index = 0; index < locations.Count; index++)
+        {
+            var input = locations[index];
+            var isPrimary = index == 0;
+            if (existing.TryGetValue(input.GeographyId, out var location))
+            {
+                location.SetPrimary(isPrimary);
+                location.SetCandidateRadius(input.CandidateRadiusKm);
+            }
+            else
+            {
+                location = JobLocation.Create(job.Id, geographyId: input.GeographyId,
+                    candidateRadiusKm: input.CandidateRadiusKm, isPrimary: isPrimary);
+                job.JobLocations.Add(location);
+                await locationStore.AddAsync(location, cancellationToken);
+            }
+            retained.Add(location.Id);
+        }
+
+        foreach (var location in job.JobLocations.Where(location => !retained.Contains(location.Id)).ToArray())
+            job.JobLocations.Remove(location);
     }
 }

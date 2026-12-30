@@ -5,6 +5,7 @@ using IndiaWorks.Domain.E02;
 using IndiaWorks.Domain.E03;
 using IndiaWorks.Domain.E05;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 using Xunit;
 
 namespace IndiaWorks.Application.Tests.E05;
@@ -16,6 +17,7 @@ public class UpdateJobDraftServiceTests
     private readonly InMemoryJobPostingRepository _jobPostingRepo = new();
     private readonly InMemoryJobPostingRoleRepository _jobPostingRoleRepo = new();
     private readonly InMemoryTaxonomyLookupRepository _taxonomyRepo = new();
+    private readonly Mock<IJobDraftLocationStore> _locations = new(MockBehavior.Strict);
     private readonly UpdateJobDraftService _service;
     private readonly CreateJobDraftService _createService;
 
@@ -30,11 +32,88 @@ public class UpdateJobDraftServiceTests
 
         _service = new UpdateJobDraftService(
             _orgRepo, _membershipRepo, _jobPostingRepo, _jobPostingRoleRepo, _taxonomyRepo,
+            _locations.Object,
             NullLogger<UpdateJobDraftService>.Instance);
 
         _createService = new CreateJobDraftService(
             _orgRepo, _membershipRepo, _jobPostingRepo, _jobPostingRoleRepo, _taxonomyRepo,
+            _locations.Object,
             NullLogger<CreateJobDraftService>.Instance);
+    }
+
+    [Fact]
+    public async Task LocationPatch_UpdatesInPlaceAndCanBeCleared()
+    {
+        var (orgId, creatorId, jobId) = await CreateDraftAsync();
+        var city = Guid.NewGuid();
+        var locality = Guid.NewGuid();
+        var job = (await _jobPostingRepo.GetByIdAsync(jobId))!;
+        var previousPrimary = JobLocation.Create(jobId, city, addressLine1: "Office", isPrimary: true);
+        job.JobLocations.Add(previousPrimary);
+        _locations.Setup(store => store.WithOrganisationLockAsync(orgId,
+                It.IsAny<Func<Task<UpdateJobDraftResult>>>(), It.IsAny<CancellationToken>()))
+            .Returns((Guid _, Func<Task<UpdateJobDraftResult>> update, CancellationToken _) => update());
+        _locations.Setup(store => store.LoadLocationsAsync(job, It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        _locations.Setup(store => store.AddAsync(It.IsAny<JobLocation>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        _locations.Setup(store => store.AreAuthoringGeographiesAsync(
+                It.Is<IReadOnlyList<Guid>>(ids => ids.SequenceEqual(new[] { locality, city })),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        var request = new UpdateJobDraftRequest(jobId, orgId, creatorId,
+            Locations: [new(locality, 5.25m), new(city, 15m)]);
+        Assert.True((await _service.UpdateAsync(request)).IsSuccess);
+        Assert.True((await _service.UpdateAsync(request)).IsSuccess);
+        Assert.Equal(2, job.JobLocations.Count);
+        var primary = Assert.Single(job.JobLocations, location => location.IsPrimary);
+        Assert.Equal(locality, primary.GeographyId);
+        Assert.Equal(5.25m, primary.CandidateRadiusKm);
+        Assert.Contains(previousPrimary, job.JobLocations);
+        Assert.Equal("Office", previousPrimary.AddressLine1);
+        Assert.Equal(15m, previousPrimary.CandidateRadiusKm);
+
+        Assert.True((await _service.UpdateAsync(request with { Locations = null, VacancyCount = 7 })).IsSuccess);
+        Assert.Equal(2, job.JobLocations.Count);
+        Assert.True((await _service.UpdateAsync(request with { Locations = [] })).IsSuccess);
+        Assert.Empty(job.JobLocations);
+    }
+
+    [Fact]
+    public async Task UnknownLocation_RejectsPatchWithoutChangingTrackedFields()
+    {
+        var (orgId, creatorId, jobId) = await CreateDraftAsync();
+        var job = (await _jobPostingRepo.GetByIdAsync(jobId))!;
+        var originalTitle = job.Title;
+        var unknownGeography = Guid.NewGuid();
+        _locations.Setup(store => store.WithOrganisationLockAsync(orgId,
+                It.IsAny<Func<Task<UpdateJobDraftResult>>>(), It.IsAny<CancellationToken>()))
+            .Returns((Guid _, Func<Task<UpdateJobDraftResult>> update, CancellationToken _) => update());
+        _locations.Setup(store => store.AreAuthoringGeographiesAsync(
+                It.Is<IReadOnlyList<Guid>>(ids => ids.SequenceEqual(new[] { unknownGeography })),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        var result = await _service.UpdateAsync(new(jobId, orgId, creatorId, Title: "Changed",
+            Locations: [new(unknownGeography)]));
+
+        Assert.Equal(UpdateJobDraftErrorCodes.ValidationFailed, result.ErrorCode);
+        Assert.Equal(originalTitle, job.Title);
+        Assert.Empty(job.JobLocations);
+    }
+
+    [Fact]
+    public async Task InvalidRole_RejectsPatchBeforeChangingTrackedFields()
+    {
+        var (orgId, creatorId, jobId) = await CreateDraftAsync();
+        var job = (await _jobPostingRepo.GetByIdAsync(jobId))!;
+        var originalTitle = job.Title;
+
+        var result = await _service.UpdateAsync(new(jobId, orgId, creatorId, Title: "Changed", RoleId: long.MaxValue));
+
+        Assert.Equal(UpdateJobDraftErrorCodes.RoleNotFound, result.ErrorCode);
+        Assert.Equal(originalTitle, job.Title);
     }
 
     private async Task<(Guid orgId, Guid creatorId, Guid jobId)> CreateDraftAsync()

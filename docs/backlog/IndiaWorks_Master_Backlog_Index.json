@@ -1,6 +1,6 @@
 {
   "schema": "indiaworks.hermes.backlog-index.v1",
-  "generatedAt": "2026-12-29T14:42:33.736376+00:00",
+  "generatedAt": "2026-12-30T07:01:07.847537+00:00",
   "activeSprint": "Sprint 0",
   "sourceFiles": {
     "masterBacklog": "docs/backlog/IndiaWorks_Master_Backlog.csv",
@@ -14,10 +14,10 @@
     "sprints": 15,
     "agentPackages": 278,
     "status": {
-      "BLOCKED": 7,
-      "DONE": 229,
-      "IN PROGRESS": 1,
-      "TODO": 42
+      "BLOCKED": 14,
+      "DONE": 231,
+      "IN PROGRESS": 0,
+      "TODO": 34
     },
     "priority": {
       "P0": 264,
@@ -83,14 +83,12 @@
       "context": "docs/sprints/Sprint_01/SPRINT_CONTEXT.md",
       "totalStories": 20,
       "statusCounts": {
-        "BLOCKED": 2,
+        "BLOCKED": 3,
         "DONE": 16,
         "IN PROGRESS": 0,
-        "TODO": 2
+        "TODO": 1
       },
-      "dependencyReadyByPriority": [
-        "IW8-022"
-      ],
+      "dependencyReadyByPriority": [],
       "blockingDependencies": {
         "IW8-032": [
           "IW8-022",
@@ -174,15 +172,12 @@
       "context": "docs/sprints/Sprint_03/SPRINT_CONTEXT.md",
       "totalStories": 20,
       "statusCounts": {
-        "BLOCKED": 0,
-        "DONE": 16,
+        "BLOCKED": 1,
+        "DONE": 17,
         "IN PROGRESS": 0,
-        "TODO": 4
+        "TODO": 2
       },
-      "dependencyReadyByPriority": [
-        "IW8-073",
-        "IW8-079"
-      ],
+      "dependencyReadyByPriority": [],
       "blockingDependencies": {
         "IW8-076": [
           "IW8-073"
@@ -258,35 +253,20 @@
       "context": "docs/sprints/Sprint_05/SPRINT_CONTEXT.md",
       "totalStories": 17,
       "statusCounts": {
-        "BLOCKED": 0,
-        "DONE": 9,
+        "BLOCKED": 4,
+        "DONE": 10,
         "IN PROGRESS": 0,
-        "TODO": 8
+        "TODO": 3
       },
       "dependencyReadyByPriority": [
-        "IW8-098"
+        "IW8-100"
       ],
       "blockingDependencies": {
-        "IW8-099": [
-          "IW8-098"
-        ],
-        "IW8-100": [
-          "IW8-098"
-        ],
         "IW8-101": [
           "IW8-099"
         ],
         "IW8-102": [
           "IW8-099"
-        ],
-        "IW8-103": [
-          "IW8-098"
-        ],
-        "IW8-104": [
-          "IW8-098"
-        ],
-        "IW8-105": [
-          "IW8-098"
         ]
       },
       "storyIds": [
@@ -653,9 +633,9 @@
       "context": "docs/sprints/Sprint_13/SPRINT_CONTEXT.md",
       "totalStories": 18,
       "statusCounts": {
-        "BLOCKED": 0,
+        "BLOCKED": 1,
         "DONE": 16,
-        "IN PROGRESS": 1,
+        "IN PROGRESS": 0,
         "TODO": 1
       },
       "dependencyReadyByPriority": [

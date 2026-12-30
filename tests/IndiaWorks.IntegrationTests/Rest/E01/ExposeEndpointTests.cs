@@ -266,16 +266,18 @@ public sealed class ExposeEndpointTests : IClassFixture<WebApplicationFactory<Pr
     private static StringContent CreateJsonContent(object obj) =>
         new(JsonSerializer.Serialize(obj), System.Text.Encoding.UTF8, "application/json");
 
-    [Fact]
-    public async Task PostRequestOtp_happy_path_returns_challenge_metadata()
+    [Theory]
+    [InlineData("Login", "Sms")]
+    [InlineData(" lOgIn ", " sMs ")]
+    public async Task PostRequestOtp_happy_path_returns_challenge_metadata(string purpose, string channel)
     {
         // Arrange
         var accountId = TestAccountRegistration.AccountId;
         var request = new RequestOtpRequest(
             AccountId: accountId,
-            Purpose: "Login",
+            Purpose: purpose,
             NormalizedIdentifier: "+919876543210",
-            Channel: "Sms");
+            Channel: channel);
         var content = CreateJsonContent(request);
 
         // Act
@@ -332,13 +334,17 @@ public sealed class ExposeEndpointTests : IClassFixture<WebApplicationFactory<Pr
         Assert.Equal("VALIDATION_FAILED", errorBody.Code);
     }
 
-    [Fact]
-    public async Task PostRequestOtp_with_invalid_purpose_returns_validation_failed()
+    [Theory]
+    [InlineData("InvalidPurpose")]
+    [InlineData("999")]
+    [InlineData("1")]
+    [InlineData("Login, Login")]
+    public async Task PostRequestOtp_with_invalid_purpose_returns_validation_failed(string purpose)
     {
         // Arrange
         var request = new RequestOtpRequest(
             AccountId: Guid.NewGuid(),
-            Purpose: "InvalidPurpose",
+            Purpose: purpose,
             NormalizedIdentifier: "test@example.com",
             Channel: "Sms");
         var content = CreateJsonContent(request);
@@ -351,17 +357,22 @@ public sealed class ExposeEndpointTests : IClassFixture<WebApplicationFactory<Pr
         var errorBody = await response.Content.ReadFromJsonAsync<RequestOtpErrorResponse>();
         Assert.NotNull(errorBody);
         Assert.Equal("VALIDATION_FAILED", errorBody.Code);
+        Assert.Equal(0, _factory.Services.GetRequiredService<ITestOtpSender>().SendCount);
     }
 
-    [Fact]
-    public async Task PostRequestOtp_with_invalid_channel_returns_validation_failed()
+    [Theory]
+    [InlineData("InvalidChannel")]
+    [InlineData("999")]
+    [InlineData("2")]
+    [InlineData("Sms, Email")]
+    public async Task PostRequestOtp_with_invalid_channel_returns_validation_failed(string channel)
     {
         // Arrange
         var request = new RequestOtpRequest(
             AccountId: Guid.NewGuid(),
             Purpose: "Login",
             NormalizedIdentifier: "test@example.com",
-            Channel: "InvalidChannel");
+            Channel: channel);
         var content = CreateJsonContent(request);
 
         // Act
@@ -372,6 +383,7 @@ public sealed class ExposeEndpointTests : IClassFixture<WebApplicationFactory<Pr
         var errorBody = await response.Content.ReadFromJsonAsync<RequestOtpErrorResponse>();
         Assert.NotNull(errorBody);
         Assert.Equal("VALIDATION_FAILED", errorBody.Code);
+        Assert.Equal(0, _factory.Services.GetRequiredService<ITestOtpSender>().SendCount);
     }
 
     [Fact]

@@ -8,6 +8,13 @@ public sealed class JobModerationReviewTests
     private readonly Guid _jobPostingId = Guid.NewGuid();
 
     [Fact]
+    public void Create_EmptyJobPostingId_RejectsReview()
+    {
+        var exception = Assert.Throws<ArgumentException>(() => JobModerationReview.Create(Guid.Empty));
+        Assert.Equal("jobPostingId", exception.ParamName);
+    }
+
+    [Fact]
     public void Create_DefaultState_IsPending()
     {
         var review = JobModerationReview.Create(_jobPostingId);

@@ -873,6 +873,14 @@ type JobDetailView {
   publicShareUrl: String!
 }
 
+type JobDraftLocationDetails {
+  geographyId: UUID!
+  name: String
+  type: GeographyType
+  candidateRadiusKm: Decimal
+  isPrimary: Boolean!
+}
+
 type JobFamilySummary {
   id: Long!
   code: String!
@@ -987,6 +995,7 @@ type JobPublicationDetails {
   monthlySalaryMin: Decimal
   monthlySalaryMax: Decimal
   hasActivePlan: Boolean!
+  locations: [JobDraftLocationDetails!]!
 }
 
 type JobSearchFacetCounts {
@@ -1803,6 +1812,7 @@ input CreateJobDraftInput {
   vacancyCount: Int
   urgency: String
   expiresAt: DateTime
+  locations: [JobDraftLocationInput!]
 }
 
 input CreateJobOfferInput {
@@ -1868,6 +1878,11 @@ input JobCandidateMatchesInput {
   first: Int! = 20
   after: String
   sort: CandidateSearchSort! = EXPERIENCE
+}
+
+input JobDraftLocationInput {
+  geographyId: UUID!
+  candidateRadiusKm: Decimal
 }
 
 input JobLifecycleInput {
@@ -2126,6 +2141,7 @@ input UpdateJobDraftInput {
   vacancyCount: Int
   urgency: String
   expiresAt: DateTime
+  locations: [JobDraftLocationInput!]
 }
 
 input ValidateTrustedOperationInput {

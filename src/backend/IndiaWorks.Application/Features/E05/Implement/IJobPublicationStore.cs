@@ -9,7 +9,7 @@ public interface IJobPublicationStore
     Task<T> WithOrganisationLockAsync<T>(Guid organisationId, Func<Task<T>> action, CancellationToken ct);
     Task<JobPosting?> LoadAsync(Guid jobId, CancellationToken ct);
     Task<bool> IsCityAsync(Guid geographyId, CancellationToken ct);
-    Task SaveTermsAsync(JobTermsRequest request, CancellationToken ct);
+    Task SaveTermsAsync(JobTermsRequest request, bool preserveLocations, CancellationToken ct);
     Task<bool> ActivateFreeEvaluationAsync(Guid organisationId, CancellationToken ct);
     Task<(string Name, bool Verified)> OrganisationAsync(Guid organisationId, CancellationToken ct);
     Task<decimal> ActiveJobCountAsync(Guid organisationId, CancellationToken ct);
