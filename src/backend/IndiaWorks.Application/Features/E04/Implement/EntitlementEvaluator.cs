@@ -94,7 +94,7 @@ public sealed class EntitlementEvaluator(
         }
 
         // 5. Calculate reset window
-        var (windowStart, windowEnd) = CalculateWindow(entitlementDef.ResetCadence, subscription);
+        var (windowStart, windowEnd) = CalculateWindow(entitlementDef.ResetCadence, subscription, DateTime.UtcNow);
 
         // 6. Query current usage
         var used = await repository.GetUsageAsync(
@@ -118,9 +118,9 @@ public sealed class EntitlementEvaluator(
         return EntitlementEvaluationResult.Success(limit, used, windowStart, windowEnd);
     }
 
-    private static (DateTime Start, DateTime End) CalculateWindow(ResetCadence cadence, OrganisationSubscription subscription)
+    internal static (DateTime Start, DateTime End) CalculateWindow(
+        ResetCadence cadence, OrganisationSubscription subscription, DateTime now)
     {
-        var now = DateTime.UtcNow;
         return cadence switch
         {
             ResetCadence.None => (DateTime.MinValue, DateTime.MaxValue),
