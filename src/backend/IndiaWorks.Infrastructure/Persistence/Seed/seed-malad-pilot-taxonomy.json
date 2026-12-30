@@ -1,0 +1,154 @@
+{
+  "$schema": "https://indiaworks.internal/seed/versioned-taxonomy-1.0",
+  "description": "Additive Jobleu Malad pilot roles and optional skills. Official NCO references are 8322.0101 and 9111.0100.",
+  "version": "1.0.0",
+  "semanticVersion": "1.0.0",
+  "status": "Active",
+  "effectiveFrom": "2026-01-01T00:00:00Z",
+  "rows": [
+    {
+      "entityType": "JobFamily",
+      "code": "PASSENGER_TRANSPORT",
+      "name": "Passenger transport",
+      "isActive": true
+    },
+    {
+      "entityType": "JobFamily",
+      "code": "HOUSEHOLD_SERVICES",
+      "name": "Household services",
+      "isActive": true
+    },
+    {
+      "entityType": "Role",
+      "code": "PRIVATE_CHAUFFEUR",
+      "name": "Private chauffeur",
+      "isActive": true,
+      "slug": "private-chauffeur",
+      "canonicalName": "Private chauffeur",
+      "jobFamilySlug": "PASSENGER_TRANSPORT"
+    },
+    {
+      "entityType": "Skill",
+      "code": "PRE_TRIP_VEHICLE_CHECKS",
+      "name": "Pre-trip vehicle checks",
+      "isActive": true
+    },
+    {
+      "entityType": "Skill",
+      "code": "DEFENSIVE_DRIVING",
+      "name": "Defensive driving",
+      "isActive": true
+    },
+    {
+      "entityType": "Skill",
+      "code": "NAVIGATION_AND_ROUTE_PLANNING",
+      "name": "Navigation and route planning",
+      "isActive": true
+    },
+    {
+      "entityType": "Role",
+      "code": "DOMESTIC_HELPER",
+      "name": "Domestic helper",
+      "isActive": true,
+      "slug": "domestic-helper",
+      "canonicalName": "Domestic helper",
+      "jobFamilySlug": "HOUSEHOLD_SERVICES"
+    },
+    {
+      "entityType": "Skill",
+      "code": "HOUSEHOLD_CLEANING",
+      "name": "Household cleaning",
+      "isActive": true
+    },
+    {
+      "entityType": "Skill",
+      "code": "LAUNDRY_AND_GARMENT_CARE",
+      "name": "Laundry and garment care",
+      "isActive": true
+    },
+    {
+      "entityType": "Skill",
+      "code": "BASIC_KITCHEN_SUPPORT",
+      "name": "Basic kitchen support",
+      "isActive": true
+    },
+    {
+      "entityType": "RoleAlias",
+      "code": "CHAUFFEUR_ALIAS_1",
+      "name": "family driver",
+      "isActive": true,
+      "alias": "family driver",
+      "aliasType": "Common",
+      "jobFamilySlug": "private-chauffeur",
+      "languageCode": "en",
+      "regionCode": "IN"
+    },
+    {
+      "entityType": "RoleAlias",
+      "code": "CHAUFFEUR_ALIAS_2",
+      "name": "personal driver",
+      "isActive": true,
+      "alias": "personal driver",
+      "aliasType": "Common",
+      "jobFamilySlug": "private-chauffeur",
+      "languageCode": "en",
+      "regionCode": "IN"
+    },
+    {
+      "entityType": "RoleAlias",
+      "code": "CHAUFFEUR_ALIAS_3",
+      "name": "चालक",
+      "isActive": true,
+      "alias": "चालक",
+      "aliasType": "Common",
+      "jobFamilySlug": "private-chauffeur",
+      "languageCode": "mr",
+      "regionCode": "IN"
+    },
+    {
+      "entityType": "RoleAlias",
+      "code": "HOUSEHOLD_ALIAS_1",
+      "name": "house help",
+      "isActive": true,
+      "alias": "house help",
+      "aliasType": "Common",
+      "jobFamilySlug": "domestic-helper",
+      "languageCode": "en",
+      "regionCode": "IN"
+    },
+    {
+      "entityType": "RoleAlias",
+      "code": "HOUSEHOLD_ALIAS_2",
+      "name": "maid",
+      "isActive": true,
+      "alias": "maid",
+      "aliasType": "Common",
+      "jobFamilySlug": "domestic-helper",
+      "languageCode": "en",
+      "regionCode": "IN"
+    },
+    {
+      "entityType": "RoleAlias",
+      "code": "HOUSEHOLD_ALIAS_3",
+      "name": "कामवाली बाई",
+      "isActive": true,
+      "alias": "कामवाली बाई",
+      "aliasType": "Common",
+      "jobFamilySlug": "domestic-helper",
+      "languageCode": "hi",
+      "regionCode": "IN"
+    },
+    {
+      "entityType": "RoleAlias",
+      "code": "HOUSEHOLD_ALIAS_4",
+      "name": "घरकाम मदतनीस",
+      "isActive": true,
+      "alias": "घरकाम मदतनीस",
+      "aliasType": "Common",
+      "jobFamilySlug": "domestic-helper",
+      "languageCode": "mr",
+      "regionCode": "IN"
+    }
+  ],
+  "releaseNotes": "Malad pilot passenger transport and household services reference data."
+}

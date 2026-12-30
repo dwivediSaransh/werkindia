@@ -5,6 +5,7 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 
 
@@ -17,7 +18,7 @@ class HermesSessionGuardTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory()
         self.db = Path(self.temp.name) / "state.db"
-        with sqlite3.connect(self.db) as connection:
+        with closing(sqlite3.connect(self.db)) as connection, connection:
             connection.executescript(
                 """
                 CREATE TABLE sessions (
@@ -39,7 +40,7 @@ class HermesSessionGuardTests(unittest.TestCase):
         self.temp.cleanup()
 
     def _session(self, session_id: str, started_at: float, status: str) -> None:
-        with sqlite3.connect(self.db) as connection:
+        with closing(sqlite3.connect(self.db)) as connection, connection:
             connection.execute(
                 "INSERT INTO sessions(id,source,started_at) VALUES(?,?,?)",
                 (session_id, "cron", started_at),
@@ -84,7 +85,7 @@ class HermesSessionGuardTests(unittest.TestCase):
 
     def test_terminal_admission_allows_retry(self) -> None:
         self._session("done", 101, "started")
-        with sqlite3.connect(self.db) as connection:
+        with closing(sqlite3.connect(self.db)) as connection, connection:
             connection.execute(
                 "UPDATE session_admissions SET status='terminal', outcome='completed'"
             )

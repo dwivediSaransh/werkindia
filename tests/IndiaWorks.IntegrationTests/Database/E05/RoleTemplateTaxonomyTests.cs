@@ -2,15 +2,65 @@ using IndiaWorks.Application.Features.E05.Implement;
 using IndiaWorks.Domain.E03;
 using IndiaWorks.Domain.E05;
 using IndiaWorks.Infrastructure.Persistence;
+using IndiaWorks.Infrastructure.Persistence.Repositories.E03;
 using IndiaWorks.Infrastructure.Persistence.Repositories.E05;
+using IndiaWorks.Infrastructure.Persistence.Seed;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Path = System.IO.Path;
 
 namespace IndiaWorks.IntegrationTests.Database.E05;
 
 public sealed class RoleTemplateTaxonomyTests(SqlServerContainerFixture database)
     : IClassFixture<SqlServerContainerFixture>
 {
+    [Fact]
+    public async Task MaladPilotSeed_ProvidesOptionalSuggestionsForBothDiscoverableRoles()
+    {
+        var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(database.ConnectionString).Options;
+        await using var context = new AppDbContext(options);
+        await context.Database.MigrateAsync();
+
+        var core = await File.ReadAllTextAsync(Path.Combine(
+            AppContext.BaseDirectory, "seed-core-job-families-and-canonical-roles.json"));
+        var pilot = await File.ReadAllTextAsync(Path.Combine(
+            AppContext.BaseDirectory, "seed-malad-pilot-taxonomy.json"));
+        await CreateVersionedTaxonomySeedImporter.SeedAsync(context, core);
+        await CreateVersionedTaxonomySeedImporter.SeedAsync(context, pilot);
+        await CreateVersionedTaxonomySeedImporter.SeedAsync(context, pilot);
+
+        var configuration = new ConfigurationBuilder().SetBasePath(AppContext.BaseDirectory)
+            .AddJsonFile("jobleu-api-appsettings.json")
+            .Build();
+        var catalogue = new ReviewedRoleTemplateCatalog(configuration);
+        var service = new RoleTemplateDefaultRequirementService(new EfRoleTemplateTaxonomyReader(context, catalogue));
+        var roles = new EfTaxonomyLookupRepository(context);
+        await VerifyAsync("family driver", "private-chauffeur", "Defensive driving");
+        await VerifyAsync("कामवाली बाई", "domestic-helper", "Household cleaning");
+
+        var courier = Assert.Single(await roles.GetRolesAsync(search: "courier-driver"));
+        var unrelated = await service.ExecuteAsync(new RoleTemplateDefaultRequirementRequest(courier.Id, null, null));
+        Assert.Equal("ROLE_TEMPLATE_NOT_CONFIGURED", unrelated.ErrorCode);
+        Assert.Empty(unrelated.DefaultRequirements);
+        Assert.DoesNotContain(context.ChangeTracker.Entries(), entry => entry.State is EntityState.Added or EntityState.Modified);
+
+        async Task VerifyAsync(string alias, string slug, string expectedSkill)
+        {
+            var role = Assert.Single(await roles.GetRolesAsync(search: alias, isActive: true));
+            Assert.Equal(slug, role.Slug);
+            var preview = await service.ExecuteAsync(new RoleTemplateDefaultRequirementRequest(role.Id, null, null));
+            Assert.True(preview.IsSuccess, preview.ErrorCode);
+            Assert.Equal(3, preview.DefaultRequirements.Count);
+            Assert.Contains(preview.DefaultRequirements, item => item.Value == expectedSkill);
+            Assert.All(preview.DefaultRequirements, item =>
+            {
+                Assert.Equal("Skill", item.RequirementType);
+                Assert.Equal(RequirementLevel.Optional, item.Level);
+                Assert.Equal(ApplicationGate.None, item.Gate);
+            });
+        }
+    }
+
     [Fact]
     public async Task TemplatesRejectInactiveAndCrossRoleTaxonomyWithoutReturningCandidateGates()
     {

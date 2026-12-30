@@ -72,7 +72,9 @@ public sealed class EfTaxonomyLookupRepository(AppDbContext dbContext) : ITaxono
             var term = search.Trim().ToLowerInvariant();
             query = query.Where(r =>
                 r.CanonicalName.Contains(term) ||
-                r.Slug.Contains(term));
+                r.Slug.Contains(term) ||
+                dbContext.RoleAliases.Any(alias =>
+                    alias.RoleId == r.Id && !alias.IsDeprecated && alias.Alias.Contains(term)));
         }
 
         query = query.OrderBy(r => r.CanonicalName);

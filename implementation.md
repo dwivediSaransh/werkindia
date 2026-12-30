@@ -397,6 +397,10 @@ Independent axes include:
 
 Never reintroduce `Work From Home`, `Government`, `Gig Worker` or collar labels as occupations.
 
+The `nationalOccupations` GraphQL query serves the 3,452 codes in the checked-in Indian NCO 2015 reference edition. Clients can search by code prefix or title, request up to 50 records per page, and follow each source link to its official PDF page. Search labels come from the reconciled extraction. Codes were checked against the DGE Volume I concordance and the five additional Volume II description headings. The December 2026 addendum requires a separate source edition once its full code tables are available.
+
+The Malad pilot maps NCO `8322.0101` to private chauffeur and NCO `9111.0100` to domestic helper. The development and staging reference bootstrap supplies those curated roles and their aliases. Role-template previews are optional and employers decide which suggestions to use when preparing a job.
+
 ## 16. Candidate application gating
 
 Requirement importance and application gate are separate:

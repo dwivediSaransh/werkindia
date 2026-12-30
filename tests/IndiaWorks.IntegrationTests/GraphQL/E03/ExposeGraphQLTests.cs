@@ -17,6 +17,54 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
     private readonly WebApplicationFactory<Program> _factory;
     private readonly HttpClient _client;
 
+    [Fact]
+    public async Task NationalOccupations_PublicLookupReturnsVersionedCodesAndOfficialSources()
+    {
+        using var response = await _client.PostAsJsonAsync("/graphql", new
+        {
+            query = """
+                {
+                  nationalOccupations(limit: 2, offset: 3450) {
+                    scheme version totalCount items { code }
+                  }
+                  chauffeur: nationalOccupations(search: "8322.0101") {
+                    totalCount items { code title sourceUrl roleSlug }
+                  }
+                  missing: nationalOccupations(search: "0000.0000") { totalCount }
+                }
+                """
+        });
+        response.EnsureSuccessStatusCode();
+        using var payload = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.False(payload.RootElement.TryGetProperty("errors", out _));
+        var data = payload.RootElement.GetProperty("data");
+        var page = data.GetProperty("nationalOccupations");
+        Assert.Equal("NCO-IN", page.GetProperty("scheme").GetString());
+        Assert.Equal("2015", page.GetProperty("version").GetString());
+        Assert.Equal(3452, page.GetProperty("totalCount").GetInt32());
+        Assert.Equal(2, page.GetProperty("items").GetArrayLength());
+        var role = Assert.Single(data.GetProperty("chauffeur").GetProperty("items").EnumerateArray());
+        Assert.Equal("8322.0101", role.GetProperty("code").GetString());
+        Assert.Equal("private-chauffeur", role.GetProperty("roleSlug").GetString());
+        Assert.StartsWith("https://des.odisha.gov.in/", role.GetProperty("sourceUrl").GetString());
+        Assert.EndsWith("#page=237", role.GetProperty("sourceUrl").GetString());
+        Assert.Equal(0, data.GetProperty("missing").GetProperty("totalCount").GetInt32());
+    }
+
+    [Theory]
+    [InlineData("limit: 51")]
+    [InlineData("offset: -1")]
+    public async Task NationalOccupations_InvalidPageUsesStableErrorCode(string arguments)
+    {
+        using var response = await _client.PostAsJsonAsync("/graphql", new
+        {
+            query = "{ nationalOccupations(" + arguments + ") { totalCount } }"
+        });
+        using var payload = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var error = Assert.Single(payload.RootElement.GetProperty("errors").EnumerateArray());
+        Assert.Equal("VALIDATION_FAILED", error.GetProperty("extensions").GetProperty("code").GetString());
+    }
+
     public ExposeGraphQLTests(WebApplicationFactory<Program> factory)
     {
         _factory = factory.WithWebHostBuilder(builder =>

@@ -9,6 +9,23 @@ namespace IndiaWorks.Api.GraphQL.E03;
 [ExtendObjectType(OperationTypeNames.Query)]
 public sealed class TaxonomyAndGeographyQueries
 {
+    public NationalOccupationPage NationalOccupations(
+        [Service] INationalOccupationCatalogue catalogue,
+        string? search = null,
+        int offset = 0,
+        int limit = 25)
+    {
+        if (offset < 0 || limit is < 1 or > 50 || search?.Length > 120)
+        {
+            throw new GraphQLException(ErrorBuilder.New()
+                .SetCode("VALIDATION_FAILED")
+                .SetMessage("Use a non-negative offset, a limit from 1 to 50 and a search of at most 120 characters.")
+                .Build());
+        }
+
+        return catalogue.Search(search, offset, limit);
+    }
+
     public async Task<IReadOnlyList<JobFamilySummary>> JobFamilies(
         [Service] ITaxonomyLookupRepository repository,
         CancellationToken cancellationToken,

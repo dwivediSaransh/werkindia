@@ -247,6 +247,14 @@ if (builder.Configuration.GetValue<bool>("IndiaWorks:SeedReferenceData"))
         var seed = await File.ReadAllTextAsync(System.IO.Path.Combine(AppContext.BaseDirectory, "seed-core-job-families-and-canonical-roles.json"));
         await IndiaWorks.Infrastructure.Persistence.Seed.CreateVersionedTaxonomySeedImporter.SeedAsync(database, seed);
     }
+    var pilotTaxonomy = await File.ReadAllTextAsync(
+        System.IO.Path.Combine(AppContext.BaseDirectory, "seed-malad-pilot-taxonomy.json"));
+    await using (var transaction = await database.Database.BeginTransactionAsync())
+    {
+        await IndiaWorks.Infrastructure.Persistence.Seed.CreateVersionedTaxonomySeedImporter.SeedAsync(database, pilotTaxonomy);
+        await transaction.CommitAsync();
+    }
+
     if (!await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AnyAsync(database.Geographies))
         await IndiaWorks.Infrastructure.Persistence.Seed.GeographyStarterSeed.SeedAsync(database,
             await File.ReadAllTextAsync(System.IO.Path.Combine(AppContext.BaseDirectory, "seed-india-geography-starter-dataset-for-development.json")));
