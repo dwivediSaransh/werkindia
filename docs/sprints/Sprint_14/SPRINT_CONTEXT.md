@@ -6,8 +6,8 @@ This sprint folder is the only backlog/package working set Hermes should load wh
 
 ## Sprint statistics
 
-- Stories: 17
-- P0: 17
+- Stories: 22
+- P0: 22
 - Epics: EP-15
 
 ## Canonical story selection
@@ -38,6 +38,18 @@ This sprint folder is the only backlog/package working set Hermes should load wh
 - **IW8-276** [P0] Finalize health, readiness and operational dashboards - dependencies: IW8-243, IW8-256
 - **IW8-277** [P0] Create production deployment and smoke-test checklist - dependencies: IW8-270, IW8-276, IW8-274
 - **IW8-278** [P0] Run final UAT defect triage and release-go/no-go gate - dependencies: IW8-275, IW8-277
+
+## Jobleu launch follow-ons
+
+The owner selected Malad, Mumbai for driver and domestic-helper hiring. Candidates and employers use verified mobile sign-in. The Neev Windows apex already has a trusted IIS binding and a daily SSL renewal task. The application stays in maintenance mode pending the existing release decision. Recheck the ingress and renewal during preflight.
+
+- [IW8-280](agent-packages/IW8-280.md) Rehearse the Neev release and SQL Server recovery with the operator.
+- [IW8-281](agent-packages/IW8-281.md) Verify employer sign-in, approved job publication and tenant isolation.
+- [IW8-282](agent-packages/IW8-282.md) Verify candidate sign-in, full job details and durable applications.
+- [IW8-283](agent-packages/IW8-283.md) Collect cross-persona evidence for the existing marketplace and UAT gates.
+- [IW8-284](agent-packages/IW8-284.md) Activate an approved protected-main artifact and verify the production smoke.
+
+Juniors can prepare evidence using isolated SQL and synthetic browser fixtures. The release operator owns protected settings, migration approval, rollback and activation. The [existing go/no-go checklist](../../runbooks/FINAL_RELEASE_GO_NO_GO_CHECKLIST.md) owns sign-offs and defect closure. Real SMS and payment qualify under its approved provider procedures. Label evidence with the environment and candidate commit it actually tested.
 
 ## Exit gate
 
