@@ -165,6 +165,9 @@ type Mutation {
   ): CreateCheckoutSessionResultType! @cost(weight: "10")
   confirmCheckout(organisationId: UUID!, checkoutId: UUID!): SubscriptionCheckoutResult!
     @cost(weight: "10")
+  "Cancels an unpaid checkout after confirming its status with the payment provider."
+  cancelCheckout(organisationId: UUID!, checkoutId: UUID!): SubscriptionCheckoutResult!
+    @cost(weight: "10")
   "Changes the organisation's subscription to a new plan."
   changePlan(input: ChangePlanInputTypeInput!): OrganisationSubscriptionType! @cost(weight: "10")
   "Cancels the organisation's subscription at the end of the current period."
