@@ -62,14 +62,25 @@ try {
             'migrations', 'script', '--idempotent', '--no-build', '--configuration', 'Release',
             '--project', $infrastructure, '--startup-project', $api, '--output', $migrationFile
         )
-        & (Join-Path $tools 'dotnet-ef.exe') @migrationArguments
+        $ef = Join-Path $tools $(if ($IsWindows) { 'dotnet-ef.exe' } else { 'dotnet-ef' })
+        & $ef migrations has-pending-model-changes --no-build --configuration Release --project $infrastructure --startup-project $api
+        & $ef @migrationArguments
+        $previous = @(Get-ChildItem -LiteralPath 'src/backend/IndiaWorks.Infrastructure' -Recurse -File -Filter '*.Designer.cs' |
+            Where-Object Name -match '^\d{14}_' | ForEach-Object { $_.Name -replace '\.Designer\.cs$' } |
+            Sort-Object)
+        if ($previous.Count -lt 2) { throw 'Cannot resolve the preceding EF migration for upgrade rehearsal.' }
+        $baseline = $previous[-2]
+        & $ef migrations script 0 $baseline --idempotent --no-build --configuration Release --project $infrastructure --startup-project $api --output (Join-Path $output 'baseline.sql')
     }
     finally {
         $env:ConnectionStrings__IndiaWorksDb = $originalConnection
     }
 
-    npm --prefix $web ci
+    npm --prefix $web ci --no-audit --no-fund
     npm --prefix $web run build
+    if ((git rev-parse HEAD) -ne $SourceSha -or (git status --porcelain --untracked-files=all)) {
+        throw 'The source checkout changed during packaging.'
+    }
     Copy-Item -LiteralPath "$web/dist/indiaworks-web" -Destination (Join-Path $stage 'web') -Recurse
     foreach ($file in @('api/IndiaWorks.Api.dll', 'worker/IndiaWorks.Workers.dll', 'web/server/server.mjs', 'migrate.sql')) {
         if ((Get-Item -LiteralPath (Join-Path $stage $file)).Length -le 0) {
@@ -82,7 +93,7 @@ try {
 
     New-Item -ItemType Directory -Path $release | Out-Null
     $archive = Join-Path $release 'jobleu.zip'
-    tar.exe -a -cf $archive -C $stage api worker web migrate.sql
+    [IO.Compression.ZipFile]::CreateFromDirectory($stage, $archive, [IO.Compression.CompressionLevel]::Optimal, $false)
     [ordered]@{
         SchemaVersion = 1
         Repository = 'dwivediSaransh/werkindia'
@@ -96,6 +107,8 @@ try {
         SourceArchiveSha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $sourceArchive).Hash
         NodeLockSha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath "$web/package-lock.json").Hash
         MigrationSha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $migrationFile).Hash
+        RehearsalBaseline = $baseline
+        RehearsalBaselineSha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath (Join-Path $output 'baseline.sql')).Hash
         ArchiveSha256 = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash
         ProductionQualified = $false
     } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $release 'provenance.json') -Encoding utf8
