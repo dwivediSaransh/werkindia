@@ -27,7 +27,7 @@ public sealed class SqlServerContainerFixture : IAsyncLifetime
         else
         {
             var password = "Test!" + Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
-            container = new ContainerBuilder().WithImage("mcr.microsoft.com/mssql/server:2022-CU16-ubuntu-22.04")
+            container = new ContainerBuilder("mcr.microsoft.com/mssql/server:2022-CU16-ubuntu-22.04")
                 .WithEnvironment("ACCEPT_EULA", "Y").WithEnvironment("MSSQL_SA_PASSWORD", password)
                 .WithPortBinding(1433, true)
                 .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("SQL Server is now ready for client connections."))
