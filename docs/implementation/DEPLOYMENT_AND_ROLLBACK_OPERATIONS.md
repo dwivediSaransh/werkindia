@@ -18,6 +18,8 @@ The [verification workflow](../../.github/workflows/jobleu-verification.yml) run
 
 Before qualifying the target, match the latest successful producer attempt for the current remote `main` SHA and verify both the GitHub artifact digest and the ZIP and SQL digests in the receipt. The build uses no Neev credentials, sends no traffic to the target and applies no migrations. Use the [production smoke checklist](../runbooks/PRODUCTION_DEPLOYMENT_SMOKE_TEST_CHECKLIST.md) to qualify the target and record the separate activation and rollback receipts.
 
+When rehearsing `migrate.sql` with Windows ODBC `sqlcmd`, use `-b -I` to abort on SQL errors and enable quoted identifiers for filtered indexes. Apply the same file twice to a disposable database and compare `dbo.__EFMigrationsHistory` after each pass. [SQL Server sqlcmd options](https://learn.microsoft.com/en-us/sql/tools/sqlcmd/sqlcmd-utility?view=sql-server-ver17#query-execution-options)
+
 ### Domain routing contract
 
 - `https://jobleu.com`: Angular frontend. Keep the browser's existing same-origin `/graphql` transport and `/api/` OTP/session routes; IIS forwards them to the .NET API. Health/readiness paths also reach the API. Angular routes and static assets reach the web renderer. The existing application does not require a new frontend framework or a second backend.
