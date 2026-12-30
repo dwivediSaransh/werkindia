@@ -443,6 +443,102 @@ describe('BuildEmployerBillingAndSubscriptionPageComponent', () => {
     });
   });
 
+  describe('pending checkout cancellation', () => {
+    const organisationId = '44444444-4444-4444-4444-444444444444';
+    const checkoutId = '55555555-5555-5555-5555-555555555555';
+    const checkoutKey = 'indiaworks_pending_checkout:' + organisationId;
+    const otherOrganisationKey = 'indiaworks_pending_checkout:66666666-6666-6666-6666-666666666666';
+
+    function cancelButton(): HTMLButtonElement {
+      const root = fixture.nativeElement as HTMLElement;
+      const button = Array.from(
+        root.querySelectorAll<HTMLButtonElement>('.checkout-status button'),
+      ).find((option) => option.textContent?.trim() === 'Cancel checkout');
+      expect(button).toBeDefined();
+      return button!;
+    }
+
+    beforeEach(async () => {
+      workerStorage.setItem(checkoutKey, checkoutId);
+      workerStorage.setItem(otherOrganisationKey, '77777777-7777-7777-7777-777777777777');
+      fixture.detectChanges();
+      apolloTesting.expectOne('GetPlans').flush({ data: { getPlans: [] } });
+      apolloTesting.expectOne('GetSubscription').flush({
+        data: {
+          getSubscription: {
+            id: 'sub-1',
+            planId: 'plan-1',
+            planCode: 'STARTER',
+            planName: 'Starter',
+            status: 'ACTIVE',
+            currentPeriodStart: '2026-12-01T00:00:00Z',
+            currentPeriodEnd: '2027-01-01T00:00:00Z',
+            cancelAtPeriodEnd: false,
+            createdAt: '2026-12-01T00:00:00Z',
+          },
+        },
+      });
+      apolloTesting.expectOne('GetUsage').flush({ data: { getUsage: null } });
+      await fixture.whenStable();
+      fixture.detectChanges();
+    });
+
+    it('cancels only the current checkout and disables repeat clicks while waiting', async () => {
+      const subscription = component.subscription();
+      expect(subscription?.planCode).toBe('STARTER');
+      const button = cancelButton();
+      button.click();
+      const request = apolloTesting.expectOne('CancelCheckout');
+      expect(request.operation.variables).toEqual({ organisationId, checkoutId });
+      fixture.detectChanges();
+      expect(button.disabled).toBe(true);
+      button.click();
+      apolloTesting.expectNone('CancelCheckout');
+
+      request.flush({ data: { cancelCheckout: { success: true } } });
+      await vi.waitFor(() => expect(component.checkoutState()).toBe('cancelled'));
+      fixture.detectChanges();
+      expect(component.pendingCheckout()).toBeNull();
+      expect(workerStorage.getItem(checkoutKey)).toBeNull();
+      expect(workerStorage.getItem(otherOrganisationKey)).toBe(
+        '77777777-7777-7777-7777-777777777777',
+      );
+      expect(component.subscription()).toEqual(subscription);
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain('Checkout cancelled');
+    });
+
+    it('keeps the checkout when payment is pending or cancellation is inconclusive and allows retry', async () => {
+      cancelButton().click();
+      apolloTesting.expectOne('CancelCheckout').flush({
+        data: { cancelCheckout: { success: false, errorCode: 'CHECKOUT_PAYMENT_PENDING' } },
+      });
+      await vi.waitFor(() => expect(component.isActionLoading()).toBe(false));
+      fixture.detectChanges();
+      expect(component.checkoutState()).toBe('pending');
+      expect(workerStorage.getItem(checkoutKey)).toBe(checkoutId);
+      expect(component.errorMessage()).toContain('Check payment status');
+
+      cancelButton().click();
+      apolloTesting.expectOne('CancelCheckout').flush({
+        data: {
+          cancelCheckout: { success: false, errorCode: 'CHECKOUT_CANCELLATION_UNCONFIRMED' },
+        },
+      });
+      await vi.waitFor(() => expect(component.isActionLoading()).toBe(false));
+      fixture.detectChanges();
+      expect(workerStorage.getItem(checkoutKey)).toBe(checkoutId);
+      expect(component.pendingCheckout()).toBe(checkoutId);
+      expect(cancelButton().disabled).toBe(false);
+
+      cancelButton().click();
+      apolloTesting
+        .expectOne('CancelCheckout')
+        .flush({ data: { cancelCheckout: { success: true } } });
+      await vi.waitFor(() => expect(component.checkoutState()).toBe('cancelled'));
+      expect(workerStorage.getItem(checkoutKey)).toBeNull();
+    });
+  });
+
   describe('subscription cancellation', () => {
     beforeEach(async () => {
       fixture.detectChanges();

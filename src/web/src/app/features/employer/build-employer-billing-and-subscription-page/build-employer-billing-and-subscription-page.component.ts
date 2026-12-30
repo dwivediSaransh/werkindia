@@ -30,7 +30,7 @@ import {
 
 type ViewState = 'loading' | 'success' | 'error';
 type PlanCycle = 'monthly' | 'yearly';
-type CheckoutState = 'checking' | 'confirmed' | 'pending' | 'error';
+type CheckoutState = 'checking' | 'confirmed' | 'pending' | 'error' | 'cancelling' | 'cancelled';
 
 interface Plan {
   id: string;
@@ -111,11 +111,6 @@ export class BuildEmployerBillingAndSubscriptionPageComponent {
   readonly subscription = computed(() => this.vm().subscription);
   readonly usage = computed(() => this.vm().usage);
   readonly selectedCycle = computed(() => this.vm().selectedCycle);
-
-  // Plan pricing (example values)
-  readonly monthlyPrice = computed(() => '₹499/mo');
-  readonly yearlyPrice = computed(() => '₹4,790/yr');
-  readonly yearlySavings = computed(() => 'Save 20%');
 
   readonly isActionLoading = computed(() => this.vm().loadingAction);
 
@@ -374,6 +369,66 @@ export class BuildEmployerBillingAndSubscriptionPageComponent {
       this.checkoutState.set('error');
     } finally {
       await this.loadData();
+      this.vm.update((v) => ({ ...v, loadingAction: false }));
+    }
+  }
+
+  async cancelPendingCheckout(): Promise<void> {
+    const checkoutId = this.pendingCheckout();
+    const organisationId = this.getOrganisationId();
+    if (
+      !checkoutId ||
+      !organisationId ||
+      this.isActionLoading() ||
+      typeof sessionStorage === 'undefined'
+    ) {
+      return;
+    }
+
+    const storageKey = 'indiaworks_pending_checkout:' + organisationId;
+    if (sessionStorage.getItem(storageKey) !== checkoutId) return;
+
+    const previousState = this.checkoutState();
+    const retryMessage = 'Cancellation could not be confirmed. Check payment status or try again.';
+    this.checkoutState.set('cancelling');
+    this.vm.update((v) => ({ ...v, loadingAction: true, errorMessage: null }));
+
+    try {
+      const { data, error } = await firstValueFrom(
+        this.apollo.mutate<{ cancelCheckout: { success: boolean; errorCode?: string } }>({
+          mutation: gql`
+            mutation CancelCheckout($organisationId: UUID!, $checkoutId: UUID!) {
+              cancelCheckout(organisationId: $organisationId, checkoutId: $checkoutId) {
+                success
+                errorCode
+              }
+            }
+          `,
+          variables: { organisationId, checkoutId },
+        }),
+      );
+      const cancellation = data?.cancelCheckout;
+      if (!error && cancellation?.success) {
+        if (sessionStorage.getItem(storageKey) === checkoutId) {
+          sessionStorage.removeItem(storageKey);
+        }
+        this.pendingCheckout.set(null);
+        this.checkoutState.set('cancelled');
+        return;
+      }
+
+      const code = cancellation?.errorCode;
+      const paymentNeedsReview =
+        code === 'CHECKOUT_PAYMENT_PENDING' || code === 'PAYMENT_ALREADY_CAPTURED';
+      this.checkoutState.set(paymentNeedsReview ? 'pending' : previousState);
+      const errorMessage = paymentNeedsReview
+        ? 'A payment is linked to this checkout. Check payment status to continue.'
+        : retryMessage;
+      this.vm.update((v) => ({ ...v, errorMessage }));
+    } catch {
+      this.checkoutState.set(previousState);
+      this.vm.update((v) => ({ ...v, errorMessage: retryMessage }));
+    } finally {
       this.vm.update((v) => ({ ...v, loadingAction: false }));
     }
   }
