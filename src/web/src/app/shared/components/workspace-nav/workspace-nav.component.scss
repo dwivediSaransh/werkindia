@@ -63,14 +63,14 @@ nav a.active {
 nav .create-link {
   background: var(--iw-brand);
   color: #fff;
-  box-shadow: 0 2px 8px rgba(29, 78, 216, 0.22);
+  box-shadow: 0 2px 8px rgba(15, 118, 110, 0.22);
 }
 
 nav .create-link.active,
 nav .create-link:hover {
   background: var(--iw-brand-hover);
   color: #fff;
-  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.3);
+  box-shadow: 0 4px 12px rgba(15, 118, 110, 0.3);
 }
 
 .sign-out-btn {

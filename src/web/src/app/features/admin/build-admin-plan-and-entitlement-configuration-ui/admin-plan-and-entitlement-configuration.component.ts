@@ -119,7 +119,7 @@ export const CONFIGURE_PLAN_VERSION = gql`
 
           <!-- Immutability Notice -->
           <div *ngIf="activePlan.isSold" class="notice-box">
-            <div class="notice-icon">🔒</div>
+            <div class="notice-icon"><svg class="iw-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
             <div class="notice-body">
               <strong>Sold Plan Version Immutability Rule:</strong>
               <p>

@@ -49,7 +49,7 @@
 
           <!-- Promotion Badge -->
           <span *ngIf="job()?.isPromoted" class="badge badge-promotion">
-            ⚡ {{ job()?.promotionLabel || 'Promoted' }}
+            <svg class="iw-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> {{ job()?.promotionLabel || 'Promoted' }}
           </span>
         </div>
 
@@ -132,7 +132,7 @@
           (click)="onPromote()"
           aria-label="Promote job posting"
         >
-          ⚡ Promote
+          <svg class="iw-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Promote
         </button>
 
         <!-- Edit Draft Action (Allowed when DRAFT) -->

@@ -6,7 +6,7 @@
 .iw-employer {
   min-height: calc(100vh - 76px);
   background:
-    radial-gradient(circle at 90% 0%, rgba(37, 99, 235, 0.08), transparent 40%), var(--iw-canvas);
+    radial-gradient(circle at 90% 0%, rgba(15, 118, 110, 0.08), transparent 40%), var(--iw-canvas);
 }
 
 main {
@@ -72,14 +72,14 @@ h1 {
 .primary-button {
   background: var(--iw-brand);
   color: #fff;
-  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.24);
+  box-shadow: 0 4px 12px rgba(15, 118, 110, 0.24);
 }
 
 .primary-button:hover {
   background: var(--iw-brand-hover);
   border-color: var(--iw-brand-hover);
   transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(29, 78, 216, 0.32);
+  box-shadow: 0 6px 16px rgba(15, 118, 110, 0.32);
 }
 
 .secondary-button {

@@ -12,17 +12,10 @@ import { Component, input } from '@angular/core';
       <span class="jobleu-brand__mark" aria-hidden="true">
         <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
           <defs>
-            <linearGradient
-              id="jb-grad"
-              x1="6"
-              y1="4"
-              x2="58"
-              y2="60"
-              gradientUnits="userSpaceOnUse"
-            >
-              <stop offset="0%" stop-color="#1e40af" />
-              <stop offset="55%" stop-color="#2563eb" />
-              <stop offset="100%" stop-color="#0ea5e9" />
+            <linearGradient id="jb-grad" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#115e59" />
+              <stop offset="55%" stop-color="#0f766e" />
+              <stop offset="100%" stop-color="#14b8a6" />
             </linearGradient>
           </defs>
           <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#jb-grad)" />
@@ -30,14 +23,12 @@ import { Component, input } from '@angular/core';
             d="M39 18v20.5c0 7.2-5.4 12.5-12.6 12.5-5.6 0-10-3.1-11.6-8.1l6.2-2.2c.8 2.4 2.7 3.9 5.3 3.9 3.6 0 5.9-2.4 5.9-6.2V18H39z"
             fill="#ffffff"
           />
-          <circle cx="46.5" cy="18.5" r="4.5" fill="#38bdf8" stroke="#ffffff" stroke-width="2" />
+          <circle cx="46.5" cy="18.5" r="4.5" fill="#2dd4bf" stroke="#ffffff" stroke-width="2" />
         </svg>
       </span>
       @if (showWordmark()) {
         <span class="jobleu-brand__text">
-          <strong class="jobleu-brand__name"
-            >Jobleu<span class="jobleu-brand__tld">.com</span></strong
-          >
+          <strong class="jobleu-brand__name">Jobleu<span class="jobleu-brand__tld">.com</span></strong>
           @if (subtitle()) {
             <small class="jobleu-brand__subtitle">{{ subtitle() }}</small>
           }
@@ -64,7 +55,7 @@ import { Component, input } from '@angular/core';
       height: 40px;
       flex-shrink: 0;
       border-radius: 11px;
-      box-shadow: 0 4px 12px rgba(29, 78, 216, 0.22);
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.22);
     }
 
     .jobleu-brand__mark svg {
@@ -96,7 +87,7 @@ import { Component, input } from '@angular/core';
       font-size: 1.2rem;
       font-weight: 800;
       letter-spacing: -0.03em;
-      color: var(--iw-ink, #0f172a);
+      color: var(--iw-ink, #15343b);
     }
 
     .jobleu-brand--sm .jobleu-brand__name {
@@ -110,7 +101,7 @@ import { Component, input } from '@angular/core';
     .jobleu-brand__tld {
       font-size: 0.72em;
       font-weight: 700;
-      color: var(--iw-brand, #1d4ed8);
+      color: var(--iw-brand, #0f766e);
     }
 
     .jobleu-brand__subtitle {
@@ -118,7 +109,7 @@ import { Component, input } from '@angular/core';
       margin-top: 0.18rem;
       font-size: 0.75rem;
       font-weight: 500;
-      color: var(--iw-muted, #475569);
+      color: var(--iw-muted, #526575);
     }
   `,
 })

@@ -4,8 +4,8 @@
   "description": "Jobleu.com connects candidates and verified employers across India with transparent pay, privacy-first profiles, and fast direct hiring.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#1d4ed8",
+  "background_color": "#f5f7f2",
+  "theme_color": "#0f766e",
   "icons": [
     {
       "src": "/assets/brand/icon-192.png",

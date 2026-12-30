@@ -42,14 +42,14 @@
             @if (isUnlocked()) {
               <span class="badge-unlocked" data-testid="unlocked-badge">✓ Contact Unlocked</span>
             } @else {
-              <span class="badge-locked" data-testid="locked-badge">🔒 Locked Profile</span>
+              <span class="badge-locked" data-testid="locked-badge"><svg class="iw-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Locked Profile</span>
             }
           </div>
         </div>
 
         <!-- Quota Meter -->
         <div class="quota-meter" data-testid="unlock-quota-meter">
-          <span class="meter-icon">⚡</span>
+          <span class="meter-icon"><svg class="iw-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
           <div class="meter-content">
             <span class="meter-label">Five-Free Unlock Quota:</span>
             <span class="meter-value" data-testid="quota-status">
@@ -64,7 +64,7 @@
       @if (isPaywall()) {
         <aside class="paywall-banner" data-testid="paywall-banner">
           <div class="paywall-content">
-            <span class="paywall-icon">⚠️</span>
+            <span class="paywall-icon"><svg class="iw-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>
             <div class="paywall-text">
               <h2 class="paywall-title">Monthly Free Unlock Limit Reached (PAYWALL_REQUIRED)</h2>
               <p class="paywall-desc">

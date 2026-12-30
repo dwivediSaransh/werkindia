@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 48" width="220" height="48" role="img" aria-label="Jobleu.com">
   <defs>
     <linearGradient id="jobleu-logo-bg" x1="4" y1="3" x2="44" y2="45" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#1e40af" />
-      <stop offset="55%" stop-color="#2563eb" />
-      <stop offset="100%" stop-color="#0ea5e9" />
+      <stop offset="0%" stop-color="#115e59" />
+      <stop offset="55%" stop-color="#0f766e" />
+      <stop offset="100%" stop-color="#14b8a6" />
     </linearGradient>
   </defs>
   <rect x="2" y="4" width="40" height="40" rx="11" fill="url(#jobleu-logo-bg)" />
@@ -11,7 +11,7 @@
     d="M27.2 14.5v13.6c0 4.8-3.6 8.3-8.4 8.3-3.7 0-6.6-2.1-7.7-5.4l4.1-1.5c.6 1.6 1.8 2.6 3.5 2.6 2.4 0 3.9-1.6 3.9-4.1V14.5h4.6z"
     fill="#ffffff"
   />
-  <circle cx="32.2" cy="14.8" r="3" fill="#38bdf8" stroke="#ffffff" stroke-width="1.4" />
+  <circle cx="32.2" cy="14.8" r="3" fill="#2dd4bf" stroke="#ffffff" stroke-width="1.4" />
   <text
     x="52"
     y="32"
@@ -19,6 +19,6 @@
     font-size="25"
     font-weight="800"
     letter-spacing="-0.03em"
-    fill="#0f172a"
-  >Jobleu<tspan fill="#2563eb" font-size="16" font-weight="700">.com</tspan></text>
+    fill="#15343b"
+  >Jobleu<tspan fill="#0f766e" font-size="16" font-weight="700">.com</tspan></text>
 </svg>

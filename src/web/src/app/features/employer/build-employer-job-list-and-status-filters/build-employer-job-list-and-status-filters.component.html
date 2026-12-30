@@ -142,7 +142,7 @@
 
   <!-- Empty State -->
   <div *ngIf="!isLoading() && isEmpty()" class="empty-state">
-    <div class="empty-icon" aria-hidden="true">📋</div>
+    <div class="empty-icon" aria-hidden="true"><svg class="iw-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></div>
     <h3>No jobs found</h3>
     <p>
       {{
@@ -180,7 +180,7 @@
 
           <!-- Promotion Indicator Badge -->
           <span *ngIf="job.isPromoted" class="badge badge-promotion">
-            ⚡ {{ job.promotionLabel || 'Promoted' }}
+            <svg class="iw-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> {{ job.promotionLabel || 'Promoted' }}
           </span>
         </div>
 

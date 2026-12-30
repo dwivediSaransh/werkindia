@@ -38,6 +38,22 @@ export const routes: Routes = [
     data: { renderMode: 'client' as const },
   },
   {
+    path: 'privacy',
+    loadComponent: () =>
+      import('./features/public/pages/privacy-policy/privacy-policy.component').then(
+        (m) => m.PrivacyPolicyComponent,
+      ),
+    title: 'Jobleu — Privacy Policy',
+  },
+  {
+    path: 'terms',
+    loadComponent: () =>
+      import('./features/public/pages/terms-of-service/terms-of-service.component').then(
+        (m) => m.TermsOfServiceComponent,
+      ),
+    title: 'Jobleu — Terms of Service',
+  },
+  {
     path: '',
     redirectTo: 'candidate/jobs',
     pathMatch: 'full',
