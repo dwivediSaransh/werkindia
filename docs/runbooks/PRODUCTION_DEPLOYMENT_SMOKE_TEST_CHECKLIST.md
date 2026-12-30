@@ -8,6 +8,12 @@ The [initial hosted run](https://github.com/dwivediSaransh/werkindia/actions/run
 
 The two existing production gates remain in the full integration suite. The release decision and the open items needed for approval are tracked in the [final UAT checklist](FINAL_RELEASE_GO_NO_GO_CHECKLIST.md). Production activation also requires the separately verified canonical commit and the existing artifact, target and rollback evidence.
 
+## Jobleu local rehearsal — 30 December 2026
+
+- The current combined candidate at `f5bb843` built with zero warnings and errors. The focused marketplace, Firebase endpoint, payment persistence, migration and release-gate run returned 21 passed, two failed and zero skipped. Both failures were the unchanged release approval and critical-defect assertions. The Firebase endpoint tests use a local verifier fixture.
+- Disposable local API and browser runs passed registration, employer publication, candidate application and separate Admin OTP/audit verification. Public `jobleu.com` readiness and Firebase configuration returned HTTP 503 on the same date. Live SMS reception, payment capture and authenticated webhook fulfillment still require evidence from the qualified target.
+- The SQL artifact from local producer `4183547` matched digest `01DFF8D41BF328D65FBB55B7AB79ED36C2176FD37B0999FEB57DB7E5F2293C45`. A LocalDB rehearsal applied the first 77 migrations, created one synthetic taxonomy marker, and took a copy-only backup with checksum. The packaged SQL upgraded the database to 78 migrations. A separate restore of the checked backup returned to 77 migrations. The marker appeared exactly once at every step. The backup and verify took 407 ms and the restore and verification took 751 ms on the local host.
+- Use `/health` for process liveness. Require HTTP 200 and JSON status `ready` from `/health/ready` before opening traffic. The readiness patch at `deaa6ca` gives both API readiness routes HTTP 503 with status `not-ready` if SQL cannot report the migration history required by the running application. The focused readiness, Firebase and payment integration run passed 10 tests, and two API composition checks passed.
 
 ## Jobleu release qualification — 25 December 2026
 
