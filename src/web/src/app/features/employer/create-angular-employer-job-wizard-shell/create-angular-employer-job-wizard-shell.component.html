@@ -216,22 +216,120 @@
             autocomplete="off"
           />
           <p class="iw-field-help">Use a clear role title that candidates will recognise.</p>
+          <form class="role-search" (ngSubmit)="searchRoles()">
+            <label for="job-role-search">Find a role</label>
+            <input
+              id="job-role-search"
+              type="search"
+              name="roleSearch"
+              [(ngModel)]="roleSearch"
+              [disabled]="roleSearchLoading()"
+              maxlength="120"
+            />
+            <button type="submit" class="btn btn-secondary" [disabled]="roleSearchLoading()">
+              Search roles
+            </button>
+          </form>
+          @if (roleSearchLoading()) {
+            <p role="status">Searching roles…</p>
+          } @else if (roleSearchError()) {
+            <p role="alert">Search is unavailable. Try again or choose from all roles.</p>
+          } @else if (roleSearchResults()?.length === 0) {
+            <p role="status">No roles matched. Try a different job name.</p>
+          }
           <label for="job-role">Role</label>
           <select
             id="job-role"
             [attr.aria-invalid]="!!validationMessage() && roleId <= 0"
             aria-describedby="job-field-errors"
-            [(ngModel)]="roleId"
-            (ngModelChange)="onFieldChanged()"
+            [ngModel]="roleId"
+            (ngModelChange)="onRoleChanged($event)"
             required
           >
             <option [ngValue]="0">Choose a role</option>
-            @for (role of roles(); track role.id) {
+            @for (role of visibleRoles(); track role.id) {
               <option [ngValue]="role.id">{{ role.canonicalName }}</option>
             }
           </select>
           @if (!roles().length) {
             <p role="status">No roles are configured. Contact support before creating a job.</p>
+          }
+          @if (roleId > 0) {
+            @if (roleOptionsLoading()) {
+              <p role="status">Loading role options…</p>
+            } @else if (roleOptionsError()) {
+              <p role="alert">Unable to load specialisations and work contexts.</p>
+              <button type="button" class="btn btn-secondary" (click)="loadRoleOptions()">
+                Retry role options
+              </button>
+            } @else if (roleOptions(); as options) {
+              @if (options.specialisations.length) {
+                <label for="job-specialisation">Specialisation (optional)</label>
+                <select
+                  id="job-specialisation"
+                  [(ngModel)]="specialisationId"
+                  (ngModelChange)="onRoleDetailsChanged()"
+                >
+                  <option [ngValue]="null">Any specialisation</option>
+                  @for (option of options.specialisations; track option.id) {
+                    <option [ngValue]="option.id">{{ option.name }}</option>
+                  }
+                </select>
+              }
+              @if (options.workContexts.length) {
+                <label for="job-work-context">Work context (optional)</label>
+                <select
+                  id="job-work-context"
+                  [(ngModel)]="workContextId"
+                  (ngModelChange)="onRoleDetailsChanged()"
+                >
+                  <option [ngValue]="null">Any work context</option>
+                  @for (option of options.workContexts; track option.id) {
+                    <option [ngValue]="option.id">{{ option.name }}</option>
+                  }
+                </select>
+              }
+            }
+            @let suggestions = roleSuggestions();
+            <button
+              type="button"
+              class="btn btn-secondary"
+              (click)="loadRoleSuggestions()"
+              [disabled]="roleOptionsLoading() || suggestions.status === 'loading'"
+            >
+              Show suggested skills
+            </button>
+            @switch (suggestions.status) {
+              @case ('loading') {
+                <p role="status">Loading suggested skills…</p>
+              }
+              @case ('empty') {
+                <p role="status">No suggested skills are available for this selection.</p>
+              }
+              @case ('error') {
+                <p role="alert">{{ suggestions.message }}</p>
+              }
+              @case ('ready') {
+                <p class="iw-field-help">Add any skills you want to mention in your description.</p>
+                <ul class="role-suggestions" aria-label="Optional suggested skills">
+                  @for (skill of suggestions.skills; track skill) {
+                    <li>
+                      <button
+                        type="button"
+                        class="btn btn-secondary"
+                        [disabled]="hasAddedSuggestion(skill)"
+                        (click)="addSuggestedSkill(skill)"
+                      >
+                        {{ hasAddedSuggestion(skill) ? 'Added' : 'Add' }} {{ skill }}
+                      </button>
+                    </li>
+                  }
+                </ul>
+                @if (appliedSuggestion(); as skill) {
+                  <p role="status">{{ skill }} added to your job description.</p>
+                }
+              }
+            }
           }
           <label for="job-engagement">Engagement</label>
           <select
@@ -286,7 +384,11 @@
           type="button"
           class="btn btn-primary"
           (click)="onNextStep()"
-          [disabled]="!canGoForward() || (vm().currentStep === 'vacancy' && locationsLoading())"
+          [disabled]="
+            !canGoForward() ||
+            (vm().currentStep === 'role' && roleOptionsLoading()) ||
+            (vm().currentStep === 'vacancy' && locationsLoading())
+          "
           data-testid="next-step-btn"
         >
           Next Step

@@ -23,6 +23,7 @@ type Documents = {
   'mutation InviteMember($input: InviteMemberInput!) {\n  inviteMember(input: $input) {\n    isSuccess\n    invitationId\n    errorCode\n    errorMessage\n  }\n}': typeof types.InviteMemberDocument;
   'query PendingInvitations($organisationId: UUID!, $callerUserAccountId: UUID!) {\n  pendingInvitations(\n    organisationId: $organisationId\n    callerUserAccountId: $callerUserAccountId\n  ) {\n    id\n    organisationId\n    invitedByUserAccountId\n    inviteeIdentifierType\n    role\n    status\n    expiresAt\n    createdAt\n  }\n}': typeof types.PendingInvitationsDocument;
   'mutation RevokeInvitation($input: RevokeInvitationInput!) {\n  revokeInvitation(input: $input) {\n    isSuccess\n    errorCode\n    errorMessage\n  }\n}': typeof types.RevokeInvitationDocument;
+  'query SearchJobDraftRoles($search: String!) {\n  roles(search: $search, isActive: true) {\n    id\n    canonicalName\n  }\n}\n\nquery JobDraftRoleOptions($roleId: Long!) {\n  specialisations(roleId: $roleId, isActive: true) {\n    id\n    name\n  }\n  workContexts(roleId: $roleId, isActive: true) {\n    id\n    name\n  }\n}\n\nquery JobDraftRoleSuggestions($roleId: Long!, $specialisationId: Long, $workContextId: Long) {\n  roleTemplateDefaultRequirements(\n    roleId: $roleId\n    specialisationId: $specialisationId\n    workContextId: $workContextId\n  ) {\n    isSuccess\n    errorCode\n    defaultRequirements {\n      requirementType\n      value\n      level\n      gate\n    }\n  }\n}': typeof types.SearchJobDraftRolesDocument;
 };
 const documents: Documents = {
   'query GetVersion {\n  version\n}': types.GetVersionDocument,
@@ -42,6 +43,8 @@ const documents: Documents = {
     types.PendingInvitationsDocument,
   'mutation RevokeInvitation($input: RevokeInvitationInput!) {\n  revokeInvitation(input: $input) {\n    isSuccess\n    errorCode\n    errorMessage\n  }\n}':
     types.RevokeInvitationDocument,
+  'query SearchJobDraftRoles($search: String!) {\n  roles(search: $search, isActive: true) {\n    id\n    canonicalName\n  }\n}\n\nquery JobDraftRoleOptions($roleId: Long!) {\n  specialisations(roleId: $roleId, isActive: true) {\n    id\n    name\n  }\n  workContexts(roleId: $roleId, isActive: true) {\n    id\n    name\n  }\n}\n\nquery JobDraftRoleSuggestions($roleId: Long!, $specialisationId: Long, $workContextId: Long) {\n  roleTemplateDefaultRequirements(\n    roleId: $roleId\n    specialisationId: $specialisationId\n    workContextId: $workContextId\n  ) {\n    isSuccess\n    errorCode\n    defaultRequirements {\n      requirementType\n      value\n      level\n      gate\n    }\n  }\n}':
+    types.SearchJobDraftRolesDocument,
 };
 
 /**
@@ -112,6 +115,12 @@ export function graphql(
 export function graphql(
   source: 'mutation RevokeInvitation($input: RevokeInvitationInput!) {\n  revokeInvitation(input: $input) {\n    isSuccess\n    errorCode\n    errorMessage\n  }\n}',
 ): (typeof documents)['mutation RevokeInvitation($input: RevokeInvitationInput!) {\n  revokeInvitation(input: $input) {\n    isSuccess\n    errorCode\n    errorMessage\n  }\n}'];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(
+  source: 'query SearchJobDraftRoles($search: String!) {\n  roles(search: $search, isActive: true) {\n    id\n    canonicalName\n  }\n}\n\nquery JobDraftRoleOptions($roleId: Long!) {\n  specialisations(roleId: $roleId, isActive: true) {\n    id\n    name\n  }\n  workContexts(roleId: $roleId, isActive: true) {\n    id\n    name\n  }\n}\n\nquery JobDraftRoleSuggestions($roleId: Long!, $specialisationId: Long, $workContextId: Long) {\n  roleTemplateDefaultRequirements(\n    roleId: $roleId\n    specialisationId: $specialisationId\n    workContextId: $workContextId\n  ) {\n    isSuccess\n    errorCode\n    defaultRequirements {\n      requirementType\n      value\n      level\n      gate\n    }\n  }\n}',
+): (typeof documents)['query SearchJobDraftRoles($search: String!) {\n  roles(search: $search, isActive: true) {\n    id\n    canonicalName\n  }\n}\n\nquery JobDraftRoleOptions($roleId: Long!) {\n  specialisations(roleId: $roleId, isActive: true) {\n    id\n    name\n  }\n  workContexts(roleId: $roleId, isActive: true) {\n    id\n    name\n  }\n}\n\nquery JobDraftRoleSuggestions($roleId: Long!, $specialisationId: Long, $workContextId: Long) {\n  roleTemplateDefaultRequirements(\n    roleId: $roleId\n    specialisationId: $specialisationId\n    workContextId: $workContextId\n  ) {\n    isSuccess\n    errorCode\n    defaultRequirements {\n      requirementType\n      value\n      level\n      gate\n    }\n  }\n}'];
 
 export function graphql(source: string) {
   return (documents as any)[source] ?? {};

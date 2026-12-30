@@ -445,6 +445,22 @@
   font-size: 0.85rem;
   color: #526575;
 }
+.role-search,
+.role-suggestions {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+.role-suggestions {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.role-suggestions button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
 .step-label {
   font-size: 0.8rem;
 }

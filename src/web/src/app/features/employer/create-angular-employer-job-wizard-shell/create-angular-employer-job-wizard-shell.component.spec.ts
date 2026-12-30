@@ -193,6 +193,135 @@ describe('CreateAngularEmployerJobWizardShellComponent', () => {
     });
   });
 
+  describe('role selection', () => {
+    it('searches taxonomy aliases and preserves the selected role when there is no match', async () => {
+      component.roleSearch = ' driver alias ';
+      const loading = component.searchRoles();
+      const request = apolloTesting.expectOne('SearchJobDraftRoles');
+      expect(request.operation.variables).toEqual({ search: 'driver alias' });
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Searching roles');
+      request.flush({ data: { roles: [] } });
+      await loading;
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('No roles matched');
+      expect(component.visibleRoles()).toEqual([{ id: 1, canonicalName: 'Driver' }]);
+    });
+
+    it('keeps the current role options when an earlier response arrives later', async () => {
+      component.onRoleChanged(1);
+      const oldRequest = apolloTesting.expectOne('JobDraftRoleOptions');
+      component.specialisationId = 10;
+      component.workContextId = 15;
+      component.onRoleChanged(2);
+      const currentRequest = apolloTesting.expectOne('JobDraftRoleOptions');
+      expect(currentRequest.operation.variables).toEqual({ roleId: 2 });
+      expect(component.descriptionDraft()).toMatchObject({
+        roleId: 2,
+        specialisationId: null,
+        workContextId: null,
+      });
+      expect(component.roleOptionsLoading()).toBe(true);
+      currentRequest.flush({
+        data: { specialisations: [{ id: 20, name: 'Household support' }], workContexts: [] },
+      });
+      await vi.waitFor(() => expect(component.roleOptionsLoading()).toBe(false));
+      oldRequest.flush({
+        data: { specialisations: [{ id: 10, name: 'Light Motor Vehicle' }], workContexts: [] },
+      });
+      await fixture.whenStable();
+      expect(component.roleOptions()?.specialisations).toEqual([
+        { id: 20, name: 'Household support' },
+      ]);
+    });
+
+    it('adds only the employer-selected optional skill to the existing draft description', async () => {
+      component.description = 'Driving in Malad.';
+      component.specialisationId = 10;
+      component.workContextId = 15;
+      const loading = component.loadRoleSuggestions();
+      void component.loadRoleSuggestions();
+      const request = apolloTesting.expectOne('JobDraftRoleSuggestions');
+      expect(request.operation.variables).toEqual({
+        roleId: 1,
+        specialisationId: 10,
+        workContextId: 15,
+      });
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Loading suggested skills');
+      request.flush({
+        data: {
+          roleTemplateDefaultRequirements: {
+            isSuccess: true,
+            errorCode: null,
+            defaultRequirements: [
+              {
+                requirementType: 'Skill',
+                value: 'Defensive driving',
+                level: 'Optional',
+                gate: 'None',
+              },
+              {
+                requirementType: 'Skill',
+                value: 'Navigation and route planning',
+                level: 'Optional',
+                gate: 'None',
+              },
+              {
+                requirementType: 'Skill',
+                value: 'Blocked skill',
+                level: 'Required',
+                gate: 'Block',
+              },
+            ],
+          },
+        },
+      });
+      await loading;
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).not.toContain('Blocked skill');
+      expect(component.description).toBe('Driving in Malad.');
+      const addButton = Array.from(
+        fixture.nativeElement.querySelectorAll(
+          '.role-suggestions button',
+        ) as NodeListOf<HTMLButtonElement>,
+      ).find((button) => button.textContent?.includes('Defensive driving'));
+      expect(addButton).toBeDefined();
+      addButton?.click();
+      component.addSuggestedSkill('Defensive driving');
+      expect(component.descriptionDraft()).toMatchObject({
+        description: 'Driving in Malad.\nOptional skill: Defensive driving',
+        specialisationId: 10,
+        workContextId: 15,
+      });
+    });
+
+    it('lets employers continue when a role template is unavailable and maps invalid selections to an actionable error', async () => {
+      for (const errorCode of ['ROLE_TEMPLATE_NOT_CONFIGURED', 'SPECIALISATION_NOT_FOUND']) {
+        const loading = component.loadRoleSuggestions();
+        apolloTesting.expectOne('JobDraftRoleSuggestions').flush({
+          data: {
+            roleTemplateDefaultRequirements: {
+              isSuccess: false,
+              errorCode,
+              defaultRequirements: [],
+            },
+          },
+        });
+        await loading;
+        fixture.detectChanges();
+        expect(fixture.nativeElement.textContent).toContain(
+          errorCode === 'ROLE_TEMPLATE_NOT_CONFIGURED'
+            ? 'No suggested skills are available'
+            : 'Check the role, specialisation and work context',
+        );
+      }
+      component.onNextStep();
+      expect(component.vm().currentStep).toBe('vacancy');
+      expect(component.description).toBe('');
+    });
+  });
+
   // ── draft picker ───────────────────────────────────────────────
 
   describe('draft picker', () => {
