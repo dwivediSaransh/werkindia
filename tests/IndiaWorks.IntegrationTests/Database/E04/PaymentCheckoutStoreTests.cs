@@ -8,11 +8,13 @@ using Microsoft.EntityFrameworkCore;
 namespace IndiaWorks.IntegrationTests.Database.E04;
 public sealed class PaymentCheckoutStoreTests(SqlServerContainerFixture database) : IClassFixture<SqlServerContainerFixture>
 {
+    private AppDbContext Context() => new(new DbContextOptionsBuilder<AppDbContext>()
+        .UseSqlServer(database.ConnectionString).Options);
+
     [Fact]
     public async Task ConcurrentCheckoutAndCaptureAreDurableIdempotentAndPreserveTheQuotedPrice()
     {
-        AppDbContext Context() => new(new DbContextOptionsBuilder<AppDbContext>()
-            .UseSqlServer(database.ConnectionString).Options);
+        database.ResetDatabase();
 
         Guid organisationId; Guid versionId;
         await using (var db = Context())
@@ -55,5 +57,32 @@ public sealed class PaymentCheckoutStoreTests(SqlServerContainerFixture database
             var blocked = await new EfSubscriptionCheckoutStore(db).ClaimAsync(organisationId, version, default);
             Assert.Null(blocked.Checkout); Assert.Equal("PAID_PLAN_ALREADY_ACTIVE", blocked.ErrorCode);
         }
+    }
+
+    [Fact]
+    public async Task CaptureAfterCheckoutClosureDoesNotWriteAnEntitlementOrReceipt()
+    {
+        database.ResetDatabase();
+        await using var db = Context();
+        await db.Database.MigrateAsync();
+        var organisation = Organisation.Create("Synthetic checkout employer");
+        var plan = SubscriptionPlan.Create("STARTER", "Starter");
+        var version = plan.AddVersion(BillingInterval.Monthly, "INR", 99m);
+        db.Add(organisation);
+        db.Add(plan);
+        await db.SaveChangesAsync();
+
+        var store = new EfSubscriptionCheckoutStore(db);
+        var claim = await store.ClaimAsync(organisation.Id, version, default);
+        var checkout = Assert.IsType<PaymentCheckout>(claim.Checkout);
+        await store.SaveCreationAsync(checkout.Id, new(true, "plink_closed_test", "https://rzp.io/rzp/closed"), default);
+        await store.CloseUnpaidAsync(checkout.Id, default);
+
+        var activated = await store.ActivateAsync(checkout.Id, "pay_closed_test", DateTime.UtcNow, default);
+
+        Assert.False(activated);
+        Assert.Equal("Expired", (await store.GetAsync(checkout.Id, default))!.Status);
+        Assert.Empty(await db.PaymentTransactions.ToListAsync());
+        Assert.Empty(await db.OrganisationSubscriptions.ToListAsync());
     }
 }
