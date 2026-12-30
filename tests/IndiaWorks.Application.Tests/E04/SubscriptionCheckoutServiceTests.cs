@@ -17,12 +17,21 @@ public sealed class SubscriptionCheckoutServiceTests
     }
     private sealed class Store(PaymentCheckout checkout, bool activationSucceeds = true) : ISubscriptionCheckoutStore
     {
-        public int Activations; public int Expirations;
+        public int Activations;
+        public int Expirations;
+        public int Claims;
+        public bool CloseSucceeds = true;
+        public CheckoutClaim? Replacement;
         public Task<PaymentCheckout?> GetAsync(Guid id, CancellationToken ct) => Task.FromResult(id == checkout.Id ? checkout : null);
-        public Task<CheckoutClaim> ClaimAsync(Guid org, SubscriptionPlanVersion version, CancellationToken ct) => Task.FromResult(new CheckoutClaim(checkout, false));
+        public Task<CheckoutClaim> ClaimAsync(Guid org, SubscriptionPlanVersion version, CancellationToken ct)
+        {
+            Claims++;
+            return Task.FromResult(Claims == 1 || Replacement is null ? new CheckoutClaim(checkout, false) : Replacement);
+        }
         public Task SaveCreationAsync(Guid id, PaymentLinkCreation result, CancellationToken ct) => Task.CompletedTask;
         public Task<bool> CloseUnpaidAsync(Guid id, CancellationToken ct, bool cancelled = false)
         {
+            if (!CloseSucceeds) return Task.FromResult(false);
             if (checkout.Status == "Open")
             {
                 Expirations++;
@@ -32,13 +41,13 @@ public sealed class SubscriptionCheckoutServiceTests
         }
         public Task<bool> ActivateAsync(Guid id, string paymentId, DateTime paidAt, CancellationToken ct) { Activations++; return Task.FromResult(activationSucceeds); }
     }
-    private sealed class Provider(bool captured) : ICheckoutPaymentProvider
+    private sealed class Provider(bool captured, bool terminalUnpaid = false) : ICheckoutPaymentProvider
     {
         public int Creations;
         public int Cancellations;
         public CheckoutCancellationState CancellationState;
         public Task<PaymentLinkCreation> CreateAsync(PaymentCheckout checkout, CancellationToken ct) { Creations++; return Task.FromResult(new PaymentLinkCreation(true, "plink_test", "https://rzp.io/rzp/test")); }
-        public Task<CapturedCheckoutPayment> VerifyCapturedAsync(PaymentCheckout checkout, CancellationToken ct) => Task.FromResult(new CapturedCheckoutPayment(captured, captured ? "pay_test" : null, captured ? checkout.CreatedAt.AddMinutes(5) : null));
+        public Task<CapturedCheckoutPayment> VerifyCapturedAsync(PaymentCheckout checkout, CancellationToken ct) => Task.FromResult(new CapturedCheckoutPayment(captured, captured ? "pay_test" : null, captured ? checkout.CreatedAt.AddMinutes(5) : null, TerminalUnpaid: terminalUnpaid));
         public Task<CheckoutCancellationState> CancelUnpaidAsync(PaymentCheckout checkout, CancellationToken ct)
         {
             Cancellations++;
@@ -74,6 +83,31 @@ public sealed class SubscriptionCheckoutServiceTests
         Assert.Equal(0, store.Expirations);
         Assert.Equal(captured ? 1 : 0, store.Activations);
     }
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AReplacementRequiresThePreviousCheckoutToBeClosed(bool closureSucceeds)
+    {
+        var plans = new Plans();
+        var version = plans.Plan.Versions.Single();
+        var organisationId = Guid.NewGuid();
+        var previous = PaymentCheckout.Create(organisationId, version.Id, 99m, "INR", DateTime.UtcNow.AddHours(-2));
+        previous.Open("plink_prior_fixture", "https://rzp.io/rzp/prior-fixture");
+        var replacement = PaymentCheckout.Create(organisationId, version.Id, 99m, "INR", DateTime.UtcNow);
+        var store = new Store(previous) { CloseSucceeds = closureSucceeds, Replacement = new(replacement, true) };
+        var provider = new Provider(captured: false, terminalUnpaid: true);
+
+        var result = await new SubscriptionCheckoutService(plans, store, provider)
+            .StartAsync(organisationId, plans.Plan.Id, default);
+
+        Assert.Equal(closureSucceeds, result.Success);
+        Assert.Equal(closureSucceeds ? 2 : 1, store.Claims);
+        Assert.Equal(closureSucceeds ? 1 : 0, provider.Creations);
+        Assert.Equal(closureSucceeds ? "Expired" : "Open", previous.Status);
+        Assert.Equal(closureSucceeds ? replacement.Id : previous.Id, result.CheckoutId);
+        Assert.Equal(closureSucceeds ? null : "CHECKOUT_RECONCILIATION_REQUIRED", result.ErrorCode);
+    }
+
     [Fact]
     public async Task AnotherOrganisationCannotConfirmSomeoneElsesCheckout()
     {
