@@ -1,253 +1,84 @@
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { signal, computed } from '@angular/core';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { BuildJobSearchTextAndTaxonomyFilterSheetComponent } from './build-job-search-text-and-taxonomy-filter-sheet.component';
+import { ApolloTestingController, ApolloTestingModule } from 'apollo-angular/testing';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  BuildJobSearchTextAndTaxonomyFilterSheetComponent,
+  JobTaxonomySearchInput,
+} from './build-job-search-text-and-taxonomy-filter-sheet.component';
 import { TaxonomyLookupService } from '../create-angular-taxonomy-lookup-service-and-cached-selectors/taxonomy-lookup.service';
-import { CandidateJobsFeatureStoreService } from '../create-angular-candidate-jobs-feature-store/candidate-jobs-feature-store.service';
 
-describe('BuildJobSearchTextAndTaxonomyFilterSheetComponent', () => {
-  let component: BuildJobSearchTextAndTaxonomyFilterSheetComponent;
+const driverId = '00000065-0000-0000-0000-000000000000';
+const drivingSpecialisationId = '00000001-0001-0000-0000-000000000000';
+
+describe('Candidate job role filters', () => {
   let fixture: ComponentFixture<BuildJobSearchTextAndTaxonomyFilterSheetComponent>;
-  let taxonomyServiceMock: Partial<TaxonomyLookupService>;
-  let candidateJobsStoreMock: Partial<CandidateJobsFeatureStoreService>;
+  let backend: ApolloTestingController;
+  const context: JobTaxonomySearchInput = {
+    query: 'driver',
+    roleIds: [],
+    specialisationIds: [],
+  };
 
-  beforeEach(async () => {
-    taxonomyServiceMock = {
-      refreshJobFamilies: vi.fn(),
-      refreshRoles: vi.fn(),
-      refreshSpecialisations: vi.fn(),
-      refreshWorkContexts: vi.fn(),
-      jobFamilies: signal({
-        data: [
-          {
-            id: 1,
-            code: 'ENG',
-            name: 'Engineering',
-            parentCode: null,
-            parentName: null,
-            taxonomyVersionId: 1,
-            taxonomyVersion: '1.0',
-            isActive: true,
-            createdAt: '',
-          },
-        ],
-        loading: false,
-        error: null,
-        errorCode: null,
-        stale: false,
-      }),
-      roles: signal({
-        data: [
-          {
-            id: 101,
-            canonicalName: 'Software Engineer',
-            slug: 'software-engineer',
-            jobFamilyId: 1,
-            jobFamilyCode: 'ENG',
-            jobFamilyName: 'Engineering',
-            taxonomyVersionId: 1,
-            taxonomyVersion: '1.0',
-            isActive: true,
-            validFrom: '',
-            validTo: '',
-            createdAt: '',
-          },
-        ],
-        loading: false,
-        error: null,
-        errorCode: null,
-        stale: false,
-      }),
-      specialisations: signal({
-        data: [
-          {
-            id: 1001,
-            roleId: 101,
-            roleCanonicalName: 'Software Engineer',
-            roleSlug: 'se',
-            name: 'Frontend',
-            code: 'FE',
-            parentCode: null,
-            parentName: null,
-            isActive: true,
-            createdAt: '',
-          },
-        ],
-        loading: false,
-        error: null,
-        errorCode: null,
-        stale: false,
-      }),
-      workContexts: signal({
-        data: [
-          {
-            id: 2001,
-            roleId: 101,
-            roleCanonicalName: 'Software Engineer',
-            roleSlug: 'se',
-            code: 'REMOTE',
-            name: 'Remote',
-            isActive: true,
-            createdAt: '',
-          },
-        ],
-        loading: false,
-        error: null,
-        errorCode: null,
-        stale: false,
-      }),
-      activeJobFamilies: computed(() => [
-        {
-          id: 1,
-          code: 'ENG',
-          name: 'Engineering',
-          parentCode: null,
-          parentName: null,
-          taxonomyVersionId: 1,
-          taxonomyVersion: '1.0',
-          isActive: true,
-          createdAt: '',
-        },
-      ]),
-      activeRoles: computed(() => [
-        {
-          id: 101,
-          canonicalName: 'Software Engineer',
-          slug: 'software-engineer',
-          jobFamilyId: 1,
-          jobFamilyCode: 'ENG',
-          jobFamilyName: 'Engineering',
-          taxonomyVersionId: 1,
-          taxonomyVersion: '1.0',
-          isActive: true,
-          validFrom: '',
-          validTo: '',
-          createdAt: '',
-        },
-      ]),
-      activeSpecialisations: computed(() => [
-        {
-          id: 1001,
-          roleId: 101,
-          roleCanonicalName: 'Software Engineer',
-          roleSlug: 'se',
-          name: 'Frontend',
-          code: 'FE',
-          parentCode: null,
-          parentName: null,
-          isActive: true,
-          createdAt: '',
-        },
-      ]),
-      activeWorkContexts: computed(() => [
-        {
-          id: 2001,
-          roleId: 101,
-          roleCanonicalName: 'Software Engineer',
-          roleSlug: 'se',
-          code: 'REMOTE',
-          name: 'Remote',
-          isActive: true,
-          createdAt: '',
-        },
-      ]),
-      rolesByJobFamily: computed(() => (familyId: number) => [
-        {
-          id: 101,
-          canonicalName: 'Software Engineer',
-          slug: 'software-engineer',
-          jobFamilyId: 1,
-          jobFamilyCode: 'ENG',
-          jobFamilyName: 'Engineering',
-          taxonomyVersionId: 1,
-          taxonomyVersion: '1.0',
-          isActive: true,
-          validFrom: '',
-          validTo: '',
-          createdAt: '',
-        },
-      ]),
-    };
-
-    const storeStateSignal = signal({
-      query: {},
-      facets: {
-        roleIds: { '101': 10 },
-        specialisationIds: { '1001': 5 },
-        workModes: { '2001': 3 },
-      } as any,
-      feed: null,
-      loading: false,
-      error: null,
-      lastSearchState: null,
-    });
-
-    candidateJobsStoreMock = {
-      getState: () => storeStateSignal,
-    };
-
-    await TestBed.configureTestingModule({
-      imports: [BuildJobSearchTextAndTaxonomyFilterSheetComponent],
+  beforeEach(() => {
+    const cached = signal({ data: [], loading: false, stale: false, error: null });
+    TestBed.configureTestingModule({
+      imports: [ApolloTestingModule],
       providers: [
-        { provide: TaxonomyLookupService, useValue: taxonomyServiceMock },
-        { provide: CandidateJobsFeatureStoreService, useValue: candidateJobsStoreMock },
+        {
+          provide: TaxonomyLookupService,
+          useValue: {
+            roles: cached,
+            specialisations: cached,
+            activeRoles: signal([{ id: 101, canonicalName: 'Driver' }]),
+            activeSpecialisations: signal([{ id: 4_294_967_297, name: 'Delivery driving' }]),
+          },
+        },
       ],
-    }).compileComponents();
-
+    });
+    backend = TestBed.inject(ApolloTestingController);
     fixture = TestBed.createComponent(BuildJobSearchTextAndTaxonomyFilterSheetComponent);
-    component = fixture.componentInstance;
+    fixture.componentRef.setInput('context', context);
     fixture.detectChanges();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
-  });
-
-  it('should emit keyword changes', () => {
-    const spy = vi.spyOn(component.filterChange, 'emit');
-    component.setKeyword('developer');
-    expect(spy).toHaveBeenCalledWith({
-      text: 'developer',
+  it('shows contextual counts by their search UUID and applies selected filters', async () => {
+    const op = backend.expectOne('CandidateJobTaxonomyFacets');
+    expect(op.operation.variables['input']).toEqual(context);
+    op.flush({
+      data: {
+        jobSearchFacets: {
+          roles: [{ key: driverId, count: 8 }],
+          specialisations: [{ key: drivingSpecialisationId, count: 3 }],
+        },
+      },
     });
-  });
+    await expect.poll(() => fixture.componentInstance.facetsLoading()).toBe(false);
+    fixture.detectChanges();
 
-  it('should toggle role selection', () => {
-    const spy = vi.spyOn(component.filterChange, 'emit');
-    component.toggleRole('101');
-    expect(spy).toHaveBeenCalledWith({
-      roleIds: ['101'],
+    expect(fixture.componentInstance.roles()).toEqual([{ id: driverId, name: 'Driver', count: 8 }]);
+    expect(fixture.componentInstance.specialisations()[0].count).toBe(3);
+
+    const applied = vi.fn();
+    fixture.componentInstance.filterChange.subscribe(applied);
+    const checkboxes: NodeListOf<HTMLInputElement> =
+      fixture.nativeElement.querySelectorAll('input[type=checkbox]');
+    checkboxes.forEach((checkbox) => checkbox.click());
+    (fixture.nativeElement.querySelector('.btn-primary') as HTMLButtonElement).click();
+    expect(applied).toHaveBeenCalledWith({
+      roleIds: [driverId],
+      specialisationIds: [drivingSpecialisationId],
     });
-
-    // Toggle again to remove
-    component.toggleRole('101');
-    expect(spy).toHaveBeenCalledWith({});
+    backend.verify();
   });
 
-  it('should toggle specialisation selection', () => {
-    const spy = vi.spyOn(component.filterChange, 'emit');
-    component.toggleSpecialisation('1001');
-    expect(spy).toHaveBeenCalledWith({
-      specialisationIds: ['1001'],
-    });
-  });
-
-  it('should toggle work context selection', () => {
-    const spy = vi.spyOn(component.filterChange, 'emit');
-    component.toggleWorkContext('2001');
-    expect(spy).toHaveBeenCalledWith({
-      workModes: ['2001'],
-    });
-  });
-
-  it('should reset filters to initial state', () => {
-    component.setKeyword('test');
-    component.toggleRole('101');
-    component.toggleSpecialisation('1001');
-    component.toggleWorkContext('2001');
-
-    const spy = vi.spyOn(component.filterChange, 'emit');
-    component.resetFilters();
-
-    expect(spy).toHaveBeenCalledWith({});
+  it('keeps options usable without showing guessed counts after a facet failure', async () => {
+    backend.expectOne('CandidateJobTaxonomyFacets').networkError(new Error('Unavailable'));
+    await expect.poll(() => fixture.componentInstance.facetsError()).toBe(true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Some filter information could not load.');
+    expect(fixture.componentInstance.roles()[0].count).toBeUndefined();
+    expect(fixture.nativeElement.querySelectorAll('.count')).toHaveLength(0);
+    backend.verify();
   });
 });

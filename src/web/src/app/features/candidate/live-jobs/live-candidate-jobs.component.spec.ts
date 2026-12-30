@@ -75,4 +75,51 @@ describe('Live candidate search', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(component.total()).toBe(0);
   });
+  it('sends selected roles and carries the applied filters through pagination', async () => {
+    const initial = backend.expectOne('LiveCandidateJobs');
+    initial.flush({
+      data: {
+        jobSearch: { totalCount: 0, items: [], pageInfo: { hasNextPage: false, endCursor: null } },
+      },
+    });
+
+    const roleIds = ['00000065-0000-0000-0000-000000000000'];
+    const specialisationIds = ['00000001-0001-0000-0000-000000000000'];
+    component.query = 'Driver';
+    const filtered = component.search(false, { roleIds, specialisationIds });
+    const request = backend.expectOne('LiveCandidateJobs');
+    expect(request.operation.variables['input']).toMatchObject({
+      query: 'Driver',
+      roleIds,
+      specialisationIds,
+      after: null,
+    });
+    request.flush({
+      data: {
+        jobSearch: {
+          totalCount: 25,
+          items: [],
+          pageInfo: { hasNextPage: true, endCursor: 'next' },
+        },
+      },
+    });
+    await filtered;
+
+    component.query = 'Not submitted';
+    const continued = component.search(true);
+    const next = backend.expectOne('LiveCandidateJobs');
+    expect(next.operation.variables['input']).toMatchObject({
+      query: 'Driver',
+      roleIds,
+      specialisationIds,
+      after: 'next',
+    });
+    next.flush({
+      data: {
+        jobSearch: { totalCount: 25, items: [], pageInfo: { hasNextPage: false, endCursor: null } },
+      },
+    });
+    await continued;
+    backend.verify();
+  });
 });
