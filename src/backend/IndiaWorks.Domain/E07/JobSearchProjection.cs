@@ -117,7 +117,8 @@ public sealed class JobSearchProjection
         bool hasWhatsAppContact = false,
         DraftStatus status = DraftStatus.Published,
         DateTime? postedAt = null,
-        DateTime? expiresAt = null)
+        DateTime? expiresAt = null,
+        DateTime? lastRefreshedAt = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(organisationName);
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
@@ -176,7 +177,7 @@ public sealed class JobSearchProjection
             Status = status,
             PostedAt = postedAt ?? now,
             ExpiresAt = expiresAt,
-            LastRefreshedAt = now,
+            LastRefreshedAt = lastRefreshedAt,
             CreatedAt = now,
             UpdatedAt = null
         };

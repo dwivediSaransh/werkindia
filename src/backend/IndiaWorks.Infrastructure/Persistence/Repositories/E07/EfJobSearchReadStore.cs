@@ -28,7 +28,10 @@ public sealed class EfJobSearchReadStore(AppDbContext db) : IJobSearchReadStore
             Job = job,
             U = job.Urgency == Urgency.Urgent ? 2 : job.Urgency == Urgency.High ? 1 : 0,
             Posted = job.PostedAt ?? job.CreatedAt,
-            Pay = job.MaxSalary ?? job.MinSalary ?? 0,
+            Pay = job.PayFrequency == PayFrequency.Monthly && job.Currency == nameof(CurrencyCode.INR)
+                && (job.MaxSalary ?? job.MinSalary) >= 0m
+                ? (job.MaxSalary ?? job.MinSalary)!.Value
+                : -1m,
             Distance = near
                 ? Math.Pow(Math.Sin(((double)job.Latitude!.Value * Radians - lat) / 2), 2) +
                   originCos * Math.Cos((double)job.Latitude.Value * Radians) *
@@ -137,7 +140,7 @@ public sealed class EfJobSearchReadStore(AppDbContext db) : IJobSearchReadStore
             if (c.FresherFriendly is { } fresher) jobs = jobs.Where(x => x.FresherFriendly == fresher);
         }
         if (c.MonthlyMinSalary.HasValue || c.MonthlyMaxSalary.HasValue)
-            jobs = jobs.Where(x => x.PayFrequency == PayFrequency.Monthly && x.Currency == "INR");
+            jobs = jobs.Where(x => x.PayFrequency == PayFrequency.Monthly && x.Currency == nameof(CurrencyCode.INR));
         if (c.MonthlyMinSalary is { } minSalary) jobs = jobs.Where(x => (x.MaxSalary ?? x.MinSalary) >= minSalary);
         if (c.MonthlyMaxSalary is { } maxSalary) jobs = jobs.Where(x => (x.MinSalary ?? x.MaxSalary) <= maxSalary);
         if (c.PayFrequencies is { Count: > 0 } frequencies) jobs = jobs.Where(x => x.PayFrequency.HasValue && frequencies.Contains(x.PayFrequency.Value));

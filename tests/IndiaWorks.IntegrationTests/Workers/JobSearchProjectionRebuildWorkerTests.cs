@@ -35,8 +35,19 @@ public sealed class JobSearchProjectionRebuildWorkerTests(SqlServerContainerFixt
         db.AddRange(unverified, verified);
         db.AddRange(jobs);
         db.JobSearchProjections.Add(stale);
-        db.CompensationPackages.Add(CompensationPackage.Create(jobs[0].Id, CurrencyCode.INR, PayFrequency.Monthly,
-            grossMinAmount: 18_000m, grossMaxAmount: 22_000m));
+        db.CompensationPackages.AddRange(
+            CompensationPackage.Create(jobs[0].Id, CurrencyCode.INR, PayFrequency.Monthly,
+                grossMinAmount: 18_000m, grossMaxAmount: 22_000m),
+            CompensationPackage.Create(jobs[1].Id, CurrencyCode.USD, PayFrequency.Monthly,
+                fixedGrossAmount: 30_000m),
+            CompensationPackage.Create(jobs[2].Id, CurrencyCode.INR, PayFrequency.Weekly,
+                grossMinAmount: 25_000m),
+            CompensationPackage.Create(jobs[3].Id, CurrencyCode.INR, PayFrequency.Monthly,
+                fixedGrossAmount: 20_000m));
+        var refreshedAt = new DateTime(2026, 10, 1, 8, 30, 0, DateTimeKind.Utc);
+        var publishedAt = refreshedAt.AddDays(-1);
+        db.Entry(jobs[0]).Property(job => job.PostedAt).CurrentValue = publishedAt;
+        db.Entry(jobs[0]).Property(job => job.LastRefreshedAt).CurrentValue = refreshedAt;
         await db.SaveChangesAsync();
 
         var through = DateTime.UtcNow.AddMinutes(1);
@@ -55,6 +66,29 @@ public sealed class JobSearchProjectionRebuildWorkerTests(SqlServerContainerFixt
         Assert.True(first.IsOrganisationVerified);
         Assert.Equal(18_000m, first.MinSalary);
         Assert.Equal(22_000m, first.MaxSalary);
+        Assert.Equal(refreshedAt, first.LastRefreshedAt);
+        Assert.Equal(publishedAt, first.PostedAt);
+        var foreign = Assert.Single(rows, row => row.JobPostingId == jobs[1].Id);
+        Assert.Equal("USD", foreign.Currency);
+        Assert.Equal(30_000m, foreign.MinSalary);
+        Assert.Equal(30_000m, foreign.MaxSalary);
+        Assert.Equal(PayFrequency.Monthly, foreign.PayFrequency);
+        var fixedMonthly = Assert.Single(rows, row => row.JobPostingId == jobs[3].Id);
+        Assert.Equal("INR", fixedMonthly.Currency);
+        Assert.Equal(20_000m, fixedMonthly.MinSalary);
+        Assert.Equal(20_000m, fixedMonthly.MaxSalary);
+
+        var parser = new JobSearchInputParser();
+        var search = new EfJobSearchReadStore(db);
+        var salaryOrder = new JobSearchInput(Sort: JobSort.SalaryHighToLow);
+        var ranked = await search.SearchAsync(parser.Parse(salaryOrder).Criteria!, through, default);
+        Assert.True(ranked.IsSuccess);
+        Assert.Equal(new[] { jobs[0].Title, jobs[3].Title }, ranked.Value!.Items.Take(2).Select(row => row.Title));
+
+        var monthlyRange = salaryOrder with { Salary = new SalaryFilterInput(MonthlyMin: 10_000m) };
+        var filtered = await search.SearchAsync(parser.Parse(monthlyRange).Criteria!, through, default);
+        Assert.True(filtered.IsSuccess);
+        Assert.Equal(new[] { jobs[0].Title, jobs[3].Title }, filtered.Value!.Items.Select(row => row.Title));
         Assert.All(rows.Where(row => row.OrganisationId == unverified.Id), row =>
         {
             Assert.Equal(unverified.LegalName, row.OrganisationName);
@@ -74,12 +108,17 @@ public sealed class JobSearchProjectionRebuildWorkerTests(SqlServerContainerFixt
         closed.Close();
         var updated = PublishedJob(org.Id, "Updated driver");
         var future = PublishedJob(org.Id, "Later driver");
-        db.AddRange(org, older, closed, updated, future);
+        var refreshed = PublishedJob(org.Id, "Refreshed driver");
+        db.AddRange(org, older, closed, updated, future, refreshed);
         var through = DateTime.UtcNow.AddMinutes(1);
         var since = through.AddHours(-1);
         db.Entry(older).Property(job => job.UpdatedAt).CurrentValue = since.AddDays(-1);
+        db.Entry(older).Property(job => job.LastRefreshedAt).CurrentValue = since.AddDays(-1);
         db.Entry(future).Property(job => job.UpdatedAt).CurrentValue = through.AddHours(1);
-        db.JobSearchProjections.AddRange(StaleProjection(older), StaleProjection(closed), StaleProjection(future));
+        db.Entry(refreshed).Property(job => job.UpdatedAt).CurrentValue = since.AddDays(-1);
+        db.Entry(refreshed).Property(job => job.LastRefreshedAt).CurrentValue = since.AddMinutes(1);
+        db.JobSearchProjections.AddRange(StaleProjection(older), StaleProjection(closed),
+            StaleProjection(future), StaleProjection(refreshed));
         await db.SaveChangesAsync();
 
         await using var services = BuildServices(through);
@@ -88,12 +127,13 @@ public sealed class JobSearchProjectionRebuildWorkerTests(SqlServerContainerFixt
 
         Assert.True(result.IsSuccess);
         Assert.Equal(through, result.WatermarkUtc);
-        Assert.Equal(2, result.TotalProcessed);
-        Assert.Equal(1, result.TotalProjected);
+        Assert.Equal(3, result.TotalProcessed);
+        Assert.Equal(2, result.TotalProjected);
         var rows = await db.JobSearchProjections.AsNoTracking().ToDictionaryAsync(row => row.JobPostingId);
         Assert.Equal("Existing projection", rows[older.Id].Title);
         Assert.Equal("Existing projection", rows[future.Id].Title);
         Assert.Equal(updated.Title, rows[updated.Id].Title);
+        Assert.Equal(refreshed.Title, rows[refreshed.Id].Title);
         Assert.False(rows.ContainsKey(closed.Id));
     }
 

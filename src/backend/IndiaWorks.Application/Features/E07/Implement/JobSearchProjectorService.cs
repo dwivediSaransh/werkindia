@@ -37,9 +37,7 @@ public sealed class JobSearchProjectorService(
         string? orgIndustryCode = null,
         string? employerSector = null,
         string? employeeBand = null,
-        decimal? minSalary = null,
-        decimal? maxSalary = null,
-        PayFrequency? payFrequency = null,
+        CompensationPackage? compensation = null,
         CancellationToken cancellationToken = default)
     {
         if (jobPosting == null)
@@ -58,7 +56,7 @@ public sealed class JobSearchProjectorService(
         }
 
         var projection = BuildProjection(jobPosting, organisationName, isOrgVerified, directEmployer,
-            orgIndustryCode, employerSector, employeeBand, minSalary, maxSalary, payFrequency);
+            orgIndustryCode, employerSector, employeeBand, compensation);
         await projectionRepository.UpsertAsync(projection, cancellationToken);
         await projectionRepository.SaveChangesAsync(cancellationToken);
 
@@ -74,14 +72,15 @@ public sealed class JobSearchProjectorService(
         string? orgIndustryCode = null,
         string? employerSector = null,
         string? employeeBand = null,
-        decimal? minSalary = null,
-        decimal? maxSalary = null,
-        PayFrequency? payFrequency = null)
+        CompensationPackage? compensation = null)
     {
         var role = jobPosting.JobPostingRole.FirstOrDefault();
         var expReq = jobPosting.JobExperienceRequirements.FirstOrDefault();
         var eduReq = jobPosting.JobEducationRequirements.FirstOrDefault();
         var loc = jobPosting.JobLocations.FirstOrDefault();
+        var fixedSalary = compensation is { GrossMinAmount: null, GrossMaxAmount: null }
+            ? compensation.FixedGrossAmount
+            : null;
 
         // Determine work mode - default to Onsite (JobLocation doesn't have remote/work mode info)
         var workMode = WorkMode.Onsite;
@@ -119,9 +118,10 @@ public sealed class JobSearchProjectorService(
             fresherFriendly: expReq?.MinMonths == 0,
             minEducationLevelCode: eduReq?.EducationLevelCode,
             courseCode: eduReq?.CourseCode,
-            minSalary: minSalary,
-            maxSalary: maxSalary,
-            payFrequency: payFrequency,
+            minSalary: compensation?.GrossMinAmount ?? fixedSalary,
+            maxSalary: compensation?.GrossMaxAmount ?? fixedSalary,
+            payFrequency: compensation?.PayFrequency,
+            currency: compensation?.Currency.ToString() ?? nameof(CurrencyCode.INR),
             primaryGeographyId: loc?.GeographyId,
             primaryCity: loc?.Geography?.Name,
             primaryState: loc?.Geography?.Parent?.Name,
@@ -132,7 +132,8 @@ public sealed class JobSearchProjectorService(
             hasWhatsAppContact: false,
             status: jobPosting.Status,
             postedAt: jobPosting.PostedAt ?? jobPosting.CreatedAt,
-            expiresAt: jobPosting.ExpiresAt
+            expiresAt: jobPosting.ExpiresAt,
+            lastRefreshedAt: jobPosting.LastRefreshedAt
         );
 
         // Populate facet bridges
