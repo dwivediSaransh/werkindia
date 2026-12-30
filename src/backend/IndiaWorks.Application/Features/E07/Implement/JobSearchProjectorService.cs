@@ -57,7 +57,27 @@ public sealed class JobSearchProjectorService(
             return ProjectJobResult.Success(null);
         }
 
-        // Build projection from canonical aggregate
+        var projection = BuildProjection(jobPosting, organisationName, isOrgVerified, directEmployer,
+            orgIndustryCode, employerSector, employeeBand, minSalary, maxSalary, payFrequency);
+        await projectionRepository.UpsertAsync(projection, cancellationToken);
+        await projectionRepository.SaveChangesAsync(cancellationToken);
+
+        logger.LogInformation("Successfully projected job posting {JobPostingId} into search index", jobPosting.Id);
+        return ProjectJobResult.Success(projection.ToReadModel());
+    }
+
+    internal static JobSearchProjection BuildProjection(
+        JobPosting jobPosting,
+        string organisationName,
+        bool isOrgVerified,
+        bool directEmployer = true,
+        string? orgIndustryCode = null,
+        string? employerSector = null,
+        string? employeeBand = null,
+        decimal? minSalary = null,
+        decimal? maxSalary = null,
+        PayFrequency? payFrequency = null)
+    {
         var role = jobPosting.JobPostingRole.FirstOrDefault();
         var expReq = jobPosting.JobExperienceRequirements.FirstOrDefault();
         var eduReq = jobPosting.JobEducationRequirements.FirstOrDefault();
@@ -152,11 +172,7 @@ public sealed class JobSearchProjectorService(
             }
         }
 
-        await projectionRepository.UpsertAsync(projection, cancellationToken);
-        await projectionRepository.SaveChangesAsync(cancellationToken);
-
-        logger.LogInformation("Successfully projected job posting {JobPostingId} into search index", jobPosting.Id);
-        return ProjectJobResult.Success(projection.ToReadModel());
+        return projection;
     }
 
     public async Task<ProjectJobResult> ProjectJobByIdAsync(

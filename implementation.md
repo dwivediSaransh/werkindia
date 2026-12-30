@@ -479,6 +479,10 @@ Facet counts are contextual to the current filter set.
 
 Search projections **must not contain raw candidate phone, email, Aadhaar/PAN or raw credential numbers**.
 
+Run the published worker with `--rebuild-job-search` to replace the job-search projection, using the authorised target connection through the worker's existing configuration. Pass the UTC watermark from the last successful run as the only argument after `--rebuild-job-search` to refresh changed postings and remove the projections of jobs that closed in that interval. Feed the watermark back only after the command returns exit code 0. A failure rolls back the projection changes from that invocation.
+
+Use the existing operations window for a full rebuild. It reads canonical jobs and employer metadata in bounded pages and holds one SQL Server transaction through the final commit. It leaves canonical job and employer records intact. Rehearse on an isolated database before operating on a shared target.
+
 ## 19. Job details, save, share and deep links
 
 Job detail is structured data; do not parse critical facts from free-text description.
