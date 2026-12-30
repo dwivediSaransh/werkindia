@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 
@@ -34,7 +35,7 @@ def owned_session(db_path: Path, execution: dict) -> dict | None:
     if not db_path.is_file():
         return None
     session_id = execution.get("gateway_session_id") or _usage_session_id(execution)
-    with sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True, timeout=2) as connection:
+    with closing(sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True, timeout=2)) as connection:
         connection.row_factory = sqlite3.Row
         if session_id:
             row = connection.execute(
@@ -62,7 +63,7 @@ def latest_admission(db_path: Path, session_id: str) -> dict | None:
     """Return the latest durable turn admission for a gateway session."""
     if not db_path.is_file() or not session_id:
         return None
-    with sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True, timeout=2) as connection:
+    with closing(sqlite3.connect(f"file:{db_path.as_posix()}?mode=ro", uri=True, timeout=2)) as connection:
         connection.row_factory = sqlite3.Row
         row = connection.execute(
             """SELECT admission_id, status, outcome, owner_epoch, generation
