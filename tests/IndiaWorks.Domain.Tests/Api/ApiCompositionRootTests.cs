@@ -23,7 +23,7 @@ public sealed class ApiCompositionRootTests
         Assert.Contains("AddErrorFilter<GraphQLErrorFilter>", program);
         Assert.Contains("MapGraphQL(\"/graphql\")", program);
         Assert.Contains("MapNitroApp(\"/graphql/ui\", \"/graphql\")", program);
-        Assert.Contains("MapHealthChecks(\"/health\")", program);
+        Assert.Contains("MapHealthChecks(\"/health\",", program);
         Assert.Contains("MapGet(\"/ready\"", program);
         Assert.Contains("MapGet(\"/health/ready\"", program);
 
