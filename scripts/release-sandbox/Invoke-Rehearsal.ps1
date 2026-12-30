@@ -21,12 +21,16 @@ if ((Get-FileHash -LiteralPath (Join-Path $payload 'migrate.sql')).Hash -ine $Pr
 }
 
 $project = 'jobleu-rehearsal-' + [Guid]::NewGuid().ToString('N')
-$compose = @('compose', '--project-name', $project, '--file', (Join-Path $PSScriptRoot 'compose.yml'))
+$compose = @('compose', '--progress', 'quiet', '--project-name', $project, '--file', (Join-Path $PSScriptRoot 'compose.yml'))
+$recipientHashes = @('candidate@jobleu.example.invalid', 'employer@jobleu.example.invalid') | ForEach-Object {
+    [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($_)))
+}
 $sandboxVariables = @{
     JOBLEU_SANDBOX_PAYLOAD = $payload.Replace('\', '/')
     JOBLEU_SANDBOX_BASELINE = $baseline.Replace('\', '/')
     JOBLEU_SANDBOX_SQL_PASSWORD = 'Rehearsal!8a' + [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(24))
     JOBLEU_SANDBOX_JWT_KEY = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+    JOBLEU_SANDBOX_RECIPIENT_HASHES = $recipientHashes -join ','
 }
 $originalVariables = @{}
 
@@ -105,8 +109,9 @@ MOVE 'JobleuUpgrade_log' TO '/var/opt/mssql/data/JobleuRestore_log.ldf';
     }
     Assert-Marker 'JobleuRestore'
 
+    Invoke-Sandbox @('run', '--rm', '--no-deps', 'api', 'dotnet', 'IndiaWorks.Api.dll', '--IndiaWorks:SeedReferenceData=true') | Out-Null
     Invoke-Sandbox @('up', '--detach', 'api', 'web', 'worker', 'gateway') | Out-Null
-    Invoke-Sandbox @('exec', '-T', 'web', 'node', '/probe.mjs') | Write-Host
+    Invoke-Sandbox @('run', '--rm', '--no-deps', '-T', 'probe') | Write-Host
     $worker = @(Invoke-Sandbox @('logs', '--no-color', 'worker'))
     if (-not ($worker -match 'IndiaWorks worker heartbeat') -or -not (Invoke-Sandbox @('ps', '--status', 'running', '--services', 'worker'))) {
         throw 'The packaged worker did not stay running and emit its startup heartbeat.'
@@ -124,6 +129,8 @@ MOVE 'JobleuUpgrade_log' TO '/var/opt/mssql/data/JobleuRestore_log.ldf';
         BackupChecksumVerified = $true
         SyntheticMarkerPreserved = $true
         RuntimeSmokePassed = $true
+        CandidateAndEmployerSessionVerified = $true
+        EmployerDraftAndTenantIsolationVerified = $true
     }
 } finally {
     try {

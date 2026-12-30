@@ -2,7 +2,7 @@
 
 ## 1. Scope and Architecture Alignment
 
-This guide documents operational practices for deploying the IndiaWorks modular monolith (.NET 10, HotChocolate GraphQL, EF Core, Angular standalone web).
+This guide documents operational practices for deploying the IndiaWorks modular monolith (.NET 11, HotChocolate GraphQL, EF Core, Angular standalone web).
 
 ## Jobleu production target and source qualification
 
@@ -16,7 +16,7 @@ For each producer run retain repository URL, canonical branch, SHA, source-archi
 
 The [verification workflow](../../.github/workflows/jobleu-verification.yml) requires backend build and technical tests, frontend tests, browser regression, dependency audit, backlog validation and a Docker release rehearsal on pull requests and pushes to `main`. The existing required GitHub check remains **Jobleu release verification**. The two release decision and critical-defect assertions run in **Qualify canonical Jobleu release** after those checks succeed on a protected push to `main`.
 
-The Docker rehearsal builds a temporary package with the SDK pinned in `global.json`. It deploys the package to a private Docker network without published ports or provider credentials. SQL Server applies the packaged script twice to an empty database. A second database starts at the preceding EF migration, takes a checksum-verified backup, upgrades and restores that backup side by side. The rehearsal compares both migration histories and checks that a synthetic marker survives. It starts the API, Angular SSR and worker from the extracted ZIP, then probes SQL-backed readiness, rendered HTML, a browser asset, public GraphQL and anonymous employer access through the same ingress.
+The Docker rehearsal builds a temporary package with the SDK pinned in `global.json`. It deploys the package to a private Docker network without published ports or provider credentials. SQL Server applies the packaged script twice to an empty database. A second database starts at the preceding EF migration, takes a checksum-verified backup, upgrades and restores that backup side by side. The rehearsal compares both migration histories and checks that a synthetic marker survives. It starts the API, Angular SSR and worker from the extracted ZIP, then probes SQL-backed readiness, rendered HTML, a browser asset, public GraphQL and anonymous employer access through the same ingress. Candidate and employer sign-in use the private staging OTP adapter with reserved test addresses. The employer saves and reads a job draft, and the candidate is denied access to that organisation's drafts.
 
 The release authority configures the `jobleu-release-qualification` environment with the trusted RSA public key in `JOBLEU_APPROVAL_PUBLIC_KEY` and keeps the signing key outside GitHub Actions. `JOBLEU_APPROVAL_DOCUMENT` and `JOBLEU_APPROVAL_SIGNATURE` hold the Base64-encoded, exact JSON bytes and detached RSA-PSS SHA-256 signature as environment secrets. The signed document records `repository`, `sourceSha`, `target`, a `GO` decision, numeric zero values for `openSev1` and `openSev2`, `expiresAtUtc` in UTC, and `signOffs` with a `role` and `receiptId` for each of Product, Technical, SecurityPrivacy and QA. The release authority reviews the provider, scope and defect evidence before signing. Keep approver identities and supporting records in the approved private location.
 

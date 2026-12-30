@@ -63,6 +63,7 @@ try {
             '--project', $infrastructure, '--startup-project', $api, '--output', $migrationFile
         )
         $ef = Join-Path $tools $(if ($IsWindows) { 'dotnet-ef.exe' } else { 'dotnet-ef' })
+        & $ef migrations has-pending-model-changes --no-build --configuration Release --project $infrastructure --startup-project $api
         & $ef @migrationArguments
         $previous = @(Get-ChildItem -LiteralPath 'src/backend/IndiaWorks.Infrastructure' -Recurse -File -Filter '*.Designer.cs' |
             Where-Object Name -match '^\d{14}_' | ForEach-Object { $_.Name -replace '\.Designer\.cs$' } |
@@ -75,8 +76,11 @@ try {
         $env:ConnectionStrings__IndiaWorksDb = $originalConnection
     }
 
-    npm --prefix $web ci
+    npm --prefix $web ci --no-audit --no-fund
     npm --prefix $web run build
+    if ((git rev-parse HEAD) -ne $SourceSha -or (git status --porcelain --untracked-files=all)) {
+        throw 'The source checkout changed during packaging.'
+    }
     Copy-Item -LiteralPath "$web/dist/indiaworks-web" -Destination (Join-Path $stage 'web') -Recurse
     foreach ($file in @('api/IndiaWorks.Api.dll', 'worker/IndiaWorks.Workers.dll', 'web/server/server.mjs', 'migrate.sql')) {
         if ((Get-Item -LiteralPath (Join-Path $stage $file)).Length -le 0) {
