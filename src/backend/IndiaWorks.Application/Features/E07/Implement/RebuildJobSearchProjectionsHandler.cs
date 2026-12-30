@@ -1,82 +1,80 @@
-using System;
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
-using IndiaWorks.Application.Features.E05.Implement;
+using IndiaWorks.Domain.E05;
+using IndiaWorks.Domain.E07;
 using Microsoft.Extensions.Logging;
 
 namespace IndiaWorks.Application.Features.E07.Implement;
 
-/// <summary>
-/// Handles full or incremental truncation and rebuild of job search projections
-/// with structured progress logging and watermark tracking.
-/// </summary>
 public sealed class RebuildJobSearchProjectionsHandler(
-    IJobPostingRepository jobPostingRepository,
-    IJobSearchProjectionRepository projectionRepository,
-    JobSearchProjectorService projectorService,
+    IJobSearchRebuildStore store,
+    TimeProvider clock,
     ILogger<RebuildJobSearchProjectionsHandler> logger)
 {
     public async Task<RebuildJobSearchProjectionsResult> HandleAsync(
         RebuildJobSearchProjectionsCommand command,
-        Func<Guid, string>? orgNameResolver = null,
         CancellationToken cancellationToken = default)
     {
-        var startTime = DateTime.UtcNow;
-        var watermark = command.WatermarkSinceUtc ?? DateTime.MinValue;
-
-        logger.LogInformation(
-            "Starting job search projection rebuild. Watermark: {Watermark}, Truncate: {Truncate}",
-            watermark, command.TruncateBeforeRebuild);
-
-        if (command.TruncateBeforeRebuild)
+        if (command.BatchSize is < 1 or > 1000 ||
+            command.WatermarkSinceUtc is { Kind: not DateTimeKind.Utc } ||
+            (command.TruncateBeforeRebuild && command.WatermarkSinceUtc.HasValue))
         {
-            await projectionRepository.TruncateAllAsync(cancellationToken);
-            logger.LogInformation("Truncated existing search projection table.");
+            return RebuildJobSearchProjectionsResult.Failure("VALIDATION_FAILED",
+                "Use a batch size from 1 to 1000 and provide a UTC watermark only for an incremental rebuild.");
         }
 
-        var postings = await jobPostingRepository.GetPublishedPostingsAsync(
-            command.WatermarkSinceUtc,
-            command.BatchSize > 0 ? command.BatchSize : 250,
-            cancellationToken);
+        var started = clock.GetTimestamp();
+        var through = clock.GetUtcNow().UtcDateTime;
+        if (command.WatermarkSinceUtc >= through)
+            return RebuildJobSearchProjectionsResult.Success(0, 0, command.WatermarkSinceUtc.Value, TimeSpan.Zero);
 
-        int processed = 0;
-        int projected = 0;
+        var rebuildId = Guid.NewGuid();
+        logger.LogInformation("Starting job search rebuild {RebuildId}, full reset {Full}, cutoff {Watermark}",
+            rebuildId, command.TruncateBeforeRebuild, through);
 
-        foreach (var posting in postings)
+        var result = await store.InTransactionAsync(async () =>
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            processed++;
+            if (command.TruncateBeforeRebuild)
+                await store.ClearAsync(cancellationToken);
 
-            var orgName = orgNameResolver != null
-                ? orgNameResolver(posting.OrganisationId)
-                : $"Org-{posting.OrganisationId}";
-
-            var res = await projectorService.ProjectJobAsync(
-                posting,
-                organisationName: orgName,
-                isOrgVerified: true,
-                directEmployer: true,
-                cancellationToken: cancellationToken);
-
-            if (res.IsSuccess && res.Projection != null)
+            int processed = 0;
+            int rebuilt = 0;
+            Guid? afterId = null;
+            IReadOnlyList<JobSearchRebuildSource> page;
+            do
             {
-                projected++;
+                page = await store.ReadPageAsync(command.WatermarkSinceUtc, through, afterId,
+                    command.BatchSize, cancellationToken);
+                if (page.Count == 0) break;
+
+                var projections = new List<JobSearchProjection>(page.Count);
+                foreach (var source in page)
+                {
+                    var job = source.Posting;
+                    if (job.Status == DraftStatus.Published && (job.ExpiresAt is null || job.ExpiresAt > through))
+                    {
+                        projections.Add(JobSearchProjectorService.BuildProjection(job, source.OrganisationName,
+                            source.OrganisationVerified, orgIndustryCode: source.IndustryCode,
+                            employerSector: source.EmployerSector, employeeBand: source.EmployeeBand,
+                            minSalary: source.MinimumSalary, maxSalary: source.MaximumSalary,
+                            payFrequency: source.PayFrequency));
+                    }
+                }
+
+                Guid[] replaceIds = command.TruncateBeforeRebuild ? [] : page.Select(source => source.Posting.Id).ToArray();
+                await store.WritePageAsync(projections, replaceIds, cancellationToken);
+                afterId = page[^1].Posting.Id;
+                processed += page.Count;
+                rebuilt += projections.Count;
+                logger.LogInformation("Job search rebuild {RebuildId} processed {Processed} rows and prepared {Rebuilt} projections",
+                    rebuildId, processed, rebuilt);
             }
+            while (page.Count == command.BatchSize);
 
-            if (processed % 50 == 0)
-            {
-                logger.LogInformation(
-                    "Rebuild progress: processed {Processed}/{Total} postings...",
-                    processed, postings.Count);
-            }
-        }
+            return RebuildJobSearchProjectionsResult.Success(processed, rebuilt, through, TimeSpan.Zero);
+        }, cancellationToken);
 
-        var elapsed = DateTime.UtcNow - startTime;
-        logger.LogInformation(
-            "Job search projection rebuild completed in {ElapsedMs:F1}ms. Processed: {Processed}, Projected: {Projected}",
-            elapsed.TotalMilliseconds, processed, projected);
-
-        return RebuildJobSearchProjectionsResult.Success(processed, projected, watermark, elapsed);
+        var elapsed = clock.GetElapsedTime(started);
+        logger.LogInformation("Job search rebuild {RebuildId} committed {Rebuilt} projections in {ElapsedMs} ms; watermark {Watermark}",
+            rebuildId, result.TotalProjected, elapsed.TotalMilliseconds, result.WatermarkUtc);
+        return result with { Elapsed = elapsed };
     }
 }
