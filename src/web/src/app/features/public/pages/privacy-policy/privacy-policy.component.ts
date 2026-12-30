@@ -23,7 +23,9 @@ import { JobleuBrandComponent } from '../../../../shared/components/jobleu-brand
         <article class="legal-card">
           <p class="eyebrow">Jobleu.com · Legal</p>
           <h1>Privacy Policy</h1>
-          <p class="updated">Effective date: December 2026 · Applicable to Jobleu.com web and mobile services</p>
+          <p class="updated">
+            Effective date: December 2026 · Applicable to Jobleu.com web and mobile services
+          </p>
 
           <section>
             <h2>1. Information We Collect</h2>
@@ -61,9 +63,18 @@ import { JobleuBrandComponent } from '../../../../shared/components/jobleu-brand
           <section>
             <h2>4. Your Controls &amp; Rights</h2>
             <ul>
-              <li>Toggle profile discoverability or hide your profile from talent searches at any time.</li>
-              <li>Block specific employers or report suspicious job postings directly inside Jobleu.com.</li>
-              <li>Request access, correction, or deletion of your personal data in line with applicable Indian data protection law.</li>
+              <li>
+                Toggle profile discoverability or hide your profile from talent searches at any
+                time.
+              </li>
+              <li>
+                Block specific employers or report suspicious job postings directly inside
+                Jobleu.com.
+              </li>
+              <li>
+                Request access, correction, or deletion of your personal data in line with
+                applicable Indian data protection law.
+              </li>
             </ul>
           </section>
 
@@ -77,8 +88,12 @@ import { JobleuBrandComponent } from '../../../../shared/components/jobleu-brand
 
           <footer class="legal-footer">
             <a class="link-btn" routerLink="/terms">Read Terms of Service &rarr;</a>
-            <a class="link-btn secondary" routerLink="/candidate/otp-login">Back to Candidate Login</a>
-            <a class="link-btn secondary" routerLink="/employer/otp-login">Back to Employer Login</a>
+            <a class="link-btn secondary" routerLink="/candidate/otp-login"
+              >Back to Candidate Login</a
+            >
+            <a class="link-btn secondary" routerLink="/employer/otp-login"
+              >Back to Employer Login</a
+            >
           </footer>
         </article>
       </main>

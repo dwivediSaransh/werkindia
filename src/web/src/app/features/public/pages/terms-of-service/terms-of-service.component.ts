@@ -23,7 +23,9 @@ import { JobleuBrandComponent } from '../../../../shared/components/jobleu-brand
         <article class="legal-card">
           <p class="eyebrow">Jobleu.com · Legal</p>
           <h1>Terms of Service</h1>
-          <p class="updated">Effective date: December 2026 · Applicable to Jobleu.com candidates and employers</p>
+          <p class="updated">
+            Effective date: December 2026 · Applicable to Jobleu.com candidates and employers
+          </p>
 
           <section>
             <h2>1. Acceptance of Terms</h2>
@@ -47,8 +49,14 @@ import { JobleuBrandComponent } from '../../../../shared/components/jobleu-brand
           <section>
             <h2>3. Employer Responsibilities &amp; Verification</h2>
             <ul>
-              <li>Provide accurate company details, pay ranges, work locations, and shift requirements.</li>
-              <li>Use unlocked candidate contact information solely for legitimate recruitment for the stated role.</li>
+              <li>
+                Provide accurate company details, pay ranges, work locations, and shift
+                requirements.
+              </li>
+              <li>
+                Use unlocked candidate contact information solely for legitimate recruitment for the
+                stated role.
+              </li>
               <li>Respect candidate privacy, opt-out requests, and do-not-contact flags.</li>
             </ul>
           </section>
@@ -74,14 +82,19 @@ import { JobleuBrandComponent } from '../../../../shared/components/jobleu-brand
           <section>
             <h2>6. Contact</h2>
             <p>
-              Questions about these terms can be directed to <strong>support&#64;jobleu.com</strong>.
+              Questions about these terms can be directed to
+              <strong>support&#64;jobleu.com</strong>.
             </p>
           </section>
 
           <footer class="legal-footer">
             <a class="link-btn" routerLink="/privacy">Read Privacy Policy &rarr;</a>
-            <a class="link-btn secondary" routerLink="/candidate/otp-login">Back to Candidate Login</a>
-            <a class="link-btn secondary" routerLink="/employer/otp-login">Back to Employer Login</a>
+            <a class="link-btn secondary" routerLink="/candidate/otp-login"
+              >Back to Candidate Login</a
+            >
+            <a class="link-btn secondary" routerLink="/employer/otp-login"
+              >Back to Employer Login</a
+            >
           </footer>
         </article>
       </main>

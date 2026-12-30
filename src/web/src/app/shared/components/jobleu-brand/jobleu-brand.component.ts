@@ -12,7 +12,14 @@ import { Component, input } from '@angular/core';
       <span class="jobleu-brand__mark" aria-hidden="true">
         <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
           <defs>
-            <linearGradient id="jb-grad" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+            <linearGradient
+              id="jb-grad"
+              x1="6"
+              y1="4"
+              x2="58"
+              y2="60"
+              gradientUnits="userSpaceOnUse"
+            >
               <stop offset="0%" stop-color="#115e59" />
               <stop offset="55%" stop-color="#0f766e" />
               <stop offset="100%" stop-color="#14b8a6" />
@@ -28,7 +35,9 @@ import { Component, input } from '@angular/core';
       </span>
       @if (showWordmark()) {
         <span class="jobleu-brand__text">
-          <strong class="jobleu-brand__name">Jobleu<span class="jobleu-brand__tld">.com</span></strong>
+          <strong class="jobleu-brand__name"
+            >Jobleu<span class="jobleu-brand__tld">.com</span></strong
+          >
           @if (subtitle()) {
             <small class="jobleu-brand__subtitle">{{ subtitle() }}</small>
           }

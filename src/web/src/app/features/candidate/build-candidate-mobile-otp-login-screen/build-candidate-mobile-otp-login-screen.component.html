@@ -52,7 +52,20 @@
     @if (showOtpStep()) {
       <form (ngSubmit)="onOtpSubmit()" class="otp-form">
         <div class="otp-info">
-          <span class="otp-icon" aria-hidden="true"><svg class="iw-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg></span>
+          <span class="otp-icon" aria-hidden="true"
+            ><svg
+              class="iw-svg-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect width="14" height="20" x="5" y="2" rx="2" ry="2" />
+              <path d="M12 18h.01" /></svg
+          ></span>
           <span class="otp-message">{{ vm().message }}</span>
         </div>
 
