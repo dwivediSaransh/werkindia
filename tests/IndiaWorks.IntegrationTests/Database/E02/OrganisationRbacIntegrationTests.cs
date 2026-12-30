@@ -1,4 +1,7 @@
 using IndiaWorks.Domain.E01;
+using IndiaWorks.Application.Features.E02.Implement;
+using IndiaWorks.Infrastructure.Persistence.Repositories.E02;
+using Microsoft.Extensions.Logging.Abstractions;
 using IndiaWorks.Domain.E02;
 using IndiaWorks.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +21,7 @@ public sealed class OrganisationRbacIntegrationTests : IClassFixture<SqlServerCo
     public OrganisationRbacIntegrationTests(SqlServerContainerFixture fixture)
     {
         _fixture = fixture;
+        _fixture.ResetDatabase();
     }
 
     private AppDbContext CreateContext()
@@ -30,23 +34,37 @@ public sealed class OrganisationRbacIntegrationTests : IClassFixture<SqlServerCo
     private async Task<(Guid orgId, Guid ownerId)> CreateOrganisationWithOwnerAsync(AppDbContext context)
     {
         var organisation = Organisation.Create("Test Organisation Pvt Ltd", "Test Org", EmployerSector.Private, "51-200", "Private Limited", "6201");
-        var ownerId = Guid.NewGuid();
+        var ownerId = AddUser(context);
         var membership = OrganisationMembership.Create(organisation.Id, ownerId, OrganisationRole.Owner);
-        
+
         context.Organisations.Add(organisation);
         context.OrganisationMemberships.Add(membership);
         await context.SaveChangesAsync();
-        
+
         return (organisation.Id, ownerId);
     }
 
     private async Task<Guid> AddMemberAsync(AppDbContext context, Guid orgId, Guid userId, OrganisationRole role)
     {
+        var account = UserAccount.Create("Synthetic organisation member " + Guid.NewGuid().ToString("N"));
+        typeof(UserAccount).GetProperty(nameof(UserAccount.Id))!.SetValue(account, userId);
+        context.UserAccounts.Add(account);
         var membership = OrganisationMembership.Create(orgId, userId, role);
         context.OrganisationMemberships.Add(membership);
         await context.SaveChangesAsync();
         return userId;
     }
+
+    private static Guid AddUser(AppDbContext context)
+    {
+        var account = UserAccount.Create("Synthetic organisation member " + Guid.NewGuid().ToString("N"));
+        context.UserAccounts.Add(account);
+        return account.Id;
+    }
+
+    private static OrganisationMemberInviteService InvitationService(AppDbContext context) => new(
+        new EfOrganisationRepository(context), new EfOrganisationMembershipRepository(context),
+        new EfOrganisationInvitationRepository(context), NullLogger<OrganisationMemberInviteService>.Instance);
 
     private static byte[] CreateHash(string input)
     {
@@ -56,7 +74,7 @@ public sealed class OrganisationRbacIntegrationTests : IClassFixture<SqlServerCo
 
     // ── Invite Permission Matrix ──────────────────────────────────────────────
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task InvitePermission_Owner_CanInvite()
     {
         await using var context = CreateContext();
@@ -81,7 +99,7 @@ public sealed class OrganisationRbacIntegrationTests : IClassFixture<SqlServerCo
         Assert.Equal(OrganisationRole.Viewer, saved.Role);
     }
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task InvitePermission_Admin_CanInvite()
     {
         await using var context = CreateContext();
@@ -106,7 +124,7 @@ public sealed class OrganisationRbacIntegrationTests : IClassFixture<SqlServerCo
         Assert.Equal(InvitationStatus.Pending, saved!.Status);
     }
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task InvitePermission_Recruiter_CannotInvite_DatabaseConstraint()
     {
         // Note: This test validates that the database allows the row to be inserted
@@ -134,7 +152,7 @@ public sealed class OrganisationRbacIntegrationTests : IClassFixture<SqlServerCo
         Assert.NotNull(saved); // DB allows it; service layer should reject
     }
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task InvitePermission_Viewer_CannotInvite_DatabaseConstraint()
     {
         await using var context = CreateContext();
@@ -160,7 +178,7 @@ public sealed class OrganisationRbacIntegrationTests : IClassFixture<SqlServerCo
 
     // ── Revoke Permission Matrix ──────────────────────────────────────────────
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task RevokePermission_Owner_CanRevoke()
     {
         await using var context = CreateContext();
@@ -188,7 +206,7 @@ public sealed class OrganisationRbacIntegrationTests : IClassFixture<SqlServerCo
         Assert.Equal(InvitationStatus.Revoked, saved!.Status);
     }
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task RevokePermission_Admin_CanRevoke()
     {
         await using var context = CreateContext();
@@ -219,14 +237,14 @@ public sealed class OrganisationRbacIntegrationTests : IClassFixture<SqlServerCo
 
     // ── Accept Invitation Creates Membership ──────────────────────────────────
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task AcceptInvitation_CreatesMembership_InDatabase()
     {
         await using var context = CreateContext();
         await context.Database.MigrateAsync();
 
         var (orgId, ownerId) = await CreateOrganisationWithOwnerAsync(context);
-        var inviteeId = Guid.NewGuid();
+        var inviteeId = AddUser(context);
         var inviteeHash = CreateHash("accept1@example.com");
         var tokenHash = CreateHash("accept-token-1");
 
@@ -237,7 +255,8 @@ public sealed class OrganisationRbacIntegrationTests : IClassFixture<SqlServerCo
         await context.SaveChangesAsync();
 
         // Accept invitation
-        invitation.Accept(inviteeId);
+        var accepted = await InvitationService(context).AcceptAsync(new AcceptInvitationRequest(invitation.Id, inviteeId));
+        Assert.True(accepted.IsSuccess);
         await context.SaveChangesAsync();
 
         // Verify invitation is accepted
@@ -260,7 +279,7 @@ public sealed class OrganisationRbacIntegrationTests : IClassFixture<SqlServerCo
 
     // ── Invite Idempotency ────────────────────────────────────────────────────
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task InviteIdempotency_SameInviteeTwice_RevokesFirstCreatesNew()
     {
         await using var context = CreateContext();
@@ -284,8 +303,8 @@ public sealed class OrganisationRbacIntegrationTests : IClassFixture<SqlServerCo
 
         // Simulate service layer behavior: revoke existing pending invitation for same invitee
         var existingPending = await context.OrganisationInvitations
-            .FirstOrDefaultAsync(i => i.OrganisationId == orgId 
-                && i.InviteeIdentifierHash.SequenceEqual(inviteeHash) 
+            .FirstOrDefaultAsync(i => i.OrganisationId == orgId
+                && i.InviteeIdentifierHash.SequenceEqual(inviteeHash)
                 && i.Status == InvitationStatus.Pending);
 
         if (existingPending != null)
@@ -314,14 +333,14 @@ public sealed class OrganisationRbacIntegrationTests : IClassFixture<SqlServerCo
         Assert.Equal(OrganisationRole.Recruiter, secondInvite.Role);
     }
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task AcceptIdempotency_AcceptSameInvitationTwice_IsIdempotent()
     {
         await using var context = CreateContext();
         await context.Database.MigrateAsync();
 
         var (orgId, ownerId) = await CreateOrganisationWithOwnerAsync(context);
-        var inviteeId = Guid.NewGuid();
+        var inviteeId = AddUser(context);
         var inviteeHash = CreateHash("idem-accept@example.com");
         var tokenHash = CreateHash("idem-token");
 
@@ -332,7 +351,7 @@ public sealed class OrganisationRbacIntegrationTests : IClassFixture<SqlServerCo
         await context.SaveChangesAsync();
 
         // First accept
-        invitation.Accept(inviteeId);
+        Assert.True((await InvitationService(context).AcceptAsync(new AcceptInvitationRequest(invitation.Id, inviteeId))).IsSuccess);
         await context.SaveChangesAsync();
 
         var membershipCountAfterFirst = await context.OrganisationMemberships
@@ -341,7 +360,7 @@ public sealed class OrganisationRbacIntegrationTests : IClassFixture<SqlServerCo
         Assert.Equal(1, membershipCountAfterFirst);
 
         // Second accept (idempotent - should not create duplicate membership)
-        invitation.Accept(inviteeId); // This is a no-op if already accepted
+        Assert.True((await InvitationService(context).AcceptAsync(new AcceptInvitationRequest(invitation.Id, inviteeId))).IsSuccess); // This is a no-op if already accepted
         await context.SaveChangesAsync();
 
         var membershipCountAfterSecond = await context.OrganisationMemberships
@@ -359,7 +378,7 @@ public sealed class OrganisationRbacIntegrationTests : IClassFixture<SqlServerCo
 
     // ── Membership Role Validation ────────────────────────────────────────────
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task Membership_RolePersistsCorrectly()
     {
         await using var context = CreateContext();
@@ -388,19 +407,21 @@ public sealed class OrganisationRbacIntegrationTests : IClassFixture<SqlServerCo
 
     // ── Unique Constraints ────────────────────────────────────────────────────
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task OrganisationMembership_UniqueConstraint_PreventsDuplicateMembership()
     {
         await using var context = CreateContext();
         await context.Database.MigrateAsync();
 
         var (orgId, ownerId) = await CreateOrganisationWithOwnerAsync(context);
-        var userId = Guid.NewGuid();
+        var userId = AddUser(context);
 
         // First membership
         var membership1 = OrganisationMembership.Create(orgId, userId, OrganisationRole.Recruiter);
         context.OrganisationMemberships.Add(membership1);
         await context.SaveChangesAsync();
+
+        context.ChangeTracker.Clear();
 
         // Second membership for same user/org should fail at DB level
         var membership2 = OrganisationMembership.Create(orgId, userId, OrganisationRole.Viewer);
@@ -409,7 +430,7 @@ public sealed class OrganisationRbacIntegrationTests : IClassFixture<SqlServerCo
         await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
     }
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task OrganisationInvitation_UniquePendingPerInvitee_EnforcedByService()
     {
         // The unique partial index on (OrganisationId, InviteeIdentifierHash) WHERE Status = Pending
@@ -436,15 +457,15 @@ public sealed class OrganisationRbacIntegrationTests : IClassFixture<SqlServerCo
 
     // ── Cascade Delete Verification ───────────────────────────────────────────
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task CascadeDelete_Organisation_DeletesMembershipsAndInvitations()
     {
         await using var context = CreateContext();
         await context.Database.MigrateAsync();
 
         var organisation = Organisation.Create("Cascade Test Org", null, EmployerSector.Private, "1-10", "Private Limited", "6201");
-        var ownerId = Guid.NewGuid();
-        var memberId = Guid.NewGuid();
+        var ownerId = AddUser(context);
+        var memberId = AddUser(context);
         var inviteeHash = CreateHash("cascade@example.com");
         var tokenHash = CreateHash("cascade-token");
 
@@ -477,7 +498,7 @@ public sealed class OrganisationRbacIntegrationTests : IClassFixture<SqlServerCo
 
     // ── Sensitive Data Not in Logs/Projections ────────────────────────────────
 
-    [Fact(Skip = "Testcontainers SQL Server requires Docker. Remove Skip to run.")]
+    [Fact]
     public async Task Invitation_DoesNotExposeSensitiveFields_InQueryResults()
     {
         await using var context = CreateContext();

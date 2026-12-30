@@ -9,7 +9,6 @@ using IndiaWorks.Domain.E06;
 using IndiaWorks.Domain.E11;
 using IndiaWorks.Infrastructure.Persistence;
 using IndiaWorks.Infrastructure.Persistence.Configurations.E11;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -17,13 +16,14 @@ using Xunit;
 
 namespace IndiaWorks.IntegrationTests.Database.E11;
 
-public sealed class CandidateContactRevealModelConfigurationTests
+public sealed class CandidateContactRevealModelConfigurationTests : IClassFixture<SqlServerContainerFixture>
 {
-    private const string CleanDatabaseName = "IndiaWorks_Test_IW8_220";
     private readonly AppDbContext _metadataContext;
+    private readonly SqlServerContainerFixture database;
 
-    public CandidateContactRevealModelConfigurationTests()
+    public CandidateContactRevealModelConfigurationTests(SqlServerContainerFixture database)
     {
+        this.database = database;
         var options = new DbContextOptionsBuilder<AppDbContext>()
             .UseSqlServer("Server=127.0.0.1;Database=Test_Metadata_Only;TrustServerCertificate=True;")
             .Options;
@@ -107,95 +107,81 @@ public sealed class CandidateContactRevealModelConfigurationTests
     [Fact]
     public async Task CleanSqlServer_MigrationApplies_PersistsReveal_And_RejectsConstraintViolations()
     {
-        await EnsureCleanEmptyDatabaseAsync(CleanDatabaseName);
-        var connectionString = $"Server=localhost;Database={CleanDatabaseName};Trusted_Connection=True;TrustServerCertificate=True;";
-        var previousConnectionString = Environment.GetEnvironmentVariable("ConnectionStrings__IndiaWorksDb");
-        Environment.SetEnvironmentVariable("ConnectionStrings__IndiaWorksDb", connectionString);
+        await using var context = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseSqlServer(database.ConnectionString).Options);
+        await context.Database.MigrateAsync();
 
-        var context = new AppDbContextDesignTimeFactory().CreateDbContext([]);
+        var employerUser = UserAccount.Create($"employer-{Guid.NewGuid():N}");
+        var candidateUser = UserAccount.Create($"candidate-{Guid.NewGuid():N}");
+        context.UserAccounts.AddRange(employerUser, candidateUser);
+        await context.SaveChangesAsync();
 
-        try
-        {
-            await context.Database.MigrateAsync();
+        var organisation = Organisation.Create("Apex Logistics Pvt Ltd");
+        context.Organisations.Add(organisation);
 
-            var employerUser = UserAccount.Create($"employer-{Guid.NewGuid():N}");
-            var candidateUser = UserAccount.Create($"candidate-{Guid.NewGuid():N}");
-            context.UserAccounts.AddRange(employerUser, candidateUser);
-            await context.SaveChangesAsync();
+        var candidateProfile = CandidateProfile.Create(candidateUser.Id, "Candidate Suresh");
+        candidateProfile.SetDiscoverability(CandidateDiscoverability.SearchableVerifiedEmployers);
+        context.CandidateProfiles.Add(candidateProfile);
+        await context.SaveChangesAsync();
 
-            var organisation = Organisation.Create("Apex Logistics Pvt Ltd");
-            context.Organisations.Add(organisation);
+        var grantedAt = new DateTime(2026, 10, 14, 8, 0, 0, DateTimeKind.Utc);
+        var consent = CandidateConsent.Create(candidateProfile.Id, CandidateConsentPurpose.EmployerContact, "2026-10");
+        consent.Grant(grantedAt);
+        context.CandidateConsents.Add(consent);
 
-            var candidateProfile = CandidateProfile.Create(candidateUser.Id, "Candidate Suresh");
-            candidateProfile.SetDiscoverability(CandidateDiscoverability.SearchableVerifiedEmployers);
-            context.CandidateProfiles.Add(candidateProfile);
-            await context.SaveChangesAsync();
+        var unlock = OrganisationCandidateUnlock.Create(organisation.Id, candidateProfile.Id, UnlockSource.FreeAllowance);
+        context.OrganisationCandidateUnlocks.Add(unlock);
 
-            var grantedAt = new DateTime(2026, 10, 14, 8, 0, 0, DateTimeKind.Utc);
-            var consent = CandidateConsent.Create(candidateProfile.Id, CandidateConsentPurpose.EmployerContact, "2026-10");
-            consent.Grant(grantedAt);
-            context.CandidateConsents.Add(consent);
+        var job = JobPosting.Create(organisation.Id, "Fleet Supervisor", "Manage regional fleet operations", EngagementMode.FullTime);
+        context.JobPostings.Add(job);
+        await context.SaveChangesAsync();
 
-            var unlock = OrganisationCandidateUnlock.Create(organisation.Id, candidateProfile.Id, UnlockSource.FreeAllowance);
-            context.OrganisationCandidateUnlocks.Add(unlock);
+        var repo = new EfCandidateContactRevealRepository(context);
+        var service = new CandidateContactRevealAccessService(repo);
 
-            var job = JobPosting.Create(organisation.Id, "Fleet Supervisor", "Manage regional fleet operations", EngagementMode.FullTime);
-            context.JobPostings.Add(job);
-            await context.SaveChangesAsync();
+        var accessResult = await service.RevealContactAsync(new CandidateContactRevealAccessRequest(
+            OrganisationId: organisation.Id,
+            EmployerUserAccountId: employerUser.Id,
+            CandidateProfileId: candidateProfile.Id,
+            IdempotencyKey: "sql-reveal-001",
+            CandidateProfile: candidateProfile,
+            EmployerContactConsent: consent,
+            CandidateUnlock: unlock,
+            JobPostingId: job.Id,
+            RevealScope: CandidateContactRevealScope.PhoneEmail,
+            Reason: CandidateContactRevealReason.InterviewCoordination));
 
-            var repo = new EfCandidateContactRevealRepository(context);
-            var service = new CandidateContactRevealAccessService(repo);
+        Assert.True(accessResult.IsAllowed);
+        Assert.NotNull(accessResult.Reveal);
 
-            var accessResult = await service.RevealContactAsync(new CandidateContactRevealAccessRequest(
-                OrganisationId: organisation.Id,
-                EmployerUserAccountId: employerUser.Id,
-                CandidateProfileId: candidateProfile.Id,
-                IdempotencyKey: "sql-reveal-001",
-                CandidateProfile: candidateProfile,
-                EmployerContactConsent: consent,
-                CandidateUnlock: unlock,
-                JobPostingId: job.Id,
-                RevealScope: CandidateContactRevealScope.PhoneEmail,
-                Reason: CandidateContactRevealReason.InterviewCoordination));
+        var persisted = await context.CandidateContactReveals
+            .AsNoTracking()
+            .SingleAsync(x => x.Id == accessResult.Reveal!.Id);
+        Assert.Equal(organisation.Id, persisted.OrganisationId);
+        Assert.Equal(employerUser.Id, persisted.EmployerUserAccountId);
+        Assert.Equal(candidateProfile.Id, persisted.CandidateProfileId);
+        Assert.Equal(job.Id, persisted.JobPostingId);
+        Assert.Equal(CandidateContactRevealReason.InterviewCoordination, persisted.Reason);
 
-            Assert.True(accessResult.IsAllowed);
-            Assert.NotNull(accessResult.Reveal);
+        // Constraint violation 1: duplicate (OrganisationId, IdempotencyKey)
+        var duplicateKeyReveal = CandidateContactReveal.Create(
+            organisation.Id,
+            employerUser.Id,
+            candidateProfile.Id,
+            "sql-reveal-001");
+        context.CandidateContactReveals.Add(duplicateKeyReveal);
+        await Assert.ThrowsAnyAsync<DbUpdateException>(() => context.SaveChangesAsync());
+        context.Entry(duplicateKeyReveal).State = EntityState.Detached;
 
-            var persisted = await context.CandidateContactReveals
-                .AsNoTracking()
-                .SingleAsync(x => x.Id == accessResult.Reveal!.Id);
-            Assert.Equal(organisation.Id, persisted.OrganisationId);
-            Assert.Equal(employerUser.Id, persisted.EmployerUserAccountId);
-            Assert.Equal(candidateProfile.Id, persisted.CandidateProfileId);
-            Assert.Equal(job.Id, persisted.JobPostingId);
-            Assert.Equal(CandidateContactRevealReason.InterviewCoordination, persisted.Reason);
-
-            // Constraint violation 1: duplicate (OrganisationId, IdempotencyKey)
-            var duplicateKeyReveal = CandidateContactReveal.Create(
-                organisation.Id,
-                employerUser.Id,
-                candidateProfile.Id,
-                "sql-reveal-001");
-            context.CandidateContactReveals.Add(duplicateKeyReveal);
-            await Assert.ThrowsAnyAsync<DbUpdateException>(() => context.SaveChangesAsync());
-            context.Entry(duplicateKeyReveal).State = EntityState.Detached;
-
-            // Constraint violation 2: invalid foreign key (unknown CandidateProfileId)
-            var invalidFkReveal = CandidateContactReveal.Create(
-                organisation.Id,
-                employerUser.Id,
-                Guid.NewGuid(),
-                "sql-reveal-invalid-fk");
-            context.CandidateContactReveals.Add(invalidFkReveal);
-            await Assert.ThrowsAnyAsync<DbUpdateException>(() => context.SaveChangesAsync());
-            context.Entry(invalidFkReveal).State = EntityState.Detached;
-        }
-        finally
-        {
-            await context.DisposeAsync();
-            await ForceDropDatabaseAsync(CleanDatabaseName);
-            Environment.SetEnvironmentVariable("ConnectionStrings__IndiaWorksDb", previousConnectionString);
-        }
+        // Constraint violation 2: invalid foreign key (unknown CandidateProfileId)
+        var invalidFkReveal = CandidateContactReveal.Create(
+            organisation.Id,
+            employerUser.Id,
+            Guid.NewGuid(),
+            "sql-reveal-invalid-fk");
+        context.CandidateContactReveals.Add(invalidFkReveal);
+        await Assert.ThrowsAnyAsync<DbUpdateException>(() => context.SaveChangesAsync());
+        context.Entry(invalidFkReveal).State = EntityState.Detached;
     }
 
     private static void AssertRequired(IEntityType entityType, string propertyName)
@@ -210,52 +196,5 @@ public sealed class CandidateContactRevealModelConfigurationTests
         var property = entityType.FindProperty(propertyName);
         Assert.NotNull(property);
         Assert.True(property.IsNullable);
-    }
-
-    private static async Task EnsureCleanEmptyDatabaseAsync(string databaseName)
-    {
-        try
-        {
-            SqlConnection.ClearAllPools();
-            var masterConnString = "Server=localhost;Database=master;Trusted_Connection=True;TrustServerCertificate=True;";
-            await using var conn = new SqlConnection(masterConnString);
-            await conn.OpenAsync();
-            await using var cmd = conn.CreateCommand();
-            cmd.CommandText = $@"
-                IF EXISTS (SELECT 1 FROM sys.databases WHERE name = '{databaseName}')
-                BEGIN
-                    ALTER DATABASE [{databaseName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
-                    DROP DATABASE [{databaseName}];
-                END
-                CREATE DATABASE [{databaseName}];";
-            await cmd.ExecuteNonQueryAsync();
-        }
-        catch
-        {
-            // Best effort setup against local SQL Server
-        }
-    }
-
-    private static async Task ForceDropDatabaseAsync(string databaseName)
-    {
-        try
-        {
-            SqlConnection.ClearAllPools();
-            var masterConnString = "Server=localhost;Database=master;Trusted_Connection=True;TrustServerCertificate=True;";
-            await using var conn = new SqlConnection(masterConnString);
-            await conn.OpenAsync();
-            await using var cmd = conn.CreateCommand();
-            cmd.CommandText = $@"
-                IF EXISTS (SELECT 1 FROM sys.databases WHERE name = '{databaseName}')
-                BEGIN
-                    ALTER DATABASE [{databaseName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
-                    DROP DATABASE [{databaseName}];
-                END";
-            await cmd.ExecuteNonQueryAsync();
-        }
-        catch
-        {
-            // Best effort cleanup against local SQL Server
-        }
     }
 }

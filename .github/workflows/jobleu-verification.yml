@@ -1,0 +1,91 @@
+name: Jobleu pull request verification
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jobleu-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend and release gates
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      INDIAWORKS_TEST_SQLSERVER: '(localdb)\MSSQLLocalDB'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Start SQL Server LocalDB
+        shell: pwsh
+        run: |
+          sqllocaldb start MSSQLLocalDB
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Restore and build
+        run: |
+          dotnet restore IndiaWorks.slnx
+          dotnet build IndiaWorks.slnx --configuration Release --no-restore
+      - name: Run the full solution test suite
+        run: dotnet test IndiaWorks.slnx --configuration Release --no-build
+
+  frontend:
+    name: Frontend checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: src/web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: src/web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test -- --watch=false
+      - run: npm run build
+      - run: npm audit --omit=dev
+
+  backlog:
+    name: Canonical backlog checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python cron/validate_working_set.py
+      - run: python -m unittest discover -s cron/tests
+
+  release:
+    name: Jobleu release verification
+    if: ${{ always() }}
+    needs: [backend, frontend, backlog]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require all verification jobs to succeed
+        env:
+          BACKEND: ${{ needs.backend.result }}
+          FRONTEND: ${{ needs.frontend.result }}
+          BACKLOG: ${{ needs.backlog.result }}
+        run: |
+          printf 'Backend=%s Frontend=%s Backlog=%s\n' "$BACKEND" "$FRONTEND" "$BACKLOG"
+          test "$BACKEND" = success && test "$FRONTEND" = success && test "$BACKLOG" = success

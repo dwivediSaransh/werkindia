@@ -43,6 +43,7 @@ public sealed class CandidateProfileProgressiveOnboardingIntegrationTests : ICla
             });
         });
         _client = _factory.CreateClient();
+        _client.SignIn(_factory, TestCallerId, "Candidate");
     }
 
     [Fact]
@@ -193,13 +194,11 @@ public sealed class CandidateProfileProgressiveOnboardingIntegrationTests : ICla
             }"
         };
 
-        var response = await _client.PostAsJsonAsync("/graphql", request);
+        var response = await _factory.CreateClient().PostAsJsonAsync("/graphql", request);
         response.EnsureSuccessStatusCode();
 
         var content = await response.Content.ReadFromJsonAsync<JsonElement>();
-        var data = content.GetProperty("data").GetProperty("updateCandidateBasicsAndPreferences");
-        Assert.False(data.GetProperty("isSuccess").GetBoolean());
-        Assert.Equal("FORBIDDEN", data.GetProperty("errorCode").GetString());
+        Assert.Equal("UNAUTHENTICATED", content.GetProperty("errors")[0].GetProperty("extensions").GetProperty("code").GetString());
     }
 
     [Fact]

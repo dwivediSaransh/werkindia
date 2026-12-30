@@ -49,6 +49,7 @@ public sealed partial class ExposeGraphQLTests : IClassFixture<WebApplicationFac
             {
                 config.AddInMemoryCollection(new Dictionary<string, string?>
                 {
+                    ["IndiaWorks:Security:PlatformAdminUserIds:0"] = CallerUserId.ToString(),
                     ["ConnectionStrings:IndiaWorksDb"] = "Server=localhost;Database=IndiaWorks_Test;Trusted_Connection=True;TrustServerCertificate=True;"
                 });
             });
@@ -73,27 +74,25 @@ public sealed partial class ExposeGraphQLTests : IClassFixture<WebApplicationFac
                 services.AddSingleton<IJobModerationReviewRepository>(_reviewRepository);
                 services.AddSingleton<IOrganisationRepository>(_organisationRepository);
                 services.AddSingleton<IAdminAuditStore>(_auditStore);
+                services.AddSingleton<IndiaWorks.Application.Features.E05.Implement.IJobPostingRepository>(new ModerationJobStore(_reviewRepository));
 
-                // Wire an authenticated admin user into the test host so the
-                // block/report GraphQL operations can be exercised through the
-                // public /graphql endpoint with a valid caller identity.
-                var accessor = new TestHttpContextAccessor();
-                accessor.HttpContext = new DefaultHttpContext();
-                accessor.HttpContext.User = new ClaimsPrincipal(
-                    new ClaimsIdentity(new[]
-                    {
-                        new Claim(ClaimTypes.NameIdentifier, CallerUserId.ToString()),
-                        new Claim("sub", CallerUserId.ToString()),
-                    }));
-                var httpContextAccessorDescriptor = services.FirstOrDefault(d => d.ServiceType == typeof(IHttpContextAccessor));
-                if (httpContextAccessorDescriptor != null)
-                {
-                    services.Remove(httpContextAccessorDescriptor);
-                }
-                services.AddSingleton<IHttpContextAccessor>(accessor);
             });
         });
         _client = _factory.CreateClient();
+        _client.SignIn(_factory, CallerUserId, "Admin");
+    }
+
+    private sealed class ModerationJobStore(InMemoryJobModerationReviewRepository reviews) : IndiaWorks.Application.Features.E05.Implement.IJobPostingRepository
+    {
+        public async Task<IndiaWorks.Domain.E05.JobPosting?> GetByIdAsync(Guid id, CancellationToken ct = default)
+        {
+            if (await reviews.GetByJobPostingIdAsync(id, ct) is null) return null;
+            var job = IndiaWorks.Domain.E05.JobPosting.Create(AdminOrganisationId, "Synthetic moderation job", "Synthetic description", IndiaWorks.Domain.E05.EngagementMode.FullTime);
+            typeof(IndiaWorks.Domain.E05.JobPosting).GetProperty("Id")!.SetValue(job, id);
+            return job;
+        }
+        public Task AddAsync(IndiaWorks.Domain.E05.JobPosting job, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task SaveChangesAsync(CancellationToken ct = default) => Task.CompletedTask;
     }
 
     // ------------------------------------------------------------------
@@ -218,7 +217,7 @@ public sealed partial class ExposeGraphQLTests : IClassFixture<WebApplicationFac
     // ------------------------------------------------------------------
 
     [Fact]
-    public async Task BlockCandidate_UnauthenticatedCaller_ReturnsValidationFailed()
+    public async Task BlockCandidate_UnauthenticatedCaller_ReturnsUnauthenticated()
     {
         var request = new
         {
@@ -241,18 +240,19 @@ public sealed partial class ExposeGraphQLTests : IClassFixture<WebApplicationFac
             }
         };
 
-        var response = await _client.PostAsJsonAsync("/graphql", request);
+        var response = await _factory.CreateClient().PostAsJsonAsync("/graphql", request);
         response.EnsureSuccessStatusCode();
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
 
         Assert.True(body.TryGetProperty("errors", out var errors));
         var code = errors.EnumerateArray().First().GetProperty("extensions").GetProperty("code").GetString();
-        Assert.Equal("VALIDATION_FAILED", code);
+        Assert.Equal("UNAUTHENTICATED", code);
     }
 
     [Fact]
     public async Task BlockCandidate_InvalidAction_ReturnsValidationFailed()
     {
+        await _membershipRepository.AddAsync(OrganisationMembership.Create(AdminOrganisationId, CallerUserId, OrganisationRole.Admin));
         var request = new
         {
             query = @"
@@ -455,11 +455,6 @@ public sealed partial class ExposeGraphQLTests : IClassFixture<WebApplicationFac
         public Task SaveChangesAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
-    private sealed class TestHttpContextAccessor : IHttpContextAccessor
-    {
-        public HttpContext? HttpContext { get; set; }
-    }
-
     private sealed class InMemoryJobModerationReviewRepository : IJobModerationReviewRepository
     {
         private readonly List<JobModerationReview> _reviews = new();
@@ -659,13 +654,15 @@ public sealed partial class ExposeGraphQLTests
         Assert.Equal("Job meets all requirements.", persisted.Reason);
 
         // Assert: audit entry recorded
-        Assert.Single(_auditStore.Records);
-        Assert.Equal("Success", _auditStore.Records[0].Outcome);
-        Assert.Equal(callerUserId, _auditStore.Records[0].ActorUserAccountId);
+        Assert.Single(_auditStore.Records, record => record.Outcome == "Success");
+        Assert.Equal(new[] { "Started", "Completed" }, _auditStore.Records
+            .Where(record => record.Action == "graphql.approveJobModeration")
+            .Select(record => record.Outcome));
+        Assert.All(_auditStore.Records, record => Assert.Equal(callerUserId, record.ActorUserAccountId));
     }
 
     [Fact]
-    public async Task ApproveJobModeration_UnauthenticatedCaller_ReturnsValidationFailed()
+    public async Task ApproveJobModeration_UnauthenticatedCaller_ReturnsUnauthenticated()
     {
         var request = new
         {
@@ -689,17 +686,17 @@ public sealed partial class ExposeGraphQLTests
             }
         };
 
-        var response = await _client.PostAsJsonAsync("/graphql", request);
+        var response = await _factory.CreateClient().PostAsJsonAsync("/graphql", request);
         response.EnsureSuccessStatusCode();
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
 
         Assert.True(body.TryGetProperty("errors", out var errors));
         var code = errors.EnumerateArray().First().GetProperty("extensions").GetProperty("code").GetString();
-        Assert.Equal("VALIDATION_FAILED", code);
+        Assert.Equal("UNAUTHENTICATED", code);
     }
 
     [Fact]
-    public async Task ApproveJobModeration_CallerWithoutAdminRole_ReturnsRoleNotAllowed()
+    public async Task ApproveJobModeration_CallerWithoutAdminRole_ReturnsForbidden()
     {
         await _membershipRepository.AddAsync(OrganisationMembership.Create(ModeratorOrgId, CallerUserId, OrganisationRole.Recruiter));
         await _membershipRepository.SaveChangesAsync();
@@ -732,13 +729,14 @@ public sealed partial class ExposeGraphQLTests
             }
         };
 
+        _client.SignIn(_factory, CallerUserId, "Employer");
         var response = await _client.PostAsJsonAsync("/graphql", request);
         response.EnsureSuccessStatusCode();
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
 
         Assert.True(body.TryGetProperty("errors", out var errors));
         var error = errors.EnumerateArray().First();
-        Assert.Equal("ROLE_NOT_ALLOWED", error.GetProperty("extensions").GetProperty("code").GetString());
+        Assert.Equal("FORBIDDEN", error.GetProperty("extensions").GetProperty("code").GetString());
         Assert.True(stateUnchanged(review), "State must not be mutated for a denied operation.");
     }
 
@@ -1126,7 +1124,7 @@ public sealed partial class ExposeGraphQLTests
     }
 
     [Fact]
-    public async Task ApproveOrganisationVerification_CallerWithoutAdminRole_ReturnsRoleNotAllowed()
+    public async Task ApproveOrganisationVerification_CallerWithoutAdminRole_ReturnsForbidden()
     {
         var org = Organisation.Create("Unverified Startup Inc");
         await _organisationRepository.AddAsync(org);
@@ -1155,13 +1153,14 @@ public sealed partial class ExposeGraphQLTests
             }
         };
 
+        _client.SignIn(_factory, nonAdminUserId, "Employer");
         var response = await _client.PostAsJsonAsync("/graphql", request);
         response.EnsureSuccessStatusCode();
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
 
         Assert.True(body.TryGetProperty("errors", out var errors));
         var code = errors[0].GetProperty("extensions").GetProperty("code").GetString();
-        Assert.Equal("ROLE_NOT_ALLOWED", code);
+        Assert.Equal("FORBIDDEN", code);
     }
 
     [Fact]
@@ -1199,7 +1198,7 @@ public sealed partial class ExposeGraphQLTests
 
         Assert.True(body.TryGetProperty("errors", out var errors));
         var code = errors[0].GetProperty("extensions").GetProperty("code").GetString();
-        Assert.Equal("VALIDATION_FAILED", code);
+        Assert.Equal("REASON_REQUIRED", code);
     }
 
     [Fact]
@@ -1287,4 +1286,3 @@ public sealed partial class ExposeGraphQLTests
         Assert.Equal("ORGANISATION_NOT_FOUND", code);
     }
 }
-

@@ -33,6 +33,7 @@ public sealed class ExposeEndpointTests : IClassFixture<WebApplicationFactory<Pr
             // Replace services with fakes for testing
             builder.ConfigureServices(collection =>
             {
+                collection.AddScoped<IAccountRegistrationRepository, TestAccountRegistration>();
                 // We can't remove scoped services easily, so we add singletons on top.
                 // The DI container will use the most recently registered service for GetRequiredService.
                 // For scoped services resolved from the scope created by WebApplicationFactory,
@@ -269,7 +270,7 @@ public sealed class ExposeEndpointTests : IClassFixture<WebApplicationFactory<Pr
     public async Task PostRequestOtp_happy_path_returns_challenge_metadata()
     {
         // Arrange
-        var accountId = Guid.NewGuid();
+        var accountId = TestAccountRegistration.AccountId;
         var request = new RequestOtpRequest(
             AccountId: accountId,
             Purpose: "Login",
@@ -381,8 +382,8 @@ public sealed class ExposeEndpointTests : IClassFixture<WebApplicationFactory<Pr
         var rateLimiter = _factory.Services.GetRequiredService<InMemoryOtpRateLimiter>();
         repo.Clear();
         rateLimiter.Clear();
-        
-        var accountId = Guid.NewGuid();
+
+        var accountId = TestAccountRegistration.AccountId;
         var identifier = "+919****3210";
 
         // First request - should succeed
@@ -445,11 +446,11 @@ public sealed class ExposeEndpointTests : IClassFixture<WebApplicationFactory<Pr
     public async Task PostRequestOtp_no_plaintext_otp_in_response()
     {
         // Arrange
-        var accountId = Guid.NewGuid();
+        var accountId = TestAccountRegistration.AccountId;
         var request = new RequestOtpRequest(
             AccountId: accountId,
             Purpose: "Login",
-            NormalizedIdentifier: "+919876543210",
+            NormalizedIdentifier: "synthetic@example.test",
             Channel: "Email");
         var content = CreateJsonContent(request);
 
@@ -487,7 +488,7 @@ public sealed class ExposeEndpointTests : IClassFixture<WebApplicationFactory<Pr
         var testSender = _factory.Services.GetRequiredService<ITestOtpSender>();
         testSender.SetShouldSucceed(false);
 
-        var accountId = Guid.NewGuid();
+        var accountId = TestAccountRegistration.AccountId;
         var request = new RequestOtpRequest(
             AccountId: accountId,
             Purpose: "Login",
@@ -510,7 +511,7 @@ public sealed class ExposeEndpointTests : IClassFixture<WebApplicationFactory<Pr
     public async Task PostRequestOtp_duplicate_active_challenge_returns_otp_invalid()
     {
         // Arrange
-        var accountId = Guid.NewGuid();
+        var accountId = TestAccountRegistration.AccountId;
         var identifier = "+919876543210";
 
         // First request succeeds
@@ -543,7 +544,7 @@ public sealed class ExposeEndpointTests : IClassFixture<WebApplicationFactory<Pr
     {
         // This test verifies that each stable error code is correctly mapped from the use case
         // We test each error path:
-        
+
         // 1. VALIDATION_FAILED - empty AccountId
         var invalidAccountIdRequest = new RequestOtpRequest(
             AccountId: Guid.Empty,
@@ -556,7 +557,7 @@ public sealed class ExposeEndpointTests : IClassFixture<WebApplicationFactory<Pr
         Assert.Equal("VALIDATION_FAILED", err1!.Code);
 
         // 2. OTP_INVALID - duplicate active challenge
-        var accountId = Guid.NewGuid();
+        var accountId = TestAccountRegistration.AccountId;
         var req1 = new RequestOtpRequest(accountId, "Login", "+919****3210", "Sms");
         var resp1b = await _client.PostAsync("/api/auth/otp/request", CreateJsonContent(req1));
         resp1b.EnsureSuccessStatusCode();
@@ -565,6 +566,8 @@ public sealed class ExposeEndpointTests : IClassFixture<WebApplicationFactory<Pr
         Assert.Equal(400, (int)resp2.StatusCode);
         var err2 = await resp2.Content.ReadFromJsonAsync<RequestOtpErrorResponse>();
         Assert.Equal("OTP_INVALID", err2!.Code);
+
+        _factory.Services.GetRequiredService<FakeOtpChallengeRepository>().Clear();
 
         // 3. OTP_INVALID - sender failure
         var testSender = _factory.Services.GetRequiredService<ITestOtpSender>();
@@ -579,31 +582,34 @@ public sealed class ExposeEndpointTests : IClassFixture<WebApplicationFactory<Pr
         // Reset sender
         testSender.SetShouldSucceed(true);
 
+        _factory.Services.GetRequiredService<FakeOtpChallengeRepository>().Clear();
+        _factory.Services.GetRequiredService<InMemoryOtpRateLimiter>().Clear();
+
         // 4. RATE_LIMITED - via repeated requests (send 6 to exceed maxPerWindow=5)
         var rateLimitAccountId = Guid.NewGuid();
         var rateLimitId = "+919****3210";
-        
+
         // First request
         var respRate1 = await _client.PostAsync("/api/auth/otp/request", CreateJsonContent(
             new RequestOtpRequest(rateLimitAccountId, "Login", rateLimitId, "Sms")));
         respRate1.EnsureSuccessStatusCode();
-        
+
         // Second request (duplicate)
         await _client.PostAsync("/api/auth/otp/request", CreateJsonContent(
             new RequestOtpRequest(rateLimitAccountId, "Login", rateLimitId, "Sms")));
-        
+
         // Third request (duplicate)
         await _client.PostAsync("/api/auth/otp/request", CreateJsonContent(
             new RequestOtpRequest(rateLimitAccountId, "Login", rateLimitId, "Sms")));
-        
+
         // Fourth request (duplicate)
         await _client.PostAsync("/api/auth/otp/request", CreateJsonContent(
             new RequestOtpRequest(rateLimitAccountId, "Login", rateLimitId, "Sms")));
-        
+
         // Fifth request (duplicate)
         await _client.PostAsync("/api/auth/otp/request", CreateJsonContent(
             new RequestOtpRequest(rateLimitAccountId, "Login", rateLimitId, "Sms")));
-        
+
         // Sixth request (rate limited)
         var resp4 = await _client.PostAsync("/api/auth/otp/request", CreateJsonContent(
             new RequestOtpRequest(rateLimitAccountId, "Login", rateLimitId, "Sms")));
@@ -616,17 +622,17 @@ public sealed class ExposeEndpointTests : IClassFixture<WebApplicationFactory<Pr
     public async Task PostRequestOtp_logs_must_not_contain_plaintext_otp()
     {
         // This test uses a log collector to verify no OTP plaintext leaks
-        var accountId = Guid.NewGuid();
+        var accountId = TestAccountRegistration.AccountId;
         var testSender = _factory.Services.GetRequiredService<ITestOtpSender>();
-        
+
         // Capture logs via a custom logger
         var logCollector = new List<(LogLevel Level, string Message)>();
         var loggerFactory = _factory.Services.GetRequiredService<ILoggerFactory>();
-        
+
         // We can't easily intercept logs from the running app, but we can verify
         // the response doesn't contain sensitive data and trust the use case tests
         // that already verify log safety (RequestOtp_use_case_no_plaintext_otp_in_logs)
-        
+
         var request = new RequestOtpRequest(
             AccountId: accountId,
             Purpose: "Login",
@@ -649,7 +655,7 @@ public sealed class ExposeEndpointTests : IClassFixture<WebApplicationFactory<Pr
     {
         // Arrange: request an OTP via the real /request endpoint so the app
         // generates and hashes the code exactly as in production.
-        var accountId = Guid.NewGuid();
+        var accountId = TestAccountRegistration.AccountId;
         var identifier = "+919****3210";
 
         var otpRepo = _factory.Services.GetRequiredService<FakeOtpChallengeRepository>();
@@ -669,23 +675,9 @@ public sealed class ExposeEndpointTests : IClassFixture<WebApplicationFactory<Pr
         var requestBody = await requestResponse.Content.ReadFromJsonAsync<RequestOtpResponse>();
         Assert.NotNull(requestBody);
 
-        // Determine the OTP code the app generated. The app stores a SHA-256 hash of the
-        // code, so we recompute the hash for every 6-digit candidate until it matches the
-        // stored challenge. This is test-only and never logs the code.
-        var challenge = otpRepo.AllChallenges.First();
-        var hasher = new Sha256OtpHasher();
-        string? foundCode = null;
-        for (int guess = 0; guess <= 999999; guess++)
-        {
-            var candidate = guess.ToString("D6");
-            if (hasher.Hash(candidate) == challenge.HashedOtp)
-            {
-                foundCode = candidate;
-                break;
-            }
-        }
-
-        Assert.NotNull(foundCode); // sanity: the seeded challenge must be 6 digits
+        // Observe delivery through the test sender; the public response never contains the code.
+        var foundCode = Assert.Single(sender.SentRequests).Code;
+        Assert.False(string.IsNullOrWhiteSpace(foundCode));
 
         // Act: verify with the discovered OTP code.
         var verifyRequest = new VerifyRequest(
@@ -703,9 +695,9 @@ public sealed class ExposeEndpointTests : IClassFixture<WebApplicationFactory<Pr
         });
         Assert.NotNull(payload);
         Assert.Equal(accountId, payload.AccountId);
-        Assert.Equal($"User {accountId.ToString("N")[..8]}…", payload.DisplayName);
+        Assert.Equal("Synthetic test account", payload.DisplayName);
         Assert.Equal("Otp", payload.Provider);
-        Assert.False(payload.IsNewAccount);
+        Assert.True(payload.IsNewAccount);
         Assert.False(string.IsNullOrWhiteSpace(payload.AccessToken));
         Assert.True(payload.ExpiresOn > DateTime.UtcNow);
 

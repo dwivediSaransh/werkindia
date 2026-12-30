@@ -19,6 +19,7 @@ public sealed class ProductionSecurityIntegrationTests : IClassFixture<WebApplic
             {
                 config.AddInMemoryCollection(new Dictionary<string, string?>
                 {
+                    ["IndiaWorks:Jwt:SigningKey"] = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)),
                     ["ConnectionStrings:IndiaWorksDb"] = "Server=localhost;Database=IndiaWorks_Test;Trusted_Connection=True;TrustServerCertificate=True;",
                     ["IndiaWorks:Cors:AllowedOrigins:0"] = "https://indiaworks.in",
                     ["IndiaWorks:Cors:AllowedOrigins:1"] = "https://app.indiaworks.in"
@@ -101,10 +102,12 @@ public sealed class ProductionSecurityIntegrationTests : IClassFixture<WebApplic
         var prodFactory = _factory.WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Production");
+            builder.UseSetting("IndiaWorks:Jwt:SigningKey", Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)));
             builder.ConfigureAppConfiguration((_, config) =>
             {
                 config.AddInMemoryCollection(new Dictionary<string, string?>
                 {
+                    ["IndiaWorks:Jwt:SigningKey"] = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)),
                     ["ConnectionStrings:IndiaWorksDb"] = "Server=localhost;Database=IndiaWorks_Test;Trusted_Connection=True;TrustServerCertificate=True;"
                 });
             });
