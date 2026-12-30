@@ -28,6 +28,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="../../src/backend/IndiaWorks.Api/appsettings.json" Link="jobleu-api-appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\backend\IndiaWorks.Api\IndiaWorks.Api.csproj" />
     <ProjectReference Include="..\..\src\backend\IndiaWorks.Domain\IndiaWorks.Domain.csproj" />
     <ProjectReference Include="..\..\src\backend\IndiaWorks.Infrastructure\IndiaWorks.Infrastructure.csproj" />

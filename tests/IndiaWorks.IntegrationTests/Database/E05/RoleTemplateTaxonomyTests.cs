@@ -30,7 +30,7 @@ public sealed class RoleTemplateTaxonomyTests(SqlServerContainerFixture database
         await CreateVersionedTaxonomySeedImporter.SeedAsync(context, pilot);
 
         var configuration = new ConfigurationBuilder().SetBasePath(AppContext.BaseDirectory)
-            .AddJsonFile("appsettings.json")
+            .AddJsonFile("jobleu-api-appsettings.json")
             .Build();
         var catalogue = new ReviewedRoleTemplateCatalog(configuration);
         var service = new RoleTemplateDefaultRequirementService(new EfRoleTemplateTaxonomyReader(context, catalogue));
