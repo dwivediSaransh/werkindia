@@ -20,9 +20,6 @@ public sealed class UpdateJobDraftService(
     IJobDraftLocationStore locationStore,
     ILogger<UpdateJobDraftService> logger)
 {
-    private const int MaxDraftLocations = 20;
-    private const decimal MaxRadiusKm = 999_999.99m;
-
     public async Task<UpdateJobDraftResult> UpdateAsync(
         UpdateJobDraftRequest request,
         CancellationToken cancellationToken = default)
@@ -150,23 +147,10 @@ public sealed class UpdateJobDraftService(
                     "Locations can only be edited on draft or paused jobs.");
             }
 
-            if (locations.Count > MaxDraftLocations)
-                return UpdateJobDraftResult.Fail(UpdateJobDraftErrorCodes.ValidationFailed, "Choose up to 20 locations.");
-
-            var geographyIds = locations.Select(location => location.GeographyId).ToArray();
-            if (geographyIds.Contains(Guid.Empty) || geographyIds.Distinct().Count() != geographyIds.Length ||
-                locations.Any(location => location.CandidateRadiusKm is { } radius &&
-                    (radius <= 0 || radius > MaxRadiusKm || decimal.Round(radius, 2) != radius)))
+            var error = await DraftJobLocationValidation.GetErrorAsync(locations, locationStore, cancellationToken);
+            if (error is not null)
             {
-                return UpdateJobDraftResult.Fail(UpdateJobDraftErrorCodes.ValidationFailed,
-                    "Choose up to 20 distinct locations and use positive radii with at most two decimal places.");
-            }
-
-            if (geographyIds.Length != 0 &&
-                !await locationStore.AreAuthoringGeographiesAsync(geographyIds, cancellationToken))
-            {
-                return UpdateJobDraftResult.Fail(UpdateJobDraftErrorCodes.ValidationFailed,
-                    "Choose a known city, locality or postal code for each location.");
+                return UpdateJobDraftResult.Fail(UpdateJobDraftErrorCodes.ValidationFailed, error);
             }
         }
 

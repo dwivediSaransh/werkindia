@@ -37,6 +37,7 @@ public class UpdateJobDraftServiceTests
 
         _createService = new CreateJobDraftService(
             _orgRepo, _membershipRepo, _jobPostingRepo, _jobPostingRoleRepo, _taxonomyRepo,
+            _locations.Object,
             NullLogger<CreateJobDraftService>.Instance);
     }
 

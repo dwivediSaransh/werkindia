@@ -458,6 +458,7 @@ public sealed class JobPostingAuthorizationTests
     {
         return new CreateJobDraftService(
             _orgRepo, _membershipRepo, _jobPostingRepo, _jobPostingRoleRepo, _taxonomyRepo,
+            Mock.Of<IJobDraftLocationStore>(),
             NullLogger<CreateJobDraftService>.Instance);
     }
 

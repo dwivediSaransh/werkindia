@@ -33,5 +33,3 @@ public sealed record UpdateJobDraftRequest(
     Urgency? Urgency = null,
     DateTime? ExpiresAt = null,
     IReadOnlyList<DraftJobLocationInput>? Locations = null);
-
-public sealed record DraftJobLocationInput(Guid GeographyId, decimal? CandidateRadiusKm = null);

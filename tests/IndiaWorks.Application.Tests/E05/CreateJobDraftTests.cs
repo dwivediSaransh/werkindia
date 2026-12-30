@@ -5,6 +5,7 @@ using IndiaWorks.Domain.E02;
 using IndiaWorks.Domain.E03;
 using IndiaWorks.Domain.E05;
 using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 using Xunit;
 
 namespace IndiaWorks.Application.Tests.E05;
@@ -33,6 +34,7 @@ public class CreateJobDraftServiceTests
             _jobPostingRepo,
             _jobPostingRoleRepo,
             _taxonomyRepo,
+            new Mock<IJobDraftLocationStore>(MockBehavior.Strict).Object,
             NullLogger<CreateJobDraftService>.Instance);
     }
 

@@ -20,18 +20,71 @@ public sealed class DraftLocationPersistenceTests(SqlServerContainerFixture data
     : IClassFixture<SqlServerContainerFixture>
 {
     [Fact]
+    public async Task CreateDraft_PersistsLocationsAndRoleTogether_AndRejectsAnInvalidLocation()
+    {
+        await using var provider = CreateProvider();
+        var employer = UserAccount.Create("Draft creation test owner");
+        var organisation = Organisation.Create("Draft creation test employer");
+        var membership = OrganisationMembership.Create(organisation.Id, employer.Id, OrganisationRole.Owner);
+        var city = Geography.Create(GeographyType.City, "Draft creation city");
+        var locality = Geography.Create(GeographyType.Locality, "Draft creation locality", parentId: city.Id);
+        var pin = Geography.Create(GeographyType.Pin, "Draft creation postal area", parentId: locality.Id);
+        var version = TaxonomyVersion.Create("99.0.92", DateTime.UtcNow, TaxonomyVersionStatus.Active);
+        Role role;
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await db.Database.MigrateAsync();
+            db.AddRange(employer, organisation, membership, city, locality, pin, version);
+            await db.SaveChangesAsync();
+            var family = JobFamily.Create("DRAFT-DELIVERY", "Draft test delivery", version.Id);
+            db.JobFamilies.Add(family);
+            await db.SaveChangesAsync();
+            role = Role.Create("Draft test driver", "draft-test-driver", family.Id, version.Id);
+            db.Roles.Add(role);
+            await db.SaveChangesAsync();
+        }
+
+        var request = new CreateJobDraftRequest(organisation.Id, employer.Id, "Driver", "Local work",
+            EngagementMode.FullTime, role.Id, Locations: [new(pin.Id, 12.25m), new(city.Id)]);
+        Guid jobId;
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var service = scope.ServiceProvider.GetRequiredService<CreateJobDraftService>();
+            var invalid = await service.CreateAsync(request with
+            {
+                Locations = [new(pin.Id), new(Guid.NewGuid())],
+            });
+            Assert.False(invalid.IsSuccess);
+            Assert.Equal("VALIDATION_FAILED", invalid.ErrorCode);
+            Assert.Null(invalid.JobPostingId);
+
+            var created = await service.CreateAsync(request);
+            Assert.True(created.IsSuccess, created.ErrorMessage);
+            jobId = Assert.IsType<Guid>(created.JobPostingId);
+        }
+
+        await using var verification = provider.CreateAsyncScope();
+        var verifiedDb = verification.ServiceProvider.GetRequiredService<AppDbContext>();
+        var job = await verifiedDb.JobPostings.AsNoTracking().Include(posting => posting.JobLocations)
+            .SingleAsync(posting => posting.OrganisationId == organisation.Id);
+        Assert.Equal(jobId, job.Id);
+        Assert.Equal(DraftStatus.Draft, job.Status);
+        Assert.Equal(2, job.JobLocations.Count);
+        var primary = Assert.Single(job.JobLocations, location => location.IsPrimary);
+        Assert.Equal(pin.Id, primary.GeographyId);
+        Assert.Equal(12.25m, primary.CandidateRadiusKm);
+        var secondary = Assert.Single(job.JobLocations, location => !location.IsPrimary);
+        Assert.Equal(city.Id, secondary.GeographyId);
+        Assert.Null(secondary.CandidateRadiusKm);
+        var savedRole = await verifiedDb.JobPostingRoles.SingleAsync(postingRole => postingRole.JobPostingId == jobId);
+        Assert.Equal(role.Id, savedRole.RoleId);
+    }
+
+    [Fact]
     public async Task PublicationTerms_PreserveStructuredLocationsAndAllowLegacyCityChanges()
     {
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-        {
-            ["ConnectionStrings:IndiaWorksDb"] = database.ConnectionString,
-        }).Build();
-        var services = new ServiceCollection();
-        services.AddLogging();
-        services.AddIndiaWorksInfrastructure(configuration);
-        services.AddIndiaWorksApplication();
-        await using var provider = services.BuildServiceProvider();
-
+        await using var provider = CreateProvider();
         var employer = UserAccount.Create("Terms test owner");
         var organisation = Organisation.Create("Terms employer");
         var membership = OrganisationMembership.Create(organisation.Id, employer.Id, OrganisationRole.Owner);
@@ -150,5 +203,18 @@ public sealed class DraftLocationPersistenceTests(SqlServerContainerFixture data
                 NullLogger<UpdateJobDraftService>.Instance);
             return await service.UpdateAsync(request);
         }
+    }
+
+    private ServiceProvider CreateProvider()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:IndiaWorksDb"] = database.ConnectionString,
+        }).Build();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddIndiaWorksInfrastructure(configuration);
+        services.AddIndiaWorksApplication();
+        return services.BuildServiceProvider();
     }
 }
