@@ -20,7 +20,20 @@
   <!-- Success state -->
   @if (showSuccess(); as success) {
     <div class="card" role="status">
-      <div class="success-icon" aria-hidden="true">✓</div>
+      <div class="success-icon" aria-hidden="true">
+        <svg
+          class="iw-svg-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+      </div>
       <h2>Draft Saved</h2>
       <p>Your job draft has been saved successfully.</p>
       <p class="draft-id" data-testid="draft-id">Draft: {{ draftId() ?? 'new' }}</p>

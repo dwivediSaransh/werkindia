@@ -176,7 +176,20 @@
 
   <!-- Success State -->
   <div *ngIf="showSuccess()" class="wizard-state success-state" aria-live="polite">
-    <div class="success-icon" aria-hidden="true">✓</div>
+    <div class="success-icon" aria-hidden="true">
+      <svg
+        class="iw-svg-icon"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <polyline points="20 6 9 17 4 12" />
+      </svg>
+    </div>
     <p>Requirements saved successfully!</p>
     <button class="btn btn-outline" (click)="onReset()">Create Another</button>
   </div>

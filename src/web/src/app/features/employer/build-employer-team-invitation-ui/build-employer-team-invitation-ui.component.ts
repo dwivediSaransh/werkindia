@@ -12,6 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { TitleCasePipe } from '@angular/common';
 import { Apollo } from 'apollo-angular';
 import { CombinedGraphQLErrors } from '@apollo/client/errors';
+import { JobleuBrandComponent } from '../../../shared/components/jobleu-brand/jobleu-brand.component';
 import {
   PendingInvitationsDocument,
   PendingInvitationsQuery,
@@ -66,7 +67,7 @@ const ALLOWED_ROLES = [
 @Component({
   selector: 'iw-build-employer-team-invitation-ui',
   standalone: true,
-  imports: [FormsModule, TitleCasePipe],
+  imports: [FormsModule, TitleCasePipe, JobleuBrandComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './build-employer-team-invitation-ui.component.html',
   styleUrl: './build-employer-team-invitation-ui.component.scss',

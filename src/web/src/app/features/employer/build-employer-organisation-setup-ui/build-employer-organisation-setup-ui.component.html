@@ -2,7 +2,12 @@
   <div class="card">
     <!-- Header -->
     <div class="header">
-      <div class="logo" aria-hidden="true">IW</div>
+      <div
+        class="brand-mark-wrap"
+        style="display: flex; justify-content: center; margin-bottom: 0.85rem"
+      >
+        <iw-jobleu-brand size="lg" [showWordmark]="false" />
+      </div>
       <h1>Set Up Your Organisation</h1>
       <p class="subtitle">Create or select your company to get started</p>
     </div>
@@ -330,7 +335,20 @@
     <!-- Success state -->
     @if (showSuccess()) {
       <div class="success-state" role="status" aria-live="polite">
-        <div class="success-icon-large" aria-hidden="true">✓</div>
+        <div class="success-icon-large" aria-hidden="true">
+          <svg
+            class="iw-svg-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+        </div>
         <h3>Organisation Created</h3>
         <p>{{ errorMessage() }}</p>
         <div class="success-details">

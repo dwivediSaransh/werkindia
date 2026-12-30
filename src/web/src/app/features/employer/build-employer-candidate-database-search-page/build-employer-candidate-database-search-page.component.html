@@ -178,7 +178,20 @@
   @if (isError()) {
     <div class="error-container" data-testid="error-state">
       <div class="error-card">
-        <span class="error-icon">✕</span>
+        <span class="error-icon"
+          ><svg
+            class="iw-svg-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" /></svg
+        ></span>
         <div class="error-text">
           <h3 class="error-title">{{ errorTitle() }}</h3>
           <p class="error-message">{{ vm().errorMessage }}</p>

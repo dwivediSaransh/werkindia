@@ -138,7 +138,19 @@
     <!-- Success state -->
     @if (showSuccess()) {
       <div class="success-state" role="status" aria-live="polite">
-        <span class="success-icon" aria-hidden="true">✓</span>
+        <span class="success-icon" aria-hidden="true"
+          ><svg
+            class="iw-svg-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <polyline points="20 6 9 17 4 12" /></svg
+        ></span>
         <p>{{ vm().message }}</p>
       </div>
     }

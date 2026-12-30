@@ -232,7 +232,7 @@
 
   &.badge-plan {
     background: #eff6ff;
-    color: #1e40af;
+    color: var(--iw-brand-dark, #115e59);
     border: 1px solid #bfdbfe;
   }
 

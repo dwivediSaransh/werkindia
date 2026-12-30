@@ -10,28 +10,7 @@ import { Component, input } from '@angular/core';
       [class.jobleu-brand--lg]="size() === 'lg'"
     >
       <span class="jobleu-brand__mark" aria-hidden="true">
-        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <linearGradient
-              id="jb-grad"
-              x1="6"
-              y1="4"
-              x2="58"
-              y2="60"
-              gradientUnits="userSpaceOnUse"
-            >
-              <stop offset="0%" stop-color="#115e59" />
-              <stop offset="55%" stop-color="#0f766e" />
-              <stop offset="100%" stop-color="#14b8a6" />
-            </linearGradient>
-          </defs>
-          <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#jb-grad)" />
-          <path
-            d="M39 18v20.5c0 7.2-5.4 12.5-12.6 12.5-5.6 0-10-3.1-11.6-8.1l6.2-2.2c.8 2.4 2.7 3.9 5.3 3.9 3.6 0 5.9-2.4 5.9-6.2V18H39z"
-            fill="#ffffff"
-          />
-          <circle cx="46.5" cy="18.5" r="4.5" fill="#2dd4bf" stroke="#ffffff" stroke-width="2" />
-        </svg>
+        <img src="/assets/brand/jobleu-mark.svg" alt="" width="64" height="64" />
       </span>
       @if (showWordmark()) {
         <span class="jobleu-brand__text">
@@ -67,7 +46,7 @@ import { Component, input } from '@angular/core';
       box-shadow: 0 4px 12px rgba(15, 118, 110, 0.22);
     }
 
-    .jobleu-brand__mark svg {
+    .jobleu-brand__mark img {
       width: 100%;
       height: 100%;
       display: block;
