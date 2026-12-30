@@ -48,11 +48,16 @@ public sealed class PaymentCheckoutStoreTests(SqlServerContainerFixture database
         var results = await Task.WhenAll(Capture(), Capture()); Assert.All(results, result => Assert.True(result));
         await using (var db = Context())
         {
+            var store = new EfSubscriptionCheckoutStore(db);
+            var mismatchedReplay = await store.ActivateAsync(checkoutId, "pay_unequal_synthetic", paidAt, default);
+            Assert.False(mismatchedReplay);
             Assert.Equal(1, await db.PaymentTransactions.CountAsync());
             var subscription = await db.OrganisationSubscriptions.SingleAsync();
             Assert.Equal(versionId, subscription.PlanId); Assert.Equal(SubscriptionStatus.Active, subscription.Status);
             Assert.True(Math.Abs((subscription.CurrentPeriodEnd - paidAt.AddMonths(1)).TotalMilliseconds) < 1);
-            Assert.Equal(99m, (await db.PaymentTransactions.SingleAsync()).Amount);
+            var receipt = await db.PaymentTransactions.SingleAsync();
+            Assert.Equal(99m, receipt.Amount);
+            Assert.Equal("pay_synthetic", receipt.ProviderTransactionId);
             var version = await db.SubscriptionPlanVersions.SingleAsync(v => v.Id == versionId);
             var blocked = await new EfSubscriptionCheckoutStore(db).ClaimAsync(organisationId, version, default);
             Assert.Null(blocked.Checkout); Assert.Equal("PAID_PLAN_ALREADY_ACTIVE", blocked.ErrorCode);
