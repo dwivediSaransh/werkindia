@@ -1,61 +1,51 @@
-<div class="invoice-history-section">
-  <div *ngIf="loading$ | async; else content">
-    <div class="loading-message">Loading...</div>
-  </div>
+@if (history$ | async; as history) {
+  @if (history.status === 'loading') {
+    <p class="history-note" role="status">Loading payments and invoices…</p>
+  } @else if (history.status === 'error') {
+    <p class="history-note" role="alert">
+      Couldn’t load billing history. Refresh the page to try again.
+    </p>
+  } @else if (history.status === 'ready') {
+    <h3>Payments</h3>
+    <ul class="history-list">
+      @for (payment of history.data.getPaymentTransactions; track payment.id) {
+        <li>
+          <div>
+            <strong>{{ payment.amount | currency: payment.currency }}</strong>
+            <span
+              >{{ payment.transactionType }} · {{ payment.occurredAt | date: 'mediumDate' }}</span
+            >
+          </div>
+          <div class="history-result">
+            <strong>{{ payment.status === 'Succeeded' ? 'Paid' : payment.status }}</strong>
+            @if (payment.billingInvoiceId === null && payment.status === 'Succeeded') {
+              <span>No invoice linked</span>
+            }
+          </div>
+        </li>
+      } @empty {
+        <li class="history-note">No payments recorded.</li>
+      }
+    </ul>
 
-  <ng-template #content>
-    <div *ngIf="error$ | async as error" class="error-message">
-      {{ error }}
-    </div>
-
-    <div *ngIf="invoices$ | async as invoices; else emptyState">
-      <div *ngIf="invoices.length > 0; else emptyStateInner">
-        <h2>Invoice History</h2>
-        <table class="invoice-table">
-          <thead>
-            <tr>
-              <th>Invoice ID</th>
-              <th>Date Range</th>
-              <th>Amount</th>
-              <th>Status</th>
-              <th>Receipt</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let invoice of invoices">
-              <td>{{ invoice.id }}</td>
-              <td>
-                {{ invoice.startDate | date: 'mediumDate' }} -
-                {{ invoice.endDate | date: 'mediumDate' }}
-              </td>
-              <td>{{ invoice.totalAmount }} {{ invoice.currency }}</td>
-              <td>
-                <span
-                  [class]="
-                    invoice.status.toLowerCase() === 'paid' ? 'status-paid' : 'status-pending'
-                  "
-                >
-                  {{ invoice.status }}
-                </span>
-              </td>
-              <td>
-                <a *ngIf="invoice.status.toLowerCase() === 'paid'" href="#" class="receipt-link">
-                  View Receipt
-                </a>
-                <span *ngIf="invoice.status.toLowerCase() !== 'paid'">N/A</span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </ng-template>
-
-  <ng-template #emptyState>
-    <p class="empty-state">No invoices found.</p>
-  </ng-template>
-
-  <ng-template #emptyStateInner>
-    <p class="empty-state">No invoices found.</p>
-  </ng-template>
-</div>
+    <h3>Invoices</h3>
+    <ul class="history-list">
+      @for (invoice of history.data.getInvoices; track invoice.id) {
+        <li>
+          <div>
+            <strong>Invoice #{{ invoice.id }}</strong>
+            @if (invoice.endDate) {
+              <span>{{ invoice.endDate | date: 'mediumDate' }}</span>
+            }
+          </div>
+          <div class="history-result">
+            <strong>{{ invoice.totalAmount | currency: invoice.currency }}</strong>
+            <span>{{ invoice.status }}</span>
+          </div>
+        </li>
+      } @empty {
+        <li class="history-note">No invoices in Jobleu yet.</li>
+      }
+    </ul>
+  }
+}
