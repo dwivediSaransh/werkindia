@@ -25,7 +25,7 @@ export const routes: Routes = [
       import('./features/candidate/configure-angular-app-links-universal-link-compatible-routes/configure-angular-app-links-universal-link-compatible-routes.component').then(
         (m) => m.ConfigureAngularAppLinksUniversalLinkCompatibleRoutesComponent,
       ),
-    title: 'IndiaWorks — Shared Job',
+    title: 'Jobleu — Shared Job',
     data: { renderMode: 'client' as const },
   },
   {
@@ -34,7 +34,7 @@ export const routes: Routes = [
       import('./features/candidate/configure-angular-app-links-universal-link-compatible-routes/configure-angular-app-links-universal-link-compatible-routes.component').then(
         (m) => m.ConfigureAngularAppLinksUniversalLinkCompatibleRoutesComponent,
       ),
-    title: 'IndiaWorks — Shared Job',
+    title: 'Jobleu — Shared Job',
     data: { renderMode: 'client' as const },
   },
   {
@@ -45,6 +45,6 @@ export const routes: Routes = [
   {
     path: '**',
     component: NotFoundComponent,
-    title: 'IndiaWorks — Page not found',
+    title: 'Jobleu — Page not found',
   },
 ];

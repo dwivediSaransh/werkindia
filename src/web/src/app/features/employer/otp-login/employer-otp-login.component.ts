@@ -13,6 +13,7 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AuthService, RequestOtpRequest, VerifyOtpRequest } from '../../../core/auth/auth.service';
 import { AuthSessionStore } from '../../../core/auth/auth-session.store';
+import { JobleuBrandComponent } from '../../../shared/components/jobleu-brand/jobleu-brand.component';
 
 type IdentifierType = 'mobile' | 'email';
 type ViewState = 'identifier' | 'otp' | 'loading' | 'error' | 'success';
@@ -39,7 +40,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 @Component({
   selector: 'app-employer-otp-login',
   standalone: true,
-  imports: [FormsModule, FirebasePhoneLoginComponent],
+  imports: [FormsModule, FirebasePhoneLoginComponent, JobleuBrandComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './employer-otp-login.component.html',
   styleUrl: './employer-otp-login.component.scss',

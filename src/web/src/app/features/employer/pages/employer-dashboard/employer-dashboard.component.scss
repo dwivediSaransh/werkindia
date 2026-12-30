@@ -2,103 +2,176 @@
   display: block;
   color: var(--iw-ink);
 }
+
 .iw-employer {
-  min-height: calc(100vh - 80px);
-  background: #f5f8fa;
+  min-height: calc(100vh - 76px);
+  background:
+    radial-gradient(circle at 90% 0%, rgba(37, 99, 235, 0.08), transparent 40%),
+    var(--iw-canvas);
 }
+
 main {
   max-width: 1200px;
-  padding: clamp(1.5rem, 5vw, 4.5rem) clamp(1rem, 4vw, 2rem);
+  padding: clamp(1.5rem, 5vw, 4rem) clamp(1rem, 4vw, 2rem);
   margin: auto;
 }
+
 .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: var(--iw-brand-soft);
+  border: 1px solid var(--iw-brand-border);
   color: var(--iw-brand);
   text-transform: uppercase;
-  letter-spacing: 0.1em;
-  font-size: 0.75rem;
-  font-weight: 750;
+  letter-spacing: 0.08em;
+  font-size: 0.72rem;
+  font-weight: 700;
 }
+
 h1 {
   font-size: clamp(2rem, 4.5vw, 3.1rem);
-  line-height: 1.15;
+  line-height: 1.12;
   letter-spacing: -0.035em;
   max-width: 19ch;
   margin: 1rem 0;
+  color: var(--iw-ink);
 }
+
 .intro {
   max-width: 55ch;
   color: var(--iw-muted);
   line-height: 1.7;
+  font-size: 1.02rem;
 }
+
 .workspace-actions {
   display: flex;
   gap: 0.75rem;
   flex-wrap: wrap;
   margin-top: 1.75rem;
 }
+
 .primary-button,
 .secondary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 1px solid var(--iw-brand);
-  padding: 0.8rem 1.3rem;
-  border-radius: 0.6rem;
+  padding: 0.8rem 1.4rem;
+  border-radius: var(--iw-radius-sm);
   font-weight: 650;
   cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
+
 .primary-button {
   background: var(--iw-brand);
-  color: white;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.24);
 }
+
+.primary-button:hover {
+  background: var(--iw-brand-hover);
+  border-color: var(--iw-brand-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(29, 78, 216, 0.32);
+}
+
 .secondary-button {
-  background: white;
+  background: var(--iw-surface);
   color: var(--iw-brand-dark);
+  border-color: var(--iw-border);
 }
+
+.secondary-button:hover {
+  border-color: var(--iw-brand-border);
+  background: var(--iw-brand-soft);
+}
+
 .workspace-cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
-  margin-top: 3rem;
+  gap: 1.25rem;
+  margin-top: 2.75rem;
 }
+
 article {
-  background: white;
-  padding: 1.5rem;
-  border: 1px solid #dce5e7;
-  border-radius: 1rem;
+  background: var(--iw-surface);
+  padding: 1.65rem;
+  border: 1px solid var(--iw-border-soft);
+  border-radius: var(--iw-radius-lg);
+  box-shadow: var(--iw-shadow-sm);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease;
 }
+
+article:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--iw-shadow-md);
+  border-color: var(--iw-brand-border);
+}
+
 .card-number {
-  background: #e9f5f2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 40px;
+  background: var(--iw-brand-soft);
   color: var(--iw-brand);
-  padding: 0.6rem;
-  border-radius: 0.6rem;
-  font-weight: 700;
+  border: 1px solid var(--iw-brand-border);
+  padding: 0.45rem 0.65rem;
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 0.875rem;
 }
+
 h2 {
-  font-size: 1.12rem;
-  margin: 1.25rem 0 0.4rem;
+  font-size: 1.15rem;
+  margin: 1.25rem 0 0.45rem;
+  color: var(--iw-ink);
 }
+
 article p {
-  font-size: 0.9rem;
+  font-size: 0.92rem;
   color: var(--iw-muted);
-  line-height: 1.7;
+  line-height: 1.65;
   flex: 1;
 }
+
 .text-link {
   display: inline-flex;
-  gap: 1rem;
+  gap: 0.5rem;
   align-items: center;
   min-height: 44px;
   background: none;
   padding: 0;
   border: 0;
-  color: var(--iw-brand-dark);
+  color: var(--iw-brand);
   font: inherit;
-  font-size: 0.875rem;
+  font-size: 0.9rem;
   font-weight: 700;
   text-decoration: none;
   cursor: pointer;
 }
+
+.text-link:hover {
+  color: var(--iw-brand-hover);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 @media (max-width: 760px) {
   .workspace-cards {
     grid-template-columns: 1fr;

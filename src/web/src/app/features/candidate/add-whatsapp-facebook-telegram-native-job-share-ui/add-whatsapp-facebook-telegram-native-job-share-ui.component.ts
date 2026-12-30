@@ -48,7 +48,7 @@ export class AddWhatsappFacebookTelegramNativeJobShareUiComponent implements OnI
 
   @Input() jobPostingId!: string;
   @Input() jobTitle = 'Job Opening';
-  @Input() organisationName = 'IndiaWorks Partner';
+  @Input() organisationName = 'Jobleu Partner';
   @Input() defaultShareUrl?: string;
   @Input() candidateProfileId?: string;
 
@@ -66,7 +66,7 @@ export class AddWhatsappFacebookTelegramNativeJobShareUiComponent implements OnI
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       this.hasNativeShare.set(true);
     }
-    const initialUrl = this.defaultShareUrl || `https://indiaworks.in/jobs/${this.jobPostingId}`;
+    const initialUrl = this.defaultShareUrl || `https://jobleu.com/jobs/${this.jobPostingId}`;
     this.shareUrl.set(initialUrl);
   }
 
@@ -139,7 +139,7 @@ export class AddWhatsappFacebookTelegramNativeJobShareUiComponent implements OnI
   }
 
   private executeChannelShare(channel: ShareChannel, url: string): void {
-    const shareText = `Check out this job on IndiaWorks: ${this.jobTitle} at ${this.organisationName}`;
+    const shareText = `Check out this job on Jobleu: ${this.jobTitle} at ${this.organisationName}`;
 
     switch (channel) {
       case 'NATIVE':

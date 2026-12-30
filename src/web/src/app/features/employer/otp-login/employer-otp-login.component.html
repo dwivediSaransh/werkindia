@@ -1,7 +1,10 @@
 <div class="otp-login-screen">
   <div class="card">
     <div class="header">
-      <div class="logo" aria-hidden="true">IW</div>
+      <div class="brand-lockup">
+        <iw-jobleu-brand size="lg" [showWordmark]="false" />
+        <span class="brand-wordmark">Jobleu<span>.com</span></span>
+      </div>
       <h1>
         {{
           persona === 'Admin'
@@ -31,7 +34,11 @@
           (click)="onIdentifierTypeChange('mobile')"
           aria-pressed="{{ vm().identifierType === 'mobile' }}"
         >
-          📱 Mobile
+          <svg class="inline-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <rect x="5" y="2" width="10" height="16" rx="2" stroke="currentColor" stroke-width="1.7" />
+            <circle cx="10" cy="14.5" r="0.9" fill="currentColor" />
+          </svg>
+          Mobile
         </button>
         <button
           type="button"
@@ -41,7 +48,11 @@
           (click)="onIdentifierTypeChange('email')"
           aria-pressed="{{ vm().identifierType === 'email' }}"
         >
-          ✉️ Email
+          <svg class="inline-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="1.7" />
+            <path d="M3.5 6l6.5 4.5L16.5 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+          </svg>
+          Email
         </button>
       </div>
     }
@@ -126,7 +137,10 @@
     @if (showOtpStep()) {
       <form (ngSubmit)="onOtpSubmit()" class="otp-form">
         <div class="otp-info">
-          <span class="otp-icon" aria-hidden="true">📨</span>
+          <svg class="otp-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <rect x="2.5" y="4.5" width="15" height="11" rx="2" stroke="currentColor" stroke-width="1.7" />
+            <path d="M3.5 6l6.5 4.5L16.5 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+          </svg>
           <span class="otp-message">{{ vm().message }}</span>
         </div>
 
@@ -210,5 +224,5 @@
     }
   </div>
 
-  <p class="footer">By continuing, you agree to our terms of service and privacy policy.</p>
+  <p class="footer">By continuing, you agree to the Jobleu.com terms of service and privacy policy.</p>
 </div>

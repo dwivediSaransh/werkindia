@@ -18,6 +18,7 @@ import {
   QualificationLevel,
 } from './job.model';
 import { JobService } from './job.service';
+import { JobleuBrandComponent } from '../../shared/components/jobleu-brand/jobleu-brand.component';
 
 type PortalTab = 'portal' | 'enterprise' | 'wages' | 'companies';
 type ModalKind = 'candidate' | 'employer' | 'post-job' | 'application' | 'saved' | null;
@@ -46,7 +47,7 @@ interface PostJobDraft {
 
 @Component({
   selector: 'app-job-portal',
-  imports: [FormsModule, JobCardComponent, RouterLink],
+  imports: [FormsModule, JobCardComponent, RouterLink, JobleuBrandComponent],
   templateUrl: './job-portal.component.html',
   styleUrl: './job-portal.component.scss',
 })

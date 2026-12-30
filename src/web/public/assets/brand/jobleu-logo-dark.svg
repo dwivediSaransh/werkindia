@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 48" width="220" height="48" role="img" aria-label="Jobleu.com">
+  <defs>
+    <linearGradient id="jobleu-logo-dark-bg" x1="4" y1="3" x2="44" y2="45" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563eb" />
+      <stop offset="100%" stop-color="#0ea5e9" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="4" width="40" height="40" rx="11" fill="url(#jobleu-logo-dark-bg)" />
+  <path
+    d="M27.2 14.5v13.6c0 4.8-3.6 8.3-8.4 8.3-3.7 0-6.6-2.1-7.7-5.4l4.1-1.5c.6 1.6 1.8 2.6 3.5 2.6 2.4 0 3.9-1.6 3.9-4.1V14.5h4.6z"
+    fill="#ffffff"
+  />
+  <circle cx="32.2" cy="14.8" r="3" fill="#38bdf8" stroke="#ffffff" stroke-width="1.4" />
+  <text
+    x="52"
+    y="32"
+    font-family="Inter, system-ui, -apple-system, 'Segoe UI', sans-serif"
+    font-size="25"
+    font-weight="800"
+    letter-spacing="-0.03em"
+    fill="#ffffff"
+  >Jobleu<tspan fill="#38bdf8" font-size="16" font-weight="700">.com</tspan></text>
+</svg>

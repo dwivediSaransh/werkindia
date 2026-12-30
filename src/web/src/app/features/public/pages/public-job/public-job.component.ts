@@ -1,8 +1,10 @@
 import { Component, signal } from '@angular/core';
+import { JobleuBrandComponent } from '../../../../shared/components/jobleu-brand/jobleu-brand.component';
 
 @Component({
   selector: 'iw-public-job',
   standalone: true,
+  imports: [JobleuBrandComponent],
   templateUrl: './public-job.component.html',
   styleUrl: './public-job.component.scss',
 })

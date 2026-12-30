@@ -2,11 +2,12 @@ import { Component, ChangeDetectionStrategy, DestroyRef, inject, signal } from '
 import { ApplyToJobComponent } from '../apply-to-job/apply-to-job.component';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { Apollo, gql } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { AuthSessionStore } from '../../../core/auth/auth-session.store';
 import { AuthService } from '../../../core/auth/auth.service';
+import { JobleuBrandComponent } from '../../../shared/components/jobleu-brand/jobleu-brand.component';
 
 export interface LiveJob {
   jobPostingId: string;
@@ -49,7 +50,7 @@ const SEARCH = gql`
 @Component({
   selector: 'iw-live-candidate-jobs',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, ApplyToJobComponent],
+  imports: [CommonModule, FormsModule, RouterLink, RouterLinkActive, ApplyToJobComponent, JobleuBrandComponent],
   templateUrl: './live-candidate-jobs.component.html',
   styleUrl: './live-candidate-jobs.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

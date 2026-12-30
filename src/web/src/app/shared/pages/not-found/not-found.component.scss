@@ -1,41 +1,74 @@
 .iw-not-found {
-  padding: clamp(1.2rem, 4vw, 3rem);
-  max-width: 13rem;
-  margin: clamp(2rem, 8vw, 6rem) auto;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(37, 99, 235, 0.08), transparent 40%),
+    var(--iw-canvas);
+}
+
+.not-found-card {
+  width: 100%;
+  max-width: 460px;
+  background: var(--iw-surface);
+  border: 1px solid var(--iw-border-soft);
+  border-radius: var(--iw-radius-lg);
+  box-shadow: var(--iw-shadow-md);
+  padding: clamp(1.75rem, 4vw, 2.75rem);
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .iw-not-found .eyebrow {
-  margin: 0 0 0.75rem;
-  font-size: 0.78rem;
-  font-weight: 950;
-  letter-spacing: 0.09em;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: var(--iw-brand-soft);
+  border: 1px solid var(--iw-brand-border);
+  margin: 1.5rem 0 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #675f52;
+  color: var(--iw-brand);
 }
 
 .iw-not-found h1 {
-  margin: 0 0 1rem;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: clamp(2rem, 5vw, 3.4rem);
-  line-height: 1.05;
-  color: #1a1f1b;
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--iw-ink);
 }
 
 .iw-not-found p {
-  color: #675f52;
-  line-height: 1.7;
+  color: var(--iw-muted);
+  line-height: 1.65;
   margin: 0 0 1.5rem;
 }
 
 .iw-not-found .primary-button {
-  display: inline-block;
-  color: #fffaf0;
-  background: #a94f2b;
-  border: 1px solid #a94f2b;
-  padding: 0.7rem 1.4rem;
-  font-weight: 800;
-  border-radius: 0.35rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  color: #fff;
+  background: var(--iw-brand);
+  border: 1px solid var(--iw-brand);
+  padding: 0.75rem 1.5rem;
+  font-weight: 650;
+  border-radius: var(--iw-radius-sm);
   text-decoration: none;
   cursor: pointer;
+  box-shadow: 0 2px 8px rgba(29, 78, 216, 0.22);
+}
+
+.iw-not-found .primary-button:hover {
+  background: var(--iw-brand-hover);
+  border-color: var(--iw-brand-hover);
 }

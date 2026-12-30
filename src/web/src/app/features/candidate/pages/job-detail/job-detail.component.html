@@ -1,6 +1,8 @@
 <header class="page-bar">
-  <a routerLink="/candidate/jobs" class="brand">IndiaWorks</a
-  ><a routerLink="/candidate/jobs">Back to jobs</a>
+  <a routerLink="/candidate/jobs" class="brand" aria-label="Jobleu job search">
+    <iw-jobleu-brand size="sm" />
+  </a>
+  <a class="back-link" routerLink="/candidate/jobs">&larr; Back to jobs</a>
 </header>
 <main>
   @if (vm() === 'loading') {
