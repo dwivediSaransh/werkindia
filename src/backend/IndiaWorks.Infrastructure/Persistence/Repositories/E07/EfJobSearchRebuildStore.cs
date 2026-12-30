@@ -3,6 +3,7 @@ using IndiaWorks.Application.Features.E07.Implement;
 using IndiaWorks.Domain.E02;
 using IndiaWorks.Domain.E05;
 using IndiaWorks.Domain.E07;
+using IndiaWorks.Infrastructure.Persistence.Repositories.E05;
 using Microsoft.EntityFrameworkCore;
 
 namespace IndiaWorks.Infrastructure.Persistence.Repositories.E07;
@@ -42,9 +43,8 @@ public sealed class EfJobSearchRebuildStore(AppDbContext db) : IJobSearchRebuild
         if (afterId is { } cursor)
             query = query.Where(job => job.Id.CompareTo(cursor) > 0);
 
-        var postings = await query.OrderBy(job => job.Id).Take(batchSize)
+        var postings = await EfJobPostingRepository.IncludeGeographyHierarchy(query.OrderBy(job => job.Id).Take(batchSize))
             .Include(job => job.JobPostingRole).ThenInclude(role => role.Role)
-            .Include(job => job.JobLocations).ThenInclude(location => location.Geography).ThenInclude(geo => geo!.Parent)
             .Include(job => job.JobExperienceRequirements)
             .Include(job => job.JobEducationRequirements)
             .Include(job => job.JobSkillRequirements).ThenInclude(requirement => requirement.Skill)

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using IndiaWorks.Application.Features.E05.Implement;
+using IndiaWorks.Domain.E03;
 using IndiaWorks.Domain.E05;
 using IndiaWorks.Domain.E06;
 using IndiaWorks.Domain.E07;
@@ -77,7 +78,8 @@ public sealed class JobSearchProjectorService(
         var role = jobPosting.JobPostingRole.FirstOrDefault();
         var expReq = jobPosting.JobExperienceRequirements.FirstOrDefault();
         var eduReq = jobPosting.JobEducationRequirements.FirstOrDefault();
-        var loc = jobPosting.JobLocations.FirstOrDefault();
+        var loc = jobPosting.GetPrimaryLocation();
+        var primaryLabels = LocationLabels(loc);
         var fixedSalary = compensation is { GrossMinAmount: null, GrossMaxAmount: null }
             ? compensation.FixedGrossAmount
             : null;
@@ -123,8 +125,8 @@ public sealed class JobSearchProjectorService(
             payFrequency: compensation?.PayFrequency,
             currency: compensation?.Currency.ToString() ?? nameof(CurrencyCode.INR),
             primaryGeographyId: loc?.GeographyId,
-            primaryCity: loc?.Geography?.Name,
-            primaryState: loc?.Geography?.Parent?.Name,
+            primaryCity: primaryLabels.City,
+            primaryState: primaryLabels.State,
             latitude: loc?.Latitude,
             longitude: loc?.Longitude,
             vacancyCount: jobPosting.VacancyCount,
@@ -169,11 +171,20 @@ public sealed class JobSearchProjectorService(
         {
             if (jobLoc.GeographyId.HasValue)
             {
-                projection.AddGeography(jobLoc.GeographyId.Value, jobLoc.Geography?.Name ?? "Location", "State", jobLoc.Latitude, jobLoc.Longitude, isPrimary: jobLoc.IsPrimary);
+                var labels = jobLoc == loc ? primaryLabels : LocationLabels(jobLoc);
+                projection.AddGeography(jobLoc.GeographyId.Value, labels.City ?? jobLoc.Geography?.Name ?? "Location",
+                    labels.State ?? "State", jobLoc.Latitude, jobLoc.Longitude, isPrimary: jobLoc == loc);
             }
         }
 
         return projection;
+    }
+
+    private static (string? City, string? State) LocationLabels(JobLocation? location)
+    {
+        var hierarchy = location?.GetGeographyHierarchy().ToArray() ?? [];
+        return (hierarchy.FirstOrDefault(node => node.Type == GeographyType.City)?.Name,
+            hierarchy.FirstOrDefault(node => node.Type == GeographyType.State)?.Name);
     }
 
     public async Task<ProjectJobResult> ProjectJobByIdAsync(

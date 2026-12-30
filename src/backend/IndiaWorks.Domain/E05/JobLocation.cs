@@ -65,4 +65,14 @@ public sealed class JobLocation
     {
         CandidateRadiusKm = radiusKm;
     }
+
+    public IEnumerable<Geography> GetGeographyHierarchy()
+    {
+        for (var geography = Geography; geography is not null; geography = geography.Parent)
+        {
+            yield return geography;
+            if (geography.Parent is not { } parent || parent.Type >= geography.Type)
+                yield break;
+        }
+    }
 }
