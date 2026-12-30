@@ -2,6 +2,7 @@ using IndiaWorks.Application.Features.E02.Implement;
 using IndiaWorks.Application.Features.E04.Implement;
 using IndiaWorks.Application.Features.E07.Implement;
 using IndiaWorks.Domain.E02;
+using IndiaWorks.Domain.E03;
 using IndiaWorks.Domain.E05;
 using IndiaWorks.Application.Features.E13.Add;
 
@@ -24,7 +25,7 @@ public sealed class JobPublicationWorkflow(IJobPublicationStore store, IOrganisa
         if (job is null || job.OrganisationId != organisationId) return null;
         var compensation = await store.CompensationAsync(jobId, ct);
         var entitlement = await entitlements.EvaluateAsync(new(organisationId, "JOB_SLOTS"), ct);
-        return new(job.JobLocations.FirstOrDefault(x => x.IsPrimary)?.GeographyId, compensation?.GrossMinAmount,
+        return new(PrimaryCityId(job.JobLocations.FirstOrDefault(x => x.IsPrimary)), compensation?.GrossMinAmount,
             compensation?.GrossMaxAmount, entitlement.IsSuccess);
     }
 
@@ -42,10 +43,28 @@ public sealed class JobPublicationWorkflow(IJobPublicationStore store, IOrganisa
             if (!await store.IsCityAsync(request.GeographyId, ct) || request.MonthlySalaryMin <= 0 ||
                 request.MonthlySalaryMax < request.MonthlySalaryMin || request.MonthlySalaryMax > 10000000)
                 return new JobTermsResult(false, "VALIDATION_FAILED", "Choose a city and enter a positive monthly salary range.");
-            await store.SaveTermsAsync(request, ct);
+            var primary = job.JobLocations.FirstOrDefault(location => location.IsPrimary);
+            var preserveLocations = job.JobLocations.Count > 1 || job.JobLocations.Any(location => location is
+                { AddressLine1: not null } or { AddressLine2: not null } or { PostalCode: not null }
+                or { Latitude: not null } or { Longitude: not null } or { CandidateRadiusKm: not null }
+                or { Geography.Type: GeographyType.Locality or GeographyType.Pin });
+
+            if (preserveLocations && PrimaryCityId(primary) != request.GeographyId)
+                return new JobTermsResult(false, "LOCATION_MANAGED_IN_DRAFT", "Change the primary city in the job draft before saving terms.");
+
+            await store.SaveTermsAsync(request, preserveLocations, ct);
             await store.SaveAsync(ct);
             return new JobTermsResult(true);
         }, ct);
+    }
+
+    private static Guid? PrimaryCityId(JobLocation? location)
+    {
+        var geography = location?.Geography;
+        if (geography is null) return location?.GeographyId;
+        if (geography.Type == GeographyType.Pin) geography = geography.Parent;
+        if (geography?.Type == GeographyType.Locality) geography = geography.Parent;
+        return geography?.Type == GeographyType.City ? geography.Id : null;
     }
 
     public async Task<JobTermsResult> ActivateFreeEvaluationAsync(Guid organisationId, Guid caller, CancellationToken ct)

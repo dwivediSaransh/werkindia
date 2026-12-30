@@ -24,7 +24,7 @@ public sealed class EfJobPublicationStore(AppDbContext db) : IJobPublicationStor
 
     public Task<JobPosting?> LoadAsync(Guid id, CancellationToken ct) => db.JobPostings
         .Include(x => x.JobPostingRole).ThenInclude(x => x.Role)
-        .Include(x => x.JobLocations).ThenInclude(x => x.Geography).ThenInclude(x => x!.Parent)
+        .Include(x => x.JobLocations).ThenInclude(x => x.Geography).ThenInclude(x => x!.Parent).ThenInclude(x => x!.Parent)
         .Include(x => x.JobExperienceRequirements).Include(x => x.JobEducationRequirements)
         .Include(x => x.JobSkillRequirements).Include(x => x.JobLanguageRequirements)
         .Include(x => x.JobCredentialRequirements).Include(x => x.JobAssetRequirements)
@@ -32,11 +32,17 @@ public sealed class EfJobPublicationStore(AppDbContext db) : IJobPublicationStor
         .AsSplitQuery().FirstOrDefaultAsync(x => x.Id == id, ct);
 
     public Task<bool> IsCityAsync(Guid id, CancellationToken ct) => db.Geographies.AnyAsync(x => x.Id == id && x.Type == GeographyType.City, ct);
-    public async Task SaveTermsAsync(JobTermsRequest request, CancellationToken ct)
+    public async Task SaveTermsAsync(JobTermsRequest request, bool preserveLocations, CancellationToken ct)
     {
-        var locations = await db.JobLocations.Where(x => x.JobPostingId == request.JobPostingId).ToListAsync(ct);
-        db.JobLocations.RemoveRange(locations);
-        db.JobLocations.Add(JobLocation.Create(request.JobPostingId, geographyId: request.GeographyId, isPrimary: true));
+        if (!preserveLocations)
+        {
+            var locations = await db.JobLocations.Where(x => x.JobPostingId == request.JobPostingId).ToListAsync(ct);
+            if (locations is not [{ GeographyId: var city, IsPrimary: true }] || city != request.GeographyId)
+            {
+                db.JobLocations.RemoveRange(locations);
+                db.JobLocations.Add(JobLocation.Create(request.JobPostingId, geographyId: request.GeographyId, isPrimary: true));
+            }
+        }
         var pay = await CompensationAsync(request.JobPostingId, ct);
         if (pay is null) db.CompensationPackages.Add(CompensationPackage.Create(request.JobPostingId, CurrencyCode.INR, PayFrequency.Monthly, grossMinAmount: request.MonthlySalaryMin, grossMaxAmount: request.MonthlySalaryMax));
         else pay.Update(CurrencyCode.INR, PayFrequency.Monthly, null, request.MonthlySalaryMin, request.MonthlySalaryMax, null);
