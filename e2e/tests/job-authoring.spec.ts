@@ -129,6 +129,29 @@ async function stubBackend(page: Page, options: StubOptions = {}): Promise<StubS
       } });
     }
 
+    if (query.includes("query SearchJobDraftRoles")) {
+      expect(route.request().postDataJSON()?.variables).toEqual({ search: "delivery driver" });
+      return json(graphqlData("roles", [{ id: DRIVER_ROLE.id, canonicalName: DRIVER_ROLE.name }]));
+    }
+
+    if (query.includes("query JobDraftRoleOptions")) {
+      expect(route.request().postDataJSON()?.variables).toEqual({ roleId: DRIVER_ROLE.id });
+      return json({ data: {
+        specialisations: [DRIVER_SPECIALISATION],
+        workContexts: [DRIVER_WORK_CONTEXT],
+      } });
+    }
+
+    if (query.includes("query JobDraftRoleSuggestions")) {
+      expect(route.request().postDataJSON()?.variables).toEqual({
+        roleId: DRIVER_ROLE.id, specialisationId: DRIVER_SPECIALISATION.id,
+        workContextId: DRIVER_WORK_CONTEXT.id,
+      });
+      return json(graphqlData("roleTemplateDefaultRequirements", {
+        isSuccess: false, errorCode: "ROLE_TEMPLATE_NOT_CONFIGURED", defaultRequirements: [],
+      }));
+    }
+
     if (query.includes("query Geographies")) {
       const variables = route.request().postDataJSON()?.variables;
       const isPin = variables?.type === "PIN";
@@ -153,7 +176,8 @@ async function stubBackend(page: Page, options: StubOptions = {}): Promise<StubS
       const input = route.request().postDataJSON()?.variables?.input;
       expect(input).toMatchObject({
         title: "Courier Driver - Nagpur Hub", organisationId: ORGANISATION_ID,
-        roleId: DRIVER_ROLE.id, vacancyCount: 4, urgency: "High",
+        roleId: DRIVER_ROLE.id, specialisationId: DRIVER_SPECIALISATION.id,
+        workContextId: DRIVER_WORK_CONTEXT.id, vacancyCount: 4, urgency: "High",
         locations: [
           { geographyId: AUTHORING_PIN, candidateRadiusKm: 12.25 },
           { geographyId: AUTHORING_LOCALITY, candidateRadiusKm: null },
@@ -288,7 +312,21 @@ test.describe("Employer job authoring (IW8-114)", () => {
 
       await expect(page.locator(".subtitle")).toContainText(/Step 1 of 4: Role/i);
       await page.getByLabel("Job title").fill("Courier Driver - Nagpur Hub");
+      await page.getByLabel("Find a role").fill("delivery driver");
+      const searchRoles = page.waitForResponse((response) =>
+        response.url().endsWith("/graphql") &&
+        response.request().postDataJSON()?.operationName === "SearchJobDraftRoles",
+      );
+      await page.getByLabel("Find a role").press("Enter");
+      await searchRoles;
       await page.getByLabel("Role", { exact: true }).selectOption({ label: "Courier Driver" });
+      await page.getByLabel("Specialisation (optional)").selectOption({ label: DRIVER_SPECIALISATION.name });
+      await page.getByLabel("Work context (optional)").selectOption({ label: DRIVER_WORK_CONTEXT.name });
+      await page.getByRole("button", { name: "Show suggested skills" }).click();
+      await expect(page.getByText("No suggested skills are available for this selection.")).toBeVisible();
+      await expect.poll(() => page.locator("html").evaluate(
+        (html) => html.scrollWidth <= html.clientWidth,
+      )).toBe(true);
       await page.getByTestId("next-step-btn").click();
       await page.getByLabel("Number of vacancies").fill("4");
       await page.getByLabel("Fill urgency").selectOption("High");

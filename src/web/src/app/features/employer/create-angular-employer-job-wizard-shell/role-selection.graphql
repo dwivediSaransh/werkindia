@@ -1,0 +1,34 @@
+query SearchJobDraftRoles($search: String!) {
+  roles(search: $search, isActive: true) {
+    id
+    canonicalName
+  }
+}
+
+query JobDraftRoleOptions($roleId: Long!) {
+  specialisations(roleId: $roleId, isActive: true) {
+    id
+    name
+  }
+  workContexts(roleId: $roleId, isActive: true) {
+    id
+    name
+  }
+}
+
+query JobDraftRoleSuggestions($roleId: Long!, $specialisationId: Long, $workContextId: Long) {
+  roleTemplateDefaultRequirements(
+    roleId: $roleId
+    specialisationId: $specialisationId
+    workContextId: $workContextId
+  ) {
+    isSuccess
+    errorCode
+    defaultRequirements {
+      requirementType
+      value
+      level
+      gate
+    }
+  }
+}

@@ -12,8 +12,16 @@ import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Apollo, gql } from 'apollo-angular';
+import { CombinedGraphQLErrors } from '@apollo/client/errors';
 import { firstValueFrom } from 'rxjs';
 import { AuthSessionStore } from '../../../core/auth/auth-session.store';
+import {
+  JobDraftRoleOptionsDocument,
+  JobDraftRoleOptionsQuery,
+  JobDraftRoleSuggestionsDocument,
+  SearchJobDraftRolesDocument,
+  SearchJobDraftRolesQuery,
+} from '../../../core/graphql/generated/graphql';
 import {
   BuildJobDescriptionPreviewAndSaveDraftStepComponent,
   JobDescriptionDraftInput,
@@ -82,6 +90,12 @@ const WIZARD_STEPS: WizardStep[] = [
 
 const DRAFT_STORAGE_KEY = 'indiaworks_job_draft_id';
 const DRAFTS_LIST_KEY = 'indiaworks_job_drafts';
+type DraftRole = SearchJobDraftRolesQuery['roles'][number];
+type RoleSuggestions =
+  | { status: 'idle' | 'loading' | 'empty' }
+  | { status: 'ready'; skills: string[] }
+  | { status: 'error'; message: string };
+
 const SAVED_LOCATIONS = gql`
   query ResumeDraftLocations($jobPostingId: UUID!, $organisationId: UUID!) {
     jobPublicationDetails(jobPostingId: $jobPostingId, organisationId: $organisationId) {
@@ -128,9 +142,23 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit {
   @ViewChild(BuildJobDescriptionPreviewAndSaveDraftStepComponent)
   descriptionStep?: BuildJobDescriptionPreviewAndSaveDraftStepComponent;
   readonly organisations = signal<Array<{ id: string; legalName: string }>>([]);
-  readonly roles = signal<Array<{ id: number; canonicalName: string }>>([]);
+  readonly roles = signal<DraftRole[]>([]);
+  readonly roleSearchResults = signal<DraftRole[] | null>(null);
+  readonly roleSearchLoading = signal(false);
+  readonly roleSearchError = signal(false);
+  roleSearch = '';
+  private roleSearchRequest = 0;
+  readonly roleOptions = signal<JobDraftRoleOptionsQuery | null>(null);
+  readonly roleOptionsLoading = signal(false);
+  readonly roleOptionsError = signal(false);
+  private roleOptionsRequest = 0;
+  readonly roleSuggestions = signal<RoleSuggestions>({ status: 'idle' });
+  readonly appliedSuggestion = signal<string | null>(null);
+  private roleSuggestionsRequest = 0;
   organisationId = '';
   roleId = 0;
+  specialisationId: number | null = null;
+  workContextId: number | null = null;
   title = '';
   description = '';
   engagementMode = 'FullTime';
@@ -264,8 +292,8 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit {
       engagementMode: this.engagementMode,
       roleId: Number(this.roleId),
       vacancyCount: this.vacancyCount,
-      specialisationId: null,
-      workContextId: null,
+      specialisationId: this.specialisationId,
+      workContextId: this.workContextId,
       urgency: this.urgency,
       expiresAt: null,
       locations: this.locationsEdited
@@ -280,7 +308,10 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit {
           label: 'Role',
           items: [
             this.roles().find((role) => role.id === Number(this.roleId))?.canonicalName ?? '',
-          ],
+            this.roleOptions()?.specialisations.find((item) => item.id === this.specialisationId)
+              ?.name,
+            this.roleOptions()?.workContexts.find((item) => item.id === this.workContextId)?.name,
+          ].filter((item): item is string => !!item),
         },
         {
           id: 'vacancy',
@@ -491,6 +522,7 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit {
     this.validationMessage.set(null);
     const roleStep = this.vm().currentStep === 'role';
     const vacancyStep = this.vm().currentStep === 'vacancy';
+    if (roleStep && this.roleOptionsLoading()) return;
     if (vacancyStep && this.locationsLoading()) return;
     if (
       (roleStep && (!this.organisationId || !this.title.trim() || Number(this.roleId) <= 0)) ||
@@ -525,6 +557,188 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit {
 
   onFieldChanged(): void {
     this.vm.update((v) => ({ ...v, isDirty: true }));
+  }
+
+  visibleRoles(): DraftRole[] {
+    const results = this.roleSearchResults();
+    if (!results) return this.roles();
+    const selected = this.roles().find((role) => role.id === this.roleId);
+    return selected && !results.some((role) => role.id === selected.id)
+      ? [selected, ...results]
+      : results;
+  }
+
+  async searchRoles(): Promise<void> {
+    if (this.roleSearchLoading()) return;
+    const search = this.roleSearch.trim();
+    this.roleSearchError.set(false);
+    this.roleSearchResults.set(null);
+    if (!search) return;
+    const request = ++this.roleSearchRequest;
+    this.roleSearchLoading.set(true);
+    try {
+      const { data, error } = await firstValueFrom(
+        this.apollo.query({ query: SearchJobDraftRolesDocument, variables: { search } }),
+      );
+      if (request !== this.roleSearchRequest) return;
+      if (error || !data) {
+        this.roleSearchError.set(true);
+        return;
+      }
+      this.roleSearchResults.set(data.roles);
+    } catch {
+      if (request === this.roleSearchRequest) this.roleSearchError.set(true);
+    } finally {
+      if (request === this.roleSearchRequest) this.roleSearchLoading.set(false);
+    }
+  }
+
+  onRoleChanged(roleId: number): void {
+    this.roleId = roleId;
+    this.specialisationId = null;
+    this.workContextId = null;
+    this.onRoleDetailsChanged();
+    void this.loadRoleOptions();
+  }
+
+  onRoleDetailsChanged(): void {
+    this.roleSuggestionsRequest++;
+    this.appliedSuggestion.set(null);
+    this.roleSuggestions.set({ status: 'idle' });
+    this.validationMessage.set(null);
+    this.onFieldChanged();
+  }
+
+  async loadRoleOptions(): Promise<void> {
+    const request = ++this.roleOptionsRequest;
+    const roleId = this.roleId;
+    this.roleOptions.set(null);
+    this.roleOptionsError.set(false);
+    this.roleOptionsLoading.set(roleId > 0);
+    if (!roleId) return;
+
+    try {
+      const { data, error } = await firstValueFrom(
+        this.apollo.query({
+          query: JobDraftRoleOptionsDocument,
+          variables: { roleId },
+          fetchPolicy: 'network-only',
+        }),
+      );
+      if (request !== this.roleOptionsRequest) return;
+      if (error || !data) {
+        this.roleOptionsError.set(true);
+        return;
+      }
+      this.roleOptions.set(data);
+    } catch {
+      if (request === this.roleOptionsRequest) this.roleOptionsError.set(true);
+    } finally {
+      if (request === this.roleOptionsRequest) this.roleOptionsLoading.set(false);
+    }
+  }
+
+  async loadRoleSuggestions(): Promise<void> {
+    if (!this.roleId || this.roleOptionsLoading() || this.roleSuggestions().status === 'loading') {
+      return;
+    }
+    const request = ++this.roleSuggestionsRequest;
+    this.appliedSuggestion.set(null);
+    this.roleSuggestions.set({ status: 'loading' });
+    try {
+      const { data, error } = await firstValueFrom(
+        this.apollo.query({
+          query: JobDraftRoleSuggestionsDocument,
+          variables: {
+            roleId: this.roleId,
+            specialisationId: this.specialisationId,
+            workContextId: this.workContextId,
+          },
+          fetchPolicy: 'network-only',
+        }),
+      );
+      if (request !== this.roleSuggestionsRequest) return;
+      const payload = data?.roleTemplateDefaultRequirements;
+      if (error || !payload?.isSuccess) {
+        this.showSuggestionError(
+          CombinedGraphQLErrors.is(error)
+            ? error.errors[0]?.extensions?.['code']
+            : payload?.errorCode,
+        );
+        return;
+      }
+      const skills = [
+        ...new Set(
+          payload.defaultRequirements
+            .filter(
+              ({ requirementType, level, gate }) =>
+                requirementType === 'Skill' && level === 'Optional' && gate === 'None',
+            )
+            .map(({ value }) => value),
+        ),
+      ];
+      this.roleSuggestions.set(skills.length ? { status: 'ready', skills } : { status: 'empty' });
+    } catch (error) {
+      if (request !== this.roleSuggestionsRequest) return;
+      this.showSuggestionError(
+        CombinedGraphQLErrors.is(error) ? error.errors[0]?.extensions?.['code'] : null,
+      );
+    }
+  }
+
+  private showSuggestionError(code: unknown): void {
+    switch (code) {
+      case 'ROLE_TEMPLATE_NOT_CONFIGURED':
+        this.roleSuggestions.set({ status: 'empty' });
+        return;
+      case 'AUTH_NOT_AUTHENTICATED':
+      case 'UNAUTHENTICATED':
+      case 'AUTH_NOT_AUTHORIZED':
+      case 'FORBIDDEN':
+        this.roleSuggestions.set({
+          status: 'error',
+          message: 'Sign in as an employer to view suggestions.',
+        });
+        return;
+      case 'ROLE_NOT_FOUND':
+      case 'SPECIALISATION_NOT_FOUND':
+      case 'WORK_CONTEXT_NOT_FOUND':
+      case 'VALIDATION_FAILED':
+        this.roleSuggestions.set({
+          status: 'error',
+          message: 'Check the role, specialisation and work context, then try again.',
+        });
+        return;
+      default:
+        this.roleSuggestions.set({
+          status: 'error',
+          message: 'Unable to load suggested skills. Try again.',
+        });
+    }
+  }
+
+  private skillDescriptionLine(skill: string): string {
+    return 'Optional skill: ' + skill;
+  }
+
+  hasAddedSuggestion(skill: string): boolean {
+    return this.description.split(/\r?\n/).includes(this.skillDescriptionLine(skill));
+  }
+
+  addSuggestedSkill(skill: string): void {
+    const suggestions = this.roleSuggestions();
+    if (
+      suggestions.status !== 'ready' ||
+      !suggestions.skills.includes(skill) ||
+      this.hasAddedSuggestion(skill)
+    ) {
+      return;
+    }
+    this.description = [this.description.trimEnd(), this.skillDescriptionLine(skill)]
+      .filter(Boolean)
+      .join('\n');
+    this.appliedSuggestion.set(skill);
+    this.onFieldChanged();
   }
 
   onLocationsChanged(locations: DraftWorkLocation[]): void {
@@ -639,6 +853,20 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit {
     this.title = title;
     this.description = '';
     this.roleId = 0;
+    this.specialisationId = null;
+    this.workContextId = null;
+    this.roleSearchRequest++;
+    this.roleSearch = '';
+    this.roleSearchResults.set(null);
+    this.roleSearchLoading.set(false);
+    this.roleSearchError.set(false);
+    this.roleOptionsRequest++;
+    this.roleOptions.set(null);
+    this.roleOptionsLoading.set(false);
+    this.roleOptionsError.set(false);
+    this.roleSuggestionsRequest++;
+    this.roleSuggestions.set({ status: 'idle' });
+    this.appliedSuggestion.set(null);
     this.engagementMode = 'FullTime';
     this.vacancyCount = 1;
     this.urgency = 'Normal';
@@ -658,6 +886,9 @@ export class CreateAngularEmployerJobWizardShellComponent implements OnInit {
       this.title = input.title;
       this.description = input.description;
       this.roleId = input.roleId;
+      this.specialisationId = input.specialisationId ?? null;
+      this.workContextId = input.workContextId ?? null;
+      if (this.roleId > 0) void this.loadRoleOptions();
       this.engagementMode = input.engagementMode;
       this.vacancyCount = input.vacancyCount ?? 1;
       this.urgency =
