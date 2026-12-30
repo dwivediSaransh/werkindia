@@ -92,6 +92,14 @@ public sealed class UnlockCandidateProfileMutations
         [Service] SubscriptionCheckoutService service, CancellationToken cancellationToken)
         => service.ConfirmAsync(organisationId, checkoutId, cancellationToken);
 
+    [GraphQLDescription("Cancels an unpaid checkout after confirming its status with the payment provider.")]
+    public Task<SubscriptionCheckoutResult> CancelCheckout(
+        Guid organisationId,
+        Guid checkoutId,
+        [Service] SubscriptionCheckoutService service,
+        CancellationToken cancellationToken)
+        => service.CancelAsync(organisationId, checkoutId, cancellationToken);
+
     [GraphQLDescription("Changes the organisation's subscription to a new plan.")]
     public async Task<OrganisationSubscriptionType> ChangePlan(
         ChangePlanInputType input,

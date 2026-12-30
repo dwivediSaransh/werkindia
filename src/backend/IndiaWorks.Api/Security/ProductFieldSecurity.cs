@@ -41,7 +41,7 @@ public static class ProductFieldSecurity
     private static readonly HashSet<string> ActorNames = new(StringComparer.OrdinalIgnoreCase)
     { "callerUserId", "callerUserAccountId", "userId", "creatorUserAccountId", "invitedByUserAccountId", "acceptedByUserAccountId", "revokedByUserAccountId", "reporterUserId" };
     private static readonly HashSet<string> BillingMutations = new(StringComparer.Ordinal)
-    { "createCheckoutSession", "changePlan", "cancelSubscription", "purchaseAddOn", "confirmCheckout" };
+    { "createCheckoutSession", "changePlan", "cancelSubscription", "purchaseAddOn", "confirmCheckout", "cancelCheckout" };
 
     private static async Task ValidateScopeAsync(object? value, string name, Guid caller, string operation, IMiddlewareContext context)
     {
