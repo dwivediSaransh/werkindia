@@ -4,12 +4,14 @@ on:
   pull_request:
     branches: [main]
     types: [opened, reopened, synchronize, ready_for_review]
+  push:
+    branches: [main]
 
 permissions:
   contents: read
 
 concurrency:
-  group: jobleu-pr-${{ github.event.pull_request.number }}
+  group: jobleu-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -100,3 +102,34 @@ jobs:
         run: |
           printf 'Backend=%s Frontend=%s Backlog=%s\n' "$BACKEND" "$FRONTEND" "$BACKLOG"
           test "$BACKEND" = success && test "$FRONTEND" = success && test "$BACKLOG" = success
+
+  bundle:
+    name: Build canonical Jobleu release bundle
+    needs: release
+    if: ${{ github.repository == 'dwivediSaransh/werkindia' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected }}
+    runs-on: windows-2025
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: src/web/package-lock.json
+      - name: Package API, worker, Angular SSR and SQL migrations
+        shell: pwsh
+        run: ./scripts/New-JobleuReleaseBundle.ps1 -SourceSha $env:GITHUB_SHA -OutputDirectory (Join-Path $env:RUNNER_TEMP 'jobleu-release')
+      - name: Publish the canonical build artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: jobleu-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/jobleu-release/release
+          if-no-files-found: error
+          retention-days: 30
