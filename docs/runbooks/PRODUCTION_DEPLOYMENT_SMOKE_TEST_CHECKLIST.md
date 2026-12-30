@@ -8,6 +8,12 @@ The [initial hosted run](https://github.com/dwivediSaransh/werkindia/actions/run
 
 The two existing production gates remain in the full integration suite. The release decision and the open items needed for approval are tracked in the [final UAT checklist](FINAL_RELEASE_GO_NO_GO_CHECKLIST.md). Production activation also requires the separately verified canonical commit and the existing artifact, target and rollback evidence.
 
+## Observed Jobleu runtime — 30 December 2026
+
+GitHub recorded PRs #2, #4 and #3 merged in that order. The local manual producer and Neev activation receipts identify canonical `main` commit `e8f1f5e6487ab1141e76d60899c2600755e47abc` and archive SHA-256 `D63C6E7283F4A60E1855D9493ECC88777EC072C842517DCA5185841C7CC10C56`. Recomputing the local archive digest matched both receipts. The runtime receipt records 78 migrations.
+
+The apex, candidate jobs page, API health and readiness returned HTTP 200 over HTTPS. The Firebase configuration route returned `enabled: false`, and the runtime receipt records Razorpay disabled. The exact commit has no hosted producer result. Formal release approval, independent target and rollback qualification, and live OTP and payment evidence remain pending.
+
 
 ## Jobleu release qualification — 25 December 2026
 
