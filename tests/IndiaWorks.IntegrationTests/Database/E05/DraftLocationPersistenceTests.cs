@@ -112,7 +112,11 @@ public sealed class DraftLocationPersistenceTests(SqlServerContainerFixture data
         {
             var workflow = scope.ServiceProvider.GetRequiredService<JobPublicationWorkflow>();
             var details = await workflow.DetailsAsync(structured.Id, organisation.Id, employer.Id, default);
-            Assert.Equal(city.Id, Assert.IsType<JobPublicationDetails>(details).GeographyId);
+            var savedDetails = Assert.IsType<JobPublicationDetails>(details);
+            Assert.Equal(city.Id, savedDetails.GeographyId);
+            Assert.Collection(savedDetails.Locations,
+                first => Assert.Equal(new JobDraftLocationDetails(pin.Id, pin.Name, GeographyType.Pin, 5m, true), first),
+                second => Assert.Equal(new JobDraftLocationDetails(locality.Id, locality.Name, GeographyType.Locality, null, false), second));
             Assert.True((await workflow.SaveTermsAsync(request, default)).IsSuccess);
 
             var mismatched = await workflow.SaveTermsAsync(request with

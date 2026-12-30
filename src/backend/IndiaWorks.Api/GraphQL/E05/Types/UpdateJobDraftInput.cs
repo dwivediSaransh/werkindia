@@ -19,4 +19,5 @@ public sealed record UpdateJobDraftInput
     public int? VacancyCount { get; init; }
     public string? Urgency { get; init; }
     public DateTime? ExpiresAt { get; init; }
+    public IReadOnlyList<JobDraftLocationInput>? Locations { get; init; }
 }

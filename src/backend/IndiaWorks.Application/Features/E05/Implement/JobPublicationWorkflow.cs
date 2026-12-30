@@ -25,8 +25,15 @@ public sealed class JobPublicationWorkflow(IJobPublicationStore store, IOrganisa
         if (job is null || job.OrganisationId != organisationId) return null;
         var compensation = await store.CompensationAsync(jobId, ct);
         var entitlement = await entitlements.EvaluateAsync(new(organisationId, "JOB_SLOTS"), ct);
+        var locations = job.JobLocations.Where(location => location.GeographyId.HasValue)
+            .OrderByDescending(location => location.IsPrimary)
+            .ThenBy(location => location.CreatedAt)
+            .ThenBy(location => location.Id)
+            .Select(location => new JobDraftLocationDetails(location.GeographyId!.Value,
+                location.Geography?.Name, location.Geography?.Type, location.CandidateRadiusKm, location.IsPrimary))
+            .ToArray();
         return new(PrimaryCityId(job.JobLocations.FirstOrDefault(x => x.IsPrimary)), compensation?.GrossMinAmount,
-            compensation?.GrossMaxAmount, entitlement.IsSuccess);
+            compensation?.GrossMaxAmount, entitlement.IsSuccess, locations);
     }
 
     public async Task<JobTermsResult> SaveTermsAsync(JobTermsRequest request, CancellationToken ct)
@@ -125,4 +132,7 @@ public sealed class JobPublicationWorkflow(IJobPublicationStore store, IOrganisa
     }
 }
 
-public record JobPublicationDetails(Guid? GeographyId, decimal? MonthlySalaryMin, decimal? MonthlySalaryMax, bool HasActivePlan);
+public record JobPublicationDetails(Guid? GeographyId, decimal? MonthlySalaryMin, decimal? MonthlySalaryMax,
+    bool HasActivePlan, IReadOnlyList<JobDraftLocationDetails> Locations);
+public record JobDraftLocationDetails(Guid GeographyId, string? Name, GeographyType? Type, decimal? CandidateRadiusKm,
+    bool IsPrimary);
