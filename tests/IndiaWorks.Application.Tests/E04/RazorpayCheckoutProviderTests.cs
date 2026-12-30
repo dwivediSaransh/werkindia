@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Security.Cryptography;
+using IndiaWorks.Application.Features.E04.Create;
 using IndiaWorks.Domain.E04;
 using IndiaWorks.Infrastructure.Payments.E04;
 using Microsoft.Extensions.Configuration;
@@ -63,6 +64,78 @@ public sealed class RazorpayCheckoutProviderTests
         var result = await new RazorpayCheckoutProvider(new HttpClient(handler), Configuration()).VerifyCapturedAsync(checkout, default);
         Assert.Equal(captured, result.Captured);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CancelsTheVerifiedLinkAndReconcilesALostWriteResponse(bool loseResponse)
+    {
+        var checkout = OpenCheckout();
+        var cancelled = false;
+        var writes = 0;
+        var handler = new Handler(request =>
+        {
+            if (request.Method == HttpMethod.Post)
+            {
+                Assert.Equal("/v1/payment_links/plink_synthetic/cancel", request.RequestUri!.AbsolutePath);
+                writes++;
+                cancelled = true;
+                if (loseResponse) throw new HttpRequestException("Simulated disconnect after cancellation");
+            }
+            else
+            {
+                Assert.Equal(HttpMethod.Get, request.Method);
+                Assert.Equal("/v1/payment_links/plink_synthetic", request.RequestUri!.AbsolutePath);
+            }
+            return CancellationLinkResponse(checkout, cancelled ? "cancelled" : "created");
+        });
+        using var client = new HttpClient(handler);
+        var provider = new RazorpayCheckoutProvider(client, Configuration());
+
+        Assert.Equal(CheckoutCancellationState.Cancelled, await provider.CancelUnpaidAsync(checkout, default));
+        Assert.Equal(loseResponse ? 3 : 2, handler.Calls);
+        Assert.Equal(CheckoutCancellationState.Cancelled, await provider.CancelUnpaidAsync(checkout, default));
+        Assert.Equal(1, writes);
+    }
+
+    [Theory]
+    [InlineData("created", 0, false, CheckoutCancellationState.Unconfirmed)]
+    [InlineData("partially_paid", 500, true, CheckoutCancellationState.PaymentPending)]
+    [InlineData("expired", 0, true, CheckoutCancellationState.Expired)]
+    public async Task DoesNotSendCancellationForMismatchedPaidOrClosedLinks(
+        string status, int paid, bool matches, CheckoutCancellationState expected)
+    {
+        var checkout = OpenCheckout();
+        var handler = new Handler(request =>
+        {
+            Assert.Equal(HttpMethod.Get, request.Method);
+            return CancellationLinkResponse(checkout, status, paid, matches);
+        });
+        using var client = new HttpClient(handler);
+        var provider = new RazorpayCheckoutProvider(client, Configuration());
+
+        Assert.Equal(expected, await provider.CancelUnpaidAsync(checkout, default));
+        Assert.Equal(1, handler.Calls);
+    }
+
+    private static PaymentCheckout OpenCheckout()
+    {
+        var checkout = PaymentCheckout.Create(Guid.NewGuid(), Guid.NewGuid(), 99, "INR", DateTime.UtcNow);
+        checkout.Open("plink_synthetic", "https://rzp.io/rzp/synthetic");
+        return checkout;
+    }
+
+    private static string CancellationLinkResponse(PaymentCheckout checkout, string status, int paid = 0, bool matches = true)
+        => JsonSerializer.Serialize(new
+        {
+            id = checkout.ProviderLinkId,
+            reference_id = (matches ? checkout.Id : Guid.NewGuid()).ToString("N"),
+            currency = checkout.Currency,
+            amount = 9900,
+            amount_paid = paid,
+            status,
+        });
+
     [Fact]
     public void VerifiesExactRawWebhookBytes()
     {

@@ -6,6 +6,12 @@ Evaluation date: 25 December 2026 (Asia/Calcutta).
 
 The earlier October release approval in this document was unsupported by the reopened canonical backlog and has been withdrawn. There is no human product, security or production release sign-off recorded here. The master backlog remains the status authority; test counts do not certify all story acceptance criteria.
 
+## Owner verification recorded on 30 December 2026
+
+The Jobleu owner confirmed that Firebase phone OTP and the Razorpay integration were verified on 30 December 2026, when the tested build was built and released. This entry records the owner's confirmation. The exact source SHA, the Candidate and Employer SMS and session results, and redacted Razorpay capture, authenticated webhook and entitlement outcomes have yet to be attached to the release record. Keep provider receipts and payment references in the approved private location.
+
+The protected-main run [52709869932](https://github.com/dwivediSaransh/werkindia/actions/runs/52709869932) passed 590 integration tests and 93 browser tests. It rejected production qualification because the release decision remains NO GO and zero open Sev1 and Sev2 defects have yet to be established. These qualification results are separate from the required checks for merging product changes. Continue dependency-ready backlog work while collecting release evidence.
+
 ## Release triage and sign-off — 29 December 2026
 
 **Decision for the current release candidates: NO GO.** The merge order is #2, #4, #3. These checks evaluated pull request candidates on an isolated runner. Any production activation must independently verify the merged protected `main` commit, artifact provenance, target readiness and rollback receipt.
