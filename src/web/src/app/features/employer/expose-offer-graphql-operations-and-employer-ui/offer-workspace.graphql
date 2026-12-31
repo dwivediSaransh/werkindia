@@ -1,0 +1,41 @@
+fragment JobOfferWorkspaceFields on JobOffer {
+  id
+  status
+  offeredCompensationJson
+  proposedStartDate
+  expiresAt
+  sentAt
+  respondedAt
+  notes
+  createdAt
+}
+
+query GetJobOffers($organisationId: UUID!, $applicationId: UUID!) {
+  jobOffers(organisationId: $organisationId, applicationId: $applicationId) {
+    ...JobOfferWorkspaceFields
+  }
+}
+
+mutation CreateJobOffer($input: CreateJobOfferInput!) {
+  createJobOffer(input: $input) {
+    ...JobOfferWorkspaceFields
+  }
+}
+
+mutation SendJobOffer($input: SendJobOfferInput!) {
+  sendJobOffer(input: $input) {
+    ...JobOfferWorkspaceFields
+  }
+}
+
+mutation WithdrawJobOffer($input: WithdrawJobOfferInput!) {
+  withdrawJobOffer(input: $input) {
+    ...JobOfferWorkspaceFields
+  }
+}
+
+mutation AcceptJobOffer($input: AcceptJobOfferInput!) {
+  acceptJobOffer(input: $input) {
+    ...JobOfferWorkspaceFields
+  }
+}

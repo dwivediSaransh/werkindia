@@ -5,14 +5,14 @@ import { ActivatedRoute } from '@angular/router';
 import { ApolloTestingModule, ApolloTestingController } from 'apollo-angular/testing';
 import { ExposeOfferGraphqlOperationsAndEmployerUiComponent } from './expose-offer-graphql-operations-and-employer-ui.component';
 import {
-  GET_JOB_OFFERS_QUERY,
-  CREATE_JOB_OFFER_MUTATION,
-  SEND_JOB_OFFER_MUTATION,
-  WITHDRAW_JOB_OFFER_MUTATION,
-  ACCEPT_JOB_OFFER_MUTATION,
-  JobOffer,
-} from './offer.operations';
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+  GetJobOffersDocument as GET_JOB_OFFERS_QUERY,
+  CreateJobOfferDocument as CREATE_JOB_OFFER_MUTATION,
+  SendJobOfferDocument as SEND_JOB_OFFER_MUTATION,
+  WithdrawJobOfferDocument as WITHDRAW_JOB_OFFER_MUTATION,
+  AcceptJobOfferDocument as ACCEPT_JOB_OFFER_MUTATION,
+  JobOfferWorkspaceFieldsFragment as JobOffer,
+} from '../../../core/graphql/generated/graphql';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 describe('ExposeOfferGraphqlOperationsAndEmployerUiComponent', () => {
   let fixture: ComponentFixture<ExposeOfferGraphqlOperationsAndEmployerUiComponent>;
@@ -25,11 +25,9 @@ describe('ExposeOfferGraphqlOperationsAndEmployerUiComponent', () => {
 
   const tick = () => new Promise((resolve) => setTimeout(resolve, 25));
 
-  const mockOffer: JobOffer = {
+  const mockOffer: JobOffer & { __typename: 'JobOffer' } = {
+    __typename: 'JobOffer',
     id: mockOfferId,
-    applicationId: mockAppId,
-    organisationId: mockOrgId,
-    createdByUserAccountId: '44444444-4444-4444-4444-444444444444',
     status: 'DRAFT',
     offeredCompensationJson: '{"base":600000,"bonus":50000,"currency":"INR"}',
     proposedStartDate: '2026-12-01',
@@ -38,7 +36,6 @@ describe('ExposeOfferGraphqlOperationsAndEmployerUiComponent', () => {
     respondedAt: null,
     notes: 'Contingent upon background verification',
     createdAt: '2026-10-14T20:00:00.000Z',
-    updatedAt: null,
   };
 
   beforeEach(async () => {
@@ -73,6 +70,7 @@ describe('ExposeOfferGraphqlOperationsAndEmployerUiComponent', () => {
 
   afterEach(() => {
     apolloTesting.verify();
+    vi.restoreAllMocks();
   });
 
   it('renders loading skeleton when initialized', () => {
@@ -135,11 +133,22 @@ describe('ExposeOfferGraphqlOperationsAndEmployerUiComponent', () => {
       status: 'DRAFT',
     };
 
+    expect(component.createFormData.baseSalary).toBeNull();
+    await component.submitCreateOffer();
+    apolloTesting.expectNone(CREATE_JOB_OFFER_MUTATION);
+
+    component.createFormData.baseSalary = 600000;
+    component.createFormData.expiresAt = '2026-11-15';
     const submitPromise = component.submitCreateOffer();
 
     const createOp = apolloTesting.expectOne(CREATE_JOB_OFFER_MUTATION);
     expect(createOp.operation.variables['input'].organisationId).toBe(mockOrgId);
     expect(createOp.operation.variables['input'].applicationId).toBe(mockAppId);
+    expect(createOp.operation.variables['input'].expiresAt).toBe('2026-11-15T23:59:59.999Z');
+    expect(JSON.parse(createOp.operation.variables['input'].offeredCompensationJson)).toEqual({
+      base: 600000,
+      currency: 'INR',
+    });
     createOp.flush({ data: { createJobOffer: createdOffer } });
 
     await submitPromise;
@@ -175,6 +184,7 @@ describe('ExposeOfferGraphqlOperationsAndEmployerUiComponent', () => {
 
     const sendOp = apolloTesting.expectOne(SEND_JOB_OFFER_MUTATION);
     expect(sendOp.operation.variables['input'].offerId).toBe(mockOfferId);
+    expect(sendOp.operation.variables['input'].expiresAt).toBeNull();
     sendOp.flush({ data: { sendJobOffer: sentOffer } });
 
     await sendPromise;
@@ -250,8 +260,10 @@ describe('ExposeOfferGraphqlOperationsAndEmployerUiComponent', () => {
     fixture.detectChanges();
 
     const op = apolloTesting.expectOne(GET_JOB_OFFERS_QUERY);
-    op.flush(new Error('FORBIDDEN: Access forbidden for organisation'));
-    await tick();
+    op.graphqlErrors([
+      { message: 'Private implementation detail', extensions: { code: 'FORBIDDEN' } },
+    ]);
+    await vi.waitFor(() => expect(component.vm().state).toBe('error'));
     fixture.detectChanges();
 
     expect(component.vm().errorCode).toBe('FORBIDDEN');
@@ -259,7 +271,52 @@ describe('ExposeOfferGraphqlOperationsAndEmployerUiComponent', () => {
     const errorBanner = compiled.querySelector('[data-testid="error-banner"]');
     expect(errorBanner).toBeTruthy();
     expect(errorBanner?.textContent).toContain('FORBIDDEN');
-    expect(errorBanner?.textContent).toContain('Access forbidden for organisation');
+    expect(errorBanner?.textContent).toContain('access to offers for this application');
+    expect(errorBanner?.textContent).not.toContain('Private implementation detail');
+  });
+
+  it('does not query when the application and organisation context is missing', () => {
+    const route = TestBed.inject(ActivatedRoute).snapshot;
+    vi.spyOn(route.paramMap, 'get').mockReturnValue(null);
+    vi.spyOn(route.queryParamMap, 'get').mockReturnValue(null);
+    vi.spyOn(Storage.prototype, 'getItem').mockReturnValue(null);
+    fixture.detectChanges();
+
+    apolloTesting.expectNone(GET_JOB_OFFERS_QUERY);
+    expect(component.vm().errorCode).toBe('CONTEXT_REQUIRED');
+    const createButton = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      '[data-testid="create-offer-button"]',
+    );
+    expect(createButton?.disabled).toBe(true);
+  });
+
+  it('prevents duplicate submissions and leaves the form open after an unsuccessful write', async () => {
+    fixture.detectChanges();
+    apolloTesting.expectOne(GET_JOB_OFFERS_QUERY).flush({ data: { jobOffers: [] } });
+    await vi.waitFor(() => expect(component.vm().state).toBe('ready'));
+
+    component.openCreateModal();
+    component.createFormData.baseSalary = 500000;
+    const pending = component.submitCreateOffer();
+    component.closeModal();
+    expect(component.vm().activeAction).toBe('create');
+    await component.submitCreateOffer();
+
+    apolloTesting.expectOne(CREATE_JOB_OFFER_MUTATION).flush({ data: { createJobOffer: null } });
+    await pending;
+    fixture.detectChanges();
+
+    expect(component.vm().isSubmitting).toBe(false);
+    expect(component.vm().activeAction).toBe('create');
+    expect(component.vm().offers).toEqual([]);
+    expect(component.createFormData.baseSalary).toBe(500000);
+    const error = fixture.nativeElement.querySelector('[role="dialog"] [role="alert"]');
+    expect(error?.textContent).toContain('create the offer');
+  });
+
+  it('shows stored currency and handles unstructured compensation', () => {
+    expect(component.formatCompensation('{"base":1200,"currency":"USD"}')).toContain('$1,200');
+    expect(component.formatCompensation('not JSON')).toBe('Not specified');
   });
 
   it('renders cleanly in mobile viewport at 390px without clipped primary controls', async () => {

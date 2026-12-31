@@ -32,7 +32,7 @@ function generateMockApplicants(count: number, unlockedCount: number): MockAppli
   for (let i = 1; i <= count; i++) {
     const isUnlocked = i <= unlockedCount;
     applicants.push({
-      id: `app-id-${i}`,
+      id: i === 1 ? APPLICATION_ID : `33333333-3333-3333-3333-${String(i).padStart(12, "0")}`,
       candidateProfileId: `${CANDIDATE_PROFILE_ID_PREFIX}${i}`,
       displayName: isUnlocked ? `Candidate ${i} FullName` : `Candidate ${i}`,
       maskedPhone: isUnlocked ? `+91 987654321${i}` : `+91 98****321${i}`,
@@ -174,6 +174,7 @@ async function stubEmployerApplicantCrmBackend(
           data: {
             jobOffers: [
               {
+                __typename: "JobOffer",
                 id: "offer-1",
                 applicationId: APPLICATION_ID,
                 organisationId: EMPLOYER_ORG_ID,
@@ -202,6 +203,7 @@ async function stubEmployerApplicantCrmBackend(
         body: JSON.stringify({
           data: {
             createJobOffer: {
+              __typename: "JobOffer",
               id: "offer-created-2",
               applicationId: APPLICATION_ID,
               organisationId: EMPLOYER_ORG_ID,
@@ -229,6 +231,7 @@ async function stubEmployerApplicantCrmBackend(
         body: JSON.stringify({
           data: {
             sendJobOffer: {
+              __typename: "JobOffer",
               id: variables.input?.offerId ?? "offer-1",
               applicationId: APPLICATION_ID,
               organisationId: EMPLOYER_ORG_ID,
@@ -245,6 +248,27 @@ async function stubEmployerApplicantCrmBackend(
             },
           },
         }),
+      });
+    }
+
+    if (query.includes("WithdrawJobOffer")) {
+      return route.fulfill({
+        json: {
+          data: {
+            withdrawJobOffer: {
+              __typename: "JobOffer",
+              id: variables.input?.offerId,
+              status: "WITHDRAWN",
+              offeredCompensationJson: JSON.stringify({ base: 650000, currency: "INR" }),
+              proposedStartDate: null,
+              expiresAt: null,
+              sentAt: "2026-10-15T00:00:00.000Z",
+              respondedAt: null,
+              notes: null,
+              createdAt: "2026-10-14T20:00:00.000Z",
+            },
+          },
+        },
       });
     }
 
@@ -309,33 +333,44 @@ test.describe("Employer Applicant & CRM Funnel", () => {
     await expect(page.getByTestId("submit-reschedule-btn")).toBeInViewport();
   });
 
-  test("4. Job Offer workspace allows creating and sending offers", async ({ page }) => {
+  test("4. Job Offer workspace opens from an applicant and supports the offer lifecycle", async ({ page }) => {
     await stubEmployerApplicantCrmBackend(page);
-    await page.goto(`/employer/offers/${APPLICATION_ID}`);
+    await page.goto(`/employer/jobs/${JOB_ID}/applicants`);
+    const offersRequest = page.waitForRequest(
+      (request) =>
+        request.url().endsWith("/graphql") &&
+        request.postDataJSON()?.operationName === "GetJobOffers",
+    );
+    await page.getByRole("link", { name: "Offers", exact: true }).first().click();
+    await expect(page).toHaveURL(
+      `/employer/offers/${APPLICATION_ID}?organisationId=${EMPLOYER_ORG_ID}`,
+    );
+    expect((await offersRequest).postDataJSON().variables).toEqual({
+      organisationId: EMPLOYER_ORG_ID,
+      applicationId: APPLICATION_ID,
+    });
 
     const workspace = page.locator('[data-testid="offers-workspace"]');
     await expect(workspace).toBeVisible({ timeout: 10_000 });
 
-    // Existing offer in DRAFT
-    const offerCard = page.locator('[data-testid="offer-card"]').first();
-    await expect(offerCard).toBeVisible();
-    await expect(page.locator('[data-testid="offer-status-badge"]').first()).toContainText("DRAFT");
-    await expect(page.locator('[data-testid="offer-compensation"]').first()).toContainText("Base: ₹6,50,000");
+    await page.getByTestId("create-offer-button").click();
+    await expect(page.getByTestId("confirm-create-offer-button")).toBeDisabled();
+    await page.getByTestId("input-base-salary").fill("650000");
+    await page.getByTestId("confirm-create-offer-button").click();
 
-    // Open Send modal
-    const sendBtn = page.locator('[data-testid="send-offer-button"]').first();
-    await expect(sendBtn).toBeVisible();
-    await sendBtn.click();
+    const offerCard = page.locator('[data-offer-id="offer-created-2"]');
+    const status = offerCard.getByTestId("offer-status-badge");
+    await expect(status).toHaveText("DRAFT");
+    await expect(offerCard.getByTestId("offer-compensation")).toContainText("Base: ₹6,50,000");
 
-    const sendModal = page.locator('[data-testid="send-offer-modal"]');
-    await expect(sendModal).toBeVisible();
+    await offerCard.getByTestId("send-offer-button").click();
+    await page.getByTestId("confirm-send-offer-button").click();
+    await expect(page.getByTestId("send-offer-modal")).toBeHidden();
+    await expect(status).toHaveText("SENT");
 
-    const confirmSendBtn = page.locator('[data-testid="confirm-send-offer-button"]');
-    await confirmSendBtn.click();
-
-    // Verify modal closes and status updates to SENT
-    await expect(sendModal).toBeHidden();
-    await expect(page.locator('[data-testid="offer-status-badge"]').first()).toContainText("SENT");
+    await offerCard.getByTestId("withdraw-offer-button").click();
+    await page.getByTestId("confirm-withdraw-offer-button").click();
+    await expect(status).toHaveText("WITHDRAWN");
   });
 
   test("5. Responsive check at mobile 390px viewport", async ({ page }) => {
@@ -347,6 +382,16 @@ test.describe("Employer Applicant & CRM Funnel", () => {
     await expect(workspace).toBeVisible({ timeout: 10_000 });
 
     const createBtn = page.locator('[data-testid="create-offer-button"]');
-    await expect(createBtn).toBeVisible();
+    await expect(createBtn).toBeEnabled();
+    await createBtn.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Create Job Offer" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Close" })).toBeFocused();
+    const submit = page.getByTestId("confirm-create-offer-button");
+    await submit.scrollIntoViewIfNeeded();
+    await expect(submit).toBeInViewport();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(createBtn).toBeFocused();
   });
 });

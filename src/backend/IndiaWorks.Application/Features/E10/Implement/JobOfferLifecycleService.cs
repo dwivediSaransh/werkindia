@@ -141,6 +141,10 @@ public sealed class JobOfferLifecycleService : IJobOfferLifecycleService
         if (request.OfferId == Guid.Empty)
             return JobOfferResult.Fail(JobOfferErrorCodes.ValidationFailed, "OfferId cannot be empty.");
 
+        if (request.CallerUserId == Guid.Empty ||
+            !await _repository.IsUserOrganisationMemberAsync(request.OrganisationId, request.CallerUserId, ct))
+            return JobOfferResult.Fail(JobOfferErrorCodes.Forbidden, "User is not an authorized member of the organisation.");
+
         var offer = await _repository.GetByIdAsync(request.OfferId, ct);
         if (offer == null)
             return JobOfferResult.Fail(JobOfferErrorCodes.NotFound, $"Job offer '{request.OfferId}' was not found.");
@@ -175,6 +179,10 @@ public sealed class JobOfferLifecycleService : IJobOfferLifecycleService
 
         if (request.OfferId == Guid.Empty)
             return JobOfferResult.Fail(JobOfferErrorCodes.ValidationFailed, "OfferId cannot be empty.");
+
+        if (request.CallerUserId == Guid.Empty ||
+            !await _repository.IsUserOrganisationMemberAsync(request.OrganisationId, request.CallerUserId, ct))
+            return JobOfferResult.Fail(JobOfferErrorCodes.Forbidden, "User is not an authorized member of the organisation.");
 
         var offer = await _repository.GetByIdAsync(request.OfferId, ct);
         if (offer == null)

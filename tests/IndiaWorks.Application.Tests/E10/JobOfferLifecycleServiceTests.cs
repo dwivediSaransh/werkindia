@@ -182,6 +182,7 @@ public sealed class JobOfferLifecycleServiceTests
         var orgId = Guid.NewGuid();
         var userId = Guid.NewGuid();
         var appId = Guid.NewGuid();
+        repo.Memberships.Add((orgId, userId));
 
         var offer = JobOffer.Create(appId, orgId, userId, "{\"base\":500000}");
         offer.Send();
@@ -203,6 +204,7 @@ public sealed class JobOfferLifecycleServiceTests
         var orgId = Guid.NewGuid();
         var userId = Guid.NewGuid();
         var appId = Guid.NewGuid();
+        repo.Memberships.Add((orgId, userId));
 
         var offer = JobOffer.Create(appId, orgId, userId, "{\"base\":500000}");
         offer.Send();
@@ -212,6 +214,28 @@ public sealed class JobOfferLifecycleServiceTests
 
         Assert.True(result.Success);
         Assert.Equal(OfferStatus.Declined, result.Offer!.Status);
+    }
+
+    [Fact]
+    public async Task RecordOfferResponse_RequiresOrganisationMembership()
+    {
+        var repo = new InMemoryJobOfferLifecycleRepository();
+        var service = new JobOfferLifecycleService(repo, NullLogger<JobOfferLifecycleService>.Instance);
+        var orgId = Guid.NewGuid();
+        var memberId = Guid.NewGuid();
+        var nonMemberId = Guid.NewGuid();
+        repo.Memberships.Add((orgId, memberId));
+        repo.Memberships.Add((Guid.NewGuid(), nonMemberId));
+        var offer = JobOffer.Create(Guid.NewGuid(), orgId, memberId, "{\"base\":500000}");
+        offer.Send();
+        repo.Offers[offer.Id] = offer;
+
+        var acceptance = await service.AcceptOfferAsync(new AcceptJobOfferRequest(orgId, offer.Id, nonMemberId));
+        var decline = await service.DeclineOfferAsync(new DeclineJobOfferRequest(orgId, offer.Id, nonMemberId));
+
+        Assert.Equal(JobOfferErrorCodes.Forbidden, acceptance.ErrorCode);
+        Assert.Equal(JobOfferErrorCodes.Forbidden, decline.ErrorCode);
+        Assert.Equal(OfferStatus.Sent, offer.Status);
     }
 
     [Fact]
