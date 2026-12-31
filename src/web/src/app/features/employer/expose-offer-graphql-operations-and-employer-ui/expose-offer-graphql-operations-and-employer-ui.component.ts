@@ -1,53 +1,59 @@
-import { Component, ChangeDetectionStrategy, OnInit, inject, signal, input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { A11yModule } from '@angular/cdk/a11y';
+import { CommonModule, DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
+import { CombinedGraphQLErrors } from '@apollo/client/errors';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import {
-  JobOffer,
-  GET_JOB_OFFERS_QUERY,
-  CREATE_JOB_OFFER_MUTATION,
-  SEND_JOB_OFFER_MUTATION,
-  WITHDRAW_JOB_OFFER_MUTATION,
-  ACCEPT_JOB_OFFER_MUTATION,
-  DECLINE_JOB_OFFER_MUTATION,
-  CreateJobOfferInput,
-  SendJobOfferInput,
-  WithdrawJobOfferInput,
-  AcceptJobOfferInput,
-  DeclineJobOfferInput,
-} from './offer.operations';
+  AcceptJobOfferDocument,
+  CreateJobOfferDocument,
+  GetJobOffersDocument,
+  JobOfferWorkspaceFieldsFragment,
+  SendJobOfferDocument,
+  WithdrawJobOfferDocument,
+} from '../../../core/graphql/generated/graphql';
 
-export type OfferActionModalType = 'none' | 'create' | 'send' | 'withdraw' | 'view';
+type JobOffer = JobOfferWorkspaceFieldsFragment;
+type OfferAction = 'none' | 'create' | 'send' | 'withdraw';
 
-export interface OfferWorkspaceVm {
+interface OfferWorkspaceVm {
   state: 'loading' | 'ready' | 'error';
   applicationId: string;
   organisationId: string;
   offers: JobOffer[];
-  activeAction: OfferActionModalType;
+  activeAction: OfferAction;
   selectedOffer: JobOffer | null;
   isSubmitting: boolean;
   errorCode: string | null;
   errorMessage: string | null;
 }
 
-export interface CreateOfferFormData {
-  baseSalary: number | null;
-  bonus: number | null;
-  currency: string;
-  equity: string;
-  proposedStartDate: string;
-  expiresAt: string;
-  notes: string;
-  sendImmediately: boolean;
+function emptyOfferForm() {
+  return {
+    baseSalary: null as number | null,
+    bonus: null as number | null,
+    equity: '',
+    proposedStartDate: '',
+    expiresAt: '',
+    notes: '',
+    sendImmediately: false,
+  };
+}
+
+function endOfUtcDate(value: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const instant = new Date(`${value}T23:59:59.999Z`);
+  if (!Number.isFinite(instant.valueOf())) return null;
+  const iso = instant.toISOString();
+  return iso.slice(0, 10) === value ? iso : null;
 }
 
 @Component({
   selector: 'app-expose-offer-graphql-operations-and-employer-ui',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [A11yModule, CommonModule, FormsModule],
   templateUrl: './expose-offer-graphql-operations-and-employer-ui.component.html',
   styleUrls: ['./expose-offer-graphql-operations-and-employer-ui.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,10 +61,9 @@ export interface CreateOfferFormData {
 export class ExposeOfferGraphqlOperationsAndEmployerUiComponent implements OnInit {
   private readonly apollo = inject(Apollo);
   private readonly route = inject(ActivatedRoute);
+  private readonly document = inject(DOCUMENT);
 
-  // Optional route/input binding
   readonly routeApplicationId = input<string | undefined>(undefined, { alias: 'applicationId' });
-
   readonly vm = signal<OfferWorkspaceVm>({
     state: 'loading',
     applicationId: '',
@@ -71,368 +76,289 @@ export class ExposeOfferGraphqlOperationsAndEmployerUiComponent implements OnIni
     errorMessage: null,
   });
 
-  createFormData: CreateOfferFormData = {
-    baseSalary: 500000,
-    bonus: 50000,
-    currency: 'INR',
-    equity: '',
-    proposedStartDate: '',
-    expiresAt: '',
-    notes: '',
-    sendImmediately: false,
-  };
-
-  sendFormData = {
-    expiresAt: '',
-  };
-
-  withdrawFormData = {
-    reason: '',
-  };
+  createFormData = emptyOfferForm();
+  sendFormData = { expiresAt: '' };
+  withdrawFormData = { reason: '' };
 
   ngOnInit(): void {
-    const orgId =
-      this.route.snapshot.queryParamMap.get('orgId') ||
-      this.route.snapshot.paramMap.get('orgId') ||
-      '00000000-0000-0000-0000-000000000001';
-
-    const appId =
+    const route = this.route.snapshot;
+    const organisationId =
+      route.queryParamMap.get('organisationId') ||
+      route.queryParamMap.get('orgId') ||
+      route.paramMap.get('orgId') ||
+      this.sessionOrganisation();
+    const applicationId =
       this.routeApplicationId() ||
-      this.route.snapshot.paramMap.get('applicationId') ||
-      this.route.snapshot.queryParamMap.get('applicationId') ||
-      '00000000-0000-0000-0000-000000000002';
+      route.paramMap.get('applicationId') ||
+      route.queryParamMap.get('applicationId') ||
+      '';
+    this.vm.update((v) => ({ ...v, applicationId, organisationId }));
 
-    this.vm.update((v) => ({
-      ...v,
-      applicationId: appId,
-      organisationId: orgId,
-    }));
+    if (!organisationId || !applicationId) {
+      this.vm.update((v) => ({
+        ...v,
+        state: 'error',
+        errorCode: 'CONTEXT_REQUIRED',
+        errorMessage: 'Open offers from an application in your organisation.',
+      }));
+      return;
+    }
 
-    this.loadOffers();
+    void this.loadOffers();
   }
 
   async loadOffers(): Promise<void> {
-    const current = this.vm();
+    const { applicationId, organisationId } = this.vm();
+    if (!applicationId || !organisationId) return;
     this.vm.update((v) => ({ ...v, state: 'loading', errorCode: null, errorMessage: null }));
 
     try {
       const response = await firstValueFrom(
-        this.apollo.query<{ jobOffers: JobOffer[] }>({
-          query: GET_JOB_OFFERS_QUERY,
-          variables: {
-            organisationId: current.organisationId,
-            applicationId: current.applicationId,
-          },
+        this.apollo.query({
+          query: GetJobOffersDocument,
+          variables: { organisationId, applicationId },
           fetchPolicy: 'network-only',
         }),
       );
-
-      const offers = response.data?.jobOffers ?? [];
-      this.vm.update((v) => ({
-        ...v,
-        state: 'ready',
-        offers,
-        selectedOffer: offers.length > 0 ? offers[0] : null,
-        errorCode: null,
-        errorMessage: null,
-      }));
-    } catch (err: unknown) {
-      const mapped = this.extractGraphQLError(err);
-      this.vm.update((v) => ({
-        ...v,
-        state: 'error',
-        errorCode: mapped.code,
-        errorMessage: mapped.message,
-      }));
+      if (response.error) throw response.error;
+      if (!response.data?.jobOffers) throw new Error('Missing offer list');
+      const offers = response.data.jobOffers;
+      this.vm.update((v) => ({ ...v, state: 'ready', offers }));
+    } catch (error: unknown) {
+      this.vm.update((v) => ({ ...v, state: 'error' }));
+      this.showError(error, 'We couldn’t load the offers. Please try again.');
     }
   }
 
   openCreateModal(): void {
-    this.createFormData = {
-      baseSalary: 600000,
-      bonus: 50000,
-      currency: 'INR',
-      equity: '',
-      proposedStartDate: '',
-      expiresAt: '',
-      notes: '',
-      sendImmediately: false,
-    };
-    this.vm.update((v) => ({ ...v, activeAction: 'create', errorCode: null, errorMessage: null }));
+    if (!this.canAct()) return;
+    this.createFormData = emptyOfferForm();
+    this.openAction('create', null);
   }
 
   openSendModal(offer: JobOffer): void {
-    this.sendFormData = {
-      expiresAt: offer.expiresAt ? offer.expiresAt.substring(0, 10) : '',
-    };
-    this.vm.update((v) => ({
-      ...v,
-      selectedOffer: offer,
-      activeAction: 'send',
-      errorCode: null,
-      errorMessage: null,
-    }));
+    if (!this.canAct() || offer.status !== 'DRAFT') return;
+    this.sendFormData = { expiresAt: offer.expiresAt?.slice(0, 10) ?? '' };
+    this.openAction('send', offer);
   }
 
   openWithdrawModal(offer: JobOffer): void {
+    if (!this.canAct() || !['DRAFT', 'SENT'].includes(offer.status)) return;
     this.withdrawFormData = { reason: '' };
-    this.vm.update((v) => ({
-      ...v,
-      selectedOffer: offer,
-      activeAction: 'withdraw',
-      errorCode: null,
-      errorMessage: null,
-    }));
-  }
-
-  viewOffer(offer: JobOffer): void {
-    this.vm.update((v) => ({ ...v, selectedOffer: offer, activeAction: 'view' }));
+    this.openAction('withdraw', offer);
   }
 
   closeModal(): void {
-    this.vm.update((v) => ({ ...v, activeAction: 'none', isSubmitting: false }));
+    if (this.vm().isSubmitting) return;
+    this.openAction('none', null);
   }
 
   async submitCreateOffer(): Promise<void> {
-    if (this.vm().isSubmitting) return;
-
-    const compensationObj: Record<string, unknown> = {
-      base: this.createFormData.baseSalary,
-      currency: this.createFormData.currency,
-    };
-    if (this.createFormData.bonus) {
-      compensationObj['bonus'] = this.createFormData.bonus;
+    if (!this.canAct() || this.vm().activeAction !== 'create') return;
+    const { baseSalary, bonus, equity, proposedStartDate, expiresAt, notes, sendImmediately } =
+      this.createFormData;
+    if (
+      baseSalary === null ||
+      !Number.isFinite(baseSalary) ||
+      baseSalary <= 0 ||
+      (bonus !== null && (!Number.isFinite(bonus) || bonus < 0))
+    ) {
+      this.validationError('Enter a positive base amount and a non-negative bonus, if applicable.');
+      return;
     }
-    if (this.createFormData.equity) {
-      compensationObj['equity'] = this.createFormData.equity;
+    const expiry = endOfUtcDate(expiresAt);
+    if (expiresAt && !expiry) {
+      this.validationError('Enter a valid offer expiry date.');
+      return;
     }
 
-    const input: CreateJobOfferInput = {
-      organisationId: this.vm().organisationId,
-      applicationId: this.vm().applicationId,
-      offeredCompensationJson: JSON.stringify(compensationObj),
-      proposedStartDate: this.createFormData.proposedStartDate || null,
-      expiresAt: this.createFormData.expiresAt
-        ? new Date(this.createFormData.expiresAt).toISOString()
-        : null,
-      notes: this.createFormData.notes || null,
-      status: this.createFormData.sendImmediately ? 'SENT' : 'DRAFT',
+    const { organisationId, applicationId } = this.vm();
+    const compensation = {
+      base: baseSalary,
+      currency: 'INR',
+      ...(bonus !== null && { bonus }),
+      ...(equity.trim() && { equity: equity.trim() }),
     };
-
-    this.vm.update((v) => ({ ...v, isSubmitting: true, errorCode: null, errorMessage: null }));
-
-    try {
-      const response = await firstValueFrom(
-        this.apollo.mutate<{ createJobOffer: JobOffer }>({
-          mutation: CREATE_JOB_OFFER_MUTATION,
-          variables: { input },
-        }),
+    const input = {
+      organisationId,
+      applicationId,
+      offeredCompensationJson: JSON.stringify(compensation),
+      proposedStartDate: proposedStartDate || null,
+      expiresAt: expiry,
+      notes: notes.trim() || null,
+      status: sendImmediately ? 'SENT' : 'DRAFT',
+    };
+    await this.saveOffer(async () => {
+      const result = await firstValueFrom(
+        this.apollo.mutate({ mutation: CreateJobOfferDocument, variables: { input } }),
       );
-
-      const created = response.data?.createJobOffer;
-      if (created) {
-        this.vm.update((v) => ({
-          ...v,
-          offers: [created, ...v.offers],
-          selectedOffer: created,
-          activeAction: 'none',
-          isSubmitting: false,
-        }));
-      } else {
-        this.closeModal();
-      }
-    } catch (err: unknown) {
-      const mapped = this.extractGraphQLError(err);
-      this.vm.update((v) => ({
-        ...v,
-        isSubmitting: false,
-        errorCode: mapped.code,
-        errorMessage: mapped.message,
-      }));
-    }
+      if (result.error) throw result.error;
+      return result.data?.createJobOffer;
+    }, 'We couldn’t create the offer. Please try again.');
   }
 
   async submitSendOffer(): Promise<void> {
-    const selected = this.vm().selectedOffer;
-    if (!selected || this.vm().isSubmitting) return;
-
-    const input: SendJobOfferInput = {
-      organisationId: this.vm().organisationId,
-      offerId: selected.id,
-      expiresAt: this.sendFormData.expiresAt
-        ? new Date(this.sendFormData.expiresAt).toISOString()
-        : null,
-    };
-
-    this.vm.update((v) => ({ ...v, isSubmitting: true, errorCode: null, errorMessage: null }));
-
-    try {
-      const response = await firstValueFrom(
-        this.apollo.mutate<{ sendJobOffer: JobOffer }>({
-          mutation: SEND_JOB_OFFER_MUTATION,
-          variables: { input },
-        }),
-      );
-
-      const updated = response.data?.sendJobOffer;
-      if (updated) {
-        this.vm.update((v) => ({
-          ...v,
-          offers: v.offers.map((o) => (o.id === updated.id ? updated : o)),
-          selectedOffer: updated,
-          activeAction: 'none',
-          isSubmitting: false,
-        }));
-      } else {
-        this.closeModal();
-      }
-    } catch (err: unknown) {
-      const mapped = this.extractGraphQLError(err);
-      this.vm.update((v) => ({
-        ...v,
-        isSubmitting: false,
-        errorCode: mapped.code,
-        errorMessage: mapped.message,
-      }));
+    const { selectedOffer, organisationId, activeAction } = this.vm();
+    if (!this.canAct() || activeAction !== 'send' || selectedOffer?.status !== 'DRAFT') return;
+    const date = this.sendFormData.expiresAt;
+    const expiry = endOfUtcDate(date);
+    if (date && !expiry) {
+      this.validationError('Enter a valid offer expiry date.');
+      return;
     }
+    const input = {
+      organisationId,
+      offerId: selectedOffer.id,
+      // A blank or unchanged date keeps the deadline already stored on the draft.
+      expiresAt: date === selectedOffer.expiresAt?.slice(0, 10) ? null : expiry,
+    };
+    await this.saveOffer(async () => {
+      const result = await firstValueFrom(
+        this.apollo.mutate({ mutation: SendJobOfferDocument, variables: { input } }),
+      );
+      if (result.error) throw result.error;
+      return result.data?.sendJobOffer;
+    }, 'We couldn’t send the offer. Please try again.');
   }
 
   async submitWithdrawOffer(): Promise<void> {
-    const selected = this.vm().selectedOffer;
-    if (!selected || this.vm().isSubmitting) return;
-
-    const input: WithdrawJobOfferInput = {
-      organisationId: this.vm().organisationId,
-      offerId: selected.id,
-      reason: this.withdrawFormData.reason || null,
+    const { selectedOffer, organisationId, activeAction } = this.vm();
+    if (!this.canAct() || activeAction !== 'withdraw' || !selectedOffer) return;
+    const input = {
+      organisationId,
+      offerId: selectedOffer.id,
+      reason: this.withdrawFormData.reason.trim() || null,
     };
-
-    this.vm.update((v) => ({ ...v, isSubmitting: true, errorCode: null, errorMessage: null }));
-
-    try {
-      const response = await firstValueFrom(
-        this.apollo.mutate<{ withdrawJobOffer: JobOffer }>({
-          mutation: WITHDRAW_JOB_OFFER_MUTATION,
-          variables: { input },
-        }),
+    await this.saveOffer(async () => {
+      const result = await firstValueFrom(
+        this.apollo.mutate({ mutation: WithdrawJobOfferDocument, variables: { input } }),
       );
-
-      const updated = response.data?.withdrawJobOffer;
-      if (updated) {
-        this.vm.update((v) => ({
-          ...v,
-          offers: v.offers.map((o) => (o.id === updated.id ? updated : o)),
-          selectedOffer: updated,
-          activeAction: 'none',
-          isSubmitting: false,
-        }));
-      } else {
-        this.closeModal();
-      }
-    } catch (err: unknown) {
-      const mapped = this.extractGraphQLError(err);
-      this.vm.update((v) => ({
-        ...v,
-        isSubmitting: false,
-        errorCode: mapped.code,
-        errorMessage: mapped.message,
-      }));
-    }
+      if (result.error) throw result.error;
+      return result.data?.withdrawJobOffer;
+    }, 'We couldn’t withdraw the offer. Please try again.');
   }
 
   async markAccepted(offer: JobOffer): Promise<void> {
-    if (this.vm().isSubmitting) return;
-
-    const input: AcceptJobOfferInput = {
+    if (!this.canAct() || offer.status !== 'SENT') return;
+    const input = {
       organisationId: this.vm().organisationId,
       offerId: offer.id,
       notes: 'Accepted by candidate',
     };
-
-    this.vm.update((v) => ({ ...v, isSubmitting: true, errorCode: null, errorMessage: null }));
-
-    try {
-      const response = await firstValueFrom(
-        this.apollo.mutate<{ acceptJobOffer: JobOffer }>({
-          mutation: ACCEPT_JOB_OFFER_MUTATION,
-          variables: { input },
-        }),
+    await this.saveOffer(async () => {
+      const result = await firstValueFrom(
+        this.apollo.mutate({ mutation: AcceptJobOfferDocument, variables: { input } }),
       );
-
-      const updated = response.data?.acceptJobOffer;
-      if (updated) {
-        this.vm.update((v) => ({
-          ...v,
-          offers: v.offers.map((o) => (o.id === updated.id ? updated : o)),
-          selectedOffer: updated,
-          isSubmitting: false,
-        }));
-      }
-    } catch (err: unknown) {
-      const mapped = this.extractGraphQLError(err);
-      this.vm.update((v) => ({
-        ...v,
-        isSubmitting: false,
-        errorCode: mapped.code,
-        errorMessage: mapped.message,
-      }));
-    }
+      if (result.error) throw result.error;
+      return result.data?.acceptJobOffer;
+    }, 'We couldn’t record acceptance. Please try again.');
   }
 
   formatCompensation(json: string | null): string {
     if (!json) return 'Not specified';
     try {
-      const parsed = JSON.parse(json);
+      const parsed: { base?: unknown; bonus?: unknown; currency?: unknown; equity?: unknown } =
+        JSON.parse(json);
+      const currency = typeof parsed.currency === 'string' ? parsed.currency : 'INR';
+      const formatter = new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency,
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+      });
       const parts: string[] = [];
-      if (parsed.base) parts.push(`Base: ₹${Number(parsed.base).toLocaleString('en-IN')}`);
-      if (parsed.bonus) parts.push(`Bonus: ₹${Number(parsed.bonus).toLocaleString('en-IN')}`);
-      if (parsed.equity) parts.push(`Equity: ${parsed.equity}`);
-      return parts.length > 0 ? parts.join(' | ') : json;
+      if (typeof parsed.base === 'number' && Number.isFinite(parsed.base))
+        parts.push(`Base: ${formatter.format(parsed.base)}`);
+      if (typeof parsed.bonus === 'number' && Number.isFinite(parsed.bonus))
+        parts.push(`Bonus: ${formatter.format(parsed.bonus)}`);
+      if (typeof parsed.equity === 'string' && parsed.equity.trim())
+        parts.push(`Equity: ${parsed.equity.trim()}`);
+      return parts.join(' | ') || 'Not specified';
     } catch {
-      return json;
+      return 'Not specified';
     }
   }
 
   getStatusClass(status: string): string {
     switch (status) {
       case 'DRAFT':
-        return 'status-draft';
       case 'SENT':
-        return 'status-sent';
       case 'ACCEPTED':
-        return 'status-accepted';
       case 'DECLINED':
-        return 'status-declined';
       case 'WITHDRAWN':
-        return 'status-withdrawn';
       case 'EXPIRED':
-        return 'status-expired';
+        return `status-${status.toLowerCase()}`;
       default:
         return 'status-default';
     }
   }
 
-  private extractGraphQLError(err: unknown): { code: string; message: string } {
-    const errorAny = err as {
-      graphQLErrors?: Array<{ message?: string; extensions?: { code?: string } }>;
-      message?: string;
-    };
+  private canAct(): boolean {
+    const { state, isSubmitting } = this.vm();
+    return state === 'ready' && !isSubmitting;
+  }
 
-    let code = 'UNEXPECTED_ERROR';
-    let message =
-      errorAny?.message || 'An unexpected error occurred while communicating with the server.';
+  private openAction(activeAction: OfferAction, selectedOffer: JobOffer | null): void {
+    this.vm.update((v) => ({
+      ...v,
+      activeAction,
+      selectedOffer,
+      errorCode: null,
+      errorMessage: null,
+    }));
+  }
 
-    if (errorAny?.graphQLErrors && errorAny.graphQLErrors.length > 0) {
-      const first = errorAny.graphQLErrors[0];
-      if (first.extensions?.code) code = first.extensions.code;
-      if (first.message) message = first.message;
+  private async saveOffer(
+    operation: () => Promise<JobOffer | null | undefined>,
+    failureMessage: string,
+  ): Promise<void> {
+    this.vm.update((v) => ({ ...v, isSubmitting: true, errorCode: null, errorMessage: null }));
+    try {
+      const saved = await operation();
+      if (!saved) throw new Error('Missing offer response');
+      this.vm.update((v) => ({
+        ...v,
+        offers: v.offers.some((offer) => offer.id === saved.id)
+          ? v.offers.map((offer) => (offer.id === saved.id ? saved : offer))
+          : [saved, ...v.offers],
+        activeAction: 'none',
+        selectedOffer: null,
+      }));
+    } catch (error: unknown) {
+      this.showError(error, failureMessage);
+    } finally {
+      this.vm.update((v) => ({ ...v, isSubmitting: false }));
     }
+  }
 
-    if (message.includes('FORBIDDEN')) code = 'FORBIDDEN';
-    else if (message.includes('VALIDATION_FAILED')) code = 'VALIDATION_FAILED';
-    else if (message.includes('CONFLICT')) code = 'CONFLICT';
-    else if (message.includes('NOT_FOUND')) code = 'NOT_FOUND';
+  private validationError(errorMessage: string): void {
+    this.vm.update((v) => ({ ...v, errorCode: 'VALIDATION_FAILED', errorMessage }));
+  }
 
-    return { code, message };
+  private showError(error: unknown, fallback: string): void {
+    const code = CombinedGraphQLErrors.is(error) ? error.errors[0]?.extensions?.['code'] : null;
+    const message =
+      code === 'FORBIDDEN' || code === 'UNAUTHENTICATED'
+        ? 'You don’t have access to offers for this application.'
+        : code === 'CONFLICT'
+          ? 'The offer status has changed. Close this form and reload the offers.'
+          : fallback;
+    this.vm.update((v) => ({
+      ...v,
+      errorCode: typeof code === 'string' ? code : 'OPERATION_FAILED',
+      errorMessage: message,
+    }));
+  }
+
+  private sessionOrganisation(): string {
+    try {
+      const session = this.document.defaultView?.localStorage.getItem('indiaworks_session');
+      if (!session) return '';
+      const parsed = JSON.parse(session);
+      const organisation = parsed.organisationId ?? parsed.organisation_id;
+      return typeof organisation === 'string' ? organisation : '';
+    } catch {
+      return '';
+    }
   }
 }

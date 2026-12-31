@@ -10,7 +10,7 @@
         type="button"
         class="btn btn-primary"
         data-testid="create-offer-button"
-        [disabled]="vm().state === 'loading' || vm().isSubmitting"
+        [disabled]="vm().state !== 'ready' || vm().isSubmitting"
         (click)="openCreateModal()"
       >
         + Create Job Offer
@@ -19,20 +19,15 @@
   </header>
 
   <!-- Error Alert Banner -->
-  @if (vm().errorMessage) {
+  @if (vm().activeAction === 'none' && vm().errorMessage) {
     <div class="alert alert-danger" role="alert" data-testid="error-banner">
       <div class="alert-content">
         <strong class="alert-code">[{{ vm().errorCode }}]</strong>
         <span class="alert-message">{{ vm().errorMessage }}</span>
       </div>
-      <button
-        type="button"
-        class="btn-close"
-        aria-label="Dismiss error"
-        (click)="vm().errorMessage = null"
-      >
-        &times;
-      </button>
+      @if (vm().applicationId && vm().organisationId && vm().state === 'error') {
+        <button type="button" class="btn btn-secondary" (click)="loadOffers()">Try again</button>
+      }
     </div>
   }
 
@@ -109,7 +104,7 @@
               <div class="terms-row">
                 <span class="label">Offer Expiry:</span>
                 <span class="value" data-testid="offer-expiry-date">
-                  {{ offer.expiresAt | date: 'mediumDate' }}
+                  {{ offer.expiresAt | date: 'mediumDate' : 'UTC' }}
                 </span>
               </div>
             }
@@ -173,12 +168,27 @@
     </div>
   }
 
+  <ng-template #actionError>
+    @if (vm().errorMessage; as message) {
+      <p class="alert alert-danger" role="alert">{{ message }}</p>
+    }
+  </ng-template>
+
   <!-- Create Offer Modal -->
   @if (vm().activeAction === 'create') {
     <div class="modal-backdrop" data-testid="create-offer-modal" (click)="closeModal()">
-      <div class="modal-dialog" (click)="$event.stopPropagation()">
+      <div
+        class="modal-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="create-offer-title"
+        cdkTrapFocus
+        [cdkTrapFocusAutoCapture]="true"
+        (keydown.escape)="closeModal()"
+        (click)="$event.stopPropagation()"
+      >
         <header class="modal-header">
-          <h3>Create Job Offer</h3>
+          <h3 id="create-offer-title">Create Job Offer</h3>
           <button type="button" class="btn-close" aria-label="Close" (click)="closeModal()">
             &times;
           </button>
@@ -186,6 +196,7 @@
 
         <form (ngSubmit)="submitCreateOffer()" #createForm="ngForm">
           <div class="modal-body">
+            <ng-container *ngTemplateOutlet="actionError"></ng-container>
             <div class="form-group">
               <label for="baseSalary">Annual Base Compensation (INR) *</label>
               <input
@@ -240,7 +251,7 @@
               </div>
 
               <div class="form-group col">
-                <label for="expiresAt">Offer Expiry Date</label>
+                <label for="expiresAt">Last Valid Date (UTC)</label>
                 <input
                   id="expiresAt"
                   type="date"
@@ -306,9 +317,18 @@
   <!-- Send Offer Modal -->
   @if (vm().activeAction === 'send') {
     <div class="modal-backdrop" data-testid="send-offer-modal" (click)="closeModal()">
-      <div class="modal-dialog" (click)="$event.stopPropagation()">
+      <div
+        class="modal-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="send-offer-title"
+        cdkTrapFocus
+        [cdkTrapFocusAutoCapture]="true"
+        (keydown.escape)="closeModal()"
+        (click)="$event.stopPropagation()"
+      >
         <header class="modal-header">
-          <h3>Send Job Offer</h3>
+          <h3 id="send-offer-title">Send Job Offer</h3>
           <button type="button" class="btn-close" aria-label="Close" (click)="closeModal()">
             &times;
           </button>
@@ -316,9 +336,10 @@
 
         <form (ngSubmit)="submitSendOffer()">
           <div class="modal-body">
+            <ng-container *ngTemplateOutlet="actionError"></ng-container>
             <p>You are about to formally send this offer to the candidate.</p>
             <div class="form-group">
-              <label for="sendExpiry">Offer Expiry Date</label>
+              <label for="sendExpiry">Last Valid Date (UTC)</label>
               <input
                 id="sendExpiry"
                 type="date"
@@ -356,9 +377,18 @@
   <!-- Withdraw Offer Modal -->
   @if (vm().activeAction === 'withdraw') {
     <div class="modal-backdrop" data-testid="withdraw-offer-modal" (click)="closeModal()">
-      <div class="modal-dialog" (click)="$event.stopPropagation()">
+      <div
+        class="modal-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="withdraw-offer-title"
+        cdkTrapFocus
+        [cdkTrapFocusAutoCapture]="true"
+        (keydown.escape)="closeModal()"
+        (click)="$event.stopPropagation()"
+      >
         <header class="modal-header">
-          <h3>Withdraw Job Offer</h3>
+          <h3 id="withdraw-offer-title">Withdraw Job Offer</h3>
           <button type="button" class="btn-close" aria-label="Close" (click)="closeModal()">
             &times;
           </button>
@@ -366,6 +396,7 @@
 
         <form (ngSubmit)="submitWithdrawOffer()">
           <div class="modal-body">
+            <ng-container *ngTemplateOutlet="actionError"></ng-container>
             <p class="text-danger">
               Withdrawing an offer will formally cancel it. This cannot be undone.
             </p>

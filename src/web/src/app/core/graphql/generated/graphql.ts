@@ -5,6 +5,12 @@ type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 export type Incremental<T> =
   T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
 import { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/core';
+export type AcceptJobOfferInput = {
+  notes?: string | null | undefined;
+  offerId: string;
+  organisationId: string;
+};
+
 export type ApplicationGate = 'BLOCK' | 'NONE' | 'WARN';
 
 export type ChangePlanInputTypeInput = {
@@ -33,6 +39,16 @@ export type CreateJobDraftInput = {
   urgency?: string | null | undefined;
   vacancyCount?: number | null | undefined;
   workContextId?: number | null | undefined;
+};
+
+export type CreateJobOfferInput = {
+  applicationId: string;
+  expiresAt?: string | null | undefined;
+  notes?: string | null | undefined;
+  offeredCompensationJson?: string | null | undefined;
+  organisationId: string;
+  proposedStartDate?: string | null | undefined;
+  status?: string;
 };
 
 export type CreateOrganisationInput = {
@@ -118,6 +134,12 @@ export type RevokeInvitationInput = {
   revokedByUserAccountId: string;
 };
 
+export type SendJobOfferInput = {
+  expiresAt?: string | null | undefined;
+  offerId: string;
+  organisationId: string;
+};
+
 export type SubscriptionStatusType =
   | 'ACTIVE'
   | 'CANCELED'
@@ -149,6 +171,12 @@ export type UpdateJobDraftInput = {
   urgency?: string | null | undefined;
   vacancyCount?: number | null | undefined;
   workContextId?: number | null | undefined;
+};
+
+export type WithdrawJobOfferInput = {
+  offerId: string;
+  organisationId: string;
+  reason?: string | null | undefined;
 };
 
 export type MyApplicationsQueryVariables = Exact<{
@@ -630,6 +658,133 @@ export type JobDraftRoleSuggestionsQuery = {
   };
 };
 
+export type JobOfferWorkspaceFieldsFragment = {
+  id: string;
+  status: string;
+  offeredCompensationJson: string | null;
+  proposedStartDate: string | null;
+  expiresAt: string | null;
+  sentAt: string | null;
+  respondedAt: string | null;
+  notes: string | null;
+  createdAt: string;
+};
+
+export type GetJobOffersQueryVariables = Exact<{
+  organisationId: string;
+  applicationId: string;
+}>;
+
+export type GetJobOffersQuery = {
+  jobOffers: Array<{
+    id: string;
+    status: string;
+    offeredCompensationJson: string | null;
+    proposedStartDate: string | null;
+    expiresAt: string | null;
+    sentAt: string | null;
+    respondedAt: string | null;
+    notes: string | null;
+    createdAt: string;
+  }>;
+};
+
+export type CreateJobOfferMutationVariables = Exact<{
+  input: CreateJobOfferInput;
+}>;
+
+export type CreateJobOfferMutation = {
+  createJobOffer: {
+    id: string;
+    status: string;
+    offeredCompensationJson: string | null;
+    proposedStartDate: string | null;
+    expiresAt: string | null;
+    sentAt: string | null;
+    respondedAt: string | null;
+    notes: string | null;
+    createdAt: string;
+  };
+};
+
+export type SendJobOfferMutationVariables = Exact<{
+  input: SendJobOfferInput;
+}>;
+
+export type SendJobOfferMutation = {
+  sendJobOffer: {
+    id: string;
+    status: string;
+    offeredCompensationJson: string | null;
+    proposedStartDate: string | null;
+    expiresAt: string | null;
+    sentAt: string | null;
+    respondedAt: string | null;
+    notes: string | null;
+    createdAt: string;
+  };
+};
+
+export type WithdrawJobOfferMutationVariables = Exact<{
+  input: WithdrawJobOfferInput;
+}>;
+
+export type WithdrawJobOfferMutation = {
+  withdrawJobOffer: {
+    id: string;
+    status: string;
+    offeredCompensationJson: string | null;
+    proposedStartDate: string | null;
+    expiresAt: string | null;
+    sentAt: string | null;
+    respondedAt: string | null;
+    notes: string | null;
+    createdAt: string;
+  };
+};
+
+export type AcceptJobOfferMutationVariables = Exact<{
+  input: AcceptJobOfferInput;
+}>;
+
+export type AcceptJobOfferMutation = {
+  acceptJobOffer: {
+    id: string;
+    status: string;
+    offeredCompensationJson: string | null;
+    proposedStartDate: string | null;
+    expiresAt: string | null;
+    sentAt: string | null;
+    respondedAt: string | null;
+    notes: string | null;
+    createdAt: string;
+  };
+};
+
+export const JobOfferWorkspaceFieldsFragmentDoc = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'JobOfferWorkspaceFields' },
+      typeCondition: { kind: 'NamedType', name: { kind: 'Name', value: 'JobOffer' } },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'status' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'offeredCompensationJson' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'proposedStartDate' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'expiresAt' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'sentAt' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'respondedAt' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'notes' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<JobOfferWorkspaceFieldsFragment, unknown>;
 export const MyApplicationsDocument = {
   kind: 'Document',
   definitions: [
@@ -2119,3 +2274,336 @@ export const JobDraftRoleSuggestionsDocument = {
     },
   ],
 } as unknown as DocumentNode<JobDraftRoleSuggestionsQuery, JobDraftRoleSuggestionsQueryVariables>;
+export const GetJobOffersDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'GetJobOffers' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'organisationId' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'applicationId' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'jobOffers' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'organisationId' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'organisationId' } },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'applicationId' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'applicationId' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                {
+                  kind: 'FragmentSpread',
+                  name: { kind: 'Name', value: 'JobOfferWorkspaceFields' },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'JobOfferWorkspaceFields' },
+      typeCondition: { kind: 'NamedType', name: { kind: 'Name', value: 'JobOffer' } },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'status' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'offeredCompensationJson' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'proposedStartDate' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'expiresAt' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'sentAt' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'respondedAt' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'notes' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<GetJobOffersQuery, GetJobOffersQueryVariables>;
+export const CreateJobOfferDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'CreateJobOffer' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'CreateJobOfferInput' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'createJobOffer' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                {
+                  kind: 'FragmentSpread',
+                  name: { kind: 'Name', value: 'JobOfferWorkspaceFields' },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'JobOfferWorkspaceFields' },
+      typeCondition: { kind: 'NamedType', name: { kind: 'Name', value: 'JobOffer' } },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'status' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'offeredCompensationJson' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'proposedStartDate' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'expiresAt' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'sentAt' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'respondedAt' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'notes' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<CreateJobOfferMutation, CreateJobOfferMutationVariables>;
+export const SendJobOfferDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'SendJobOffer' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'SendJobOfferInput' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'sendJobOffer' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                {
+                  kind: 'FragmentSpread',
+                  name: { kind: 'Name', value: 'JobOfferWorkspaceFields' },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'JobOfferWorkspaceFields' },
+      typeCondition: { kind: 'NamedType', name: { kind: 'Name', value: 'JobOffer' } },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'status' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'offeredCompensationJson' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'proposedStartDate' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'expiresAt' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'sentAt' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'respondedAt' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'notes' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<SendJobOfferMutation, SendJobOfferMutationVariables>;
+export const WithdrawJobOfferDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'WithdrawJobOffer' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'WithdrawJobOfferInput' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'withdrawJobOffer' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                {
+                  kind: 'FragmentSpread',
+                  name: { kind: 'Name', value: 'JobOfferWorkspaceFields' },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'JobOfferWorkspaceFields' },
+      typeCondition: { kind: 'NamedType', name: { kind: 'Name', value: 'JobOffer' } },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'status' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'offeredCompensationJson' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'proposedStartDate' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'expiresAt' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'sentAt' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'respondedAt' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'notes' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<WithdrawJobOfferMutation, WithdrawJobOfferMutationVariables>;
+export const AcceptJobOfferDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'AcceptJobOffer' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'AcceptJobOfferInput' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'acceptJobOffer' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'input' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'input' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                {
+                  kind: 'FragmentSpread',
+                  name: { kind: 'Name', value: 'JobOfferWorkspaceFields' },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    },
+    {
+      kind: 'FragmentDefinition',
+      name: { kind: 'Name', value: 'JobOfferWorkspaceFields' },
+      typeCondition: { kind: 'NamedType', name: { kind: 'Name', value: 'JobOffer' } },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'status' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'offeredCompensationJson' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'proposedStartDate' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'expiresAt' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'sentAt' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'respondedAt' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'notes' } },
+          { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<AcceptJobOfferMutation, AcceptJobOfferMutationVariables>;
