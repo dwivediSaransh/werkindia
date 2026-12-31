@@ -658,6 +658,29 @@ export type JobDraftRoleSuggestionsQuery = {
   };
 };
 
+export type GetInterviewsQueryVariables = Exact<{
+  organisationId: string;
+  applicationId: string;
+}>;
+
+export type GetInterviewsQuery = {
+  interviews: Array<{
+    id: string;
+    applicationId: string;
+    organisationId: string;
+    interviewType: string;
+    scheduledStartAt: string;
+    scheduledEndAt: string | null;
+    timezone: string | null;
+    locationText: string | null;
+    status: string;
+    outcome: string | null;
+    notes: string | null;
+    createdAt: string;
+    updatedAt: string | null;
+  }>;
+};
+
 export type JobOfferWorkspaceFieldsFragment = {
   id: string;
   status: string;
@@ -2274,6 +2297,73 @@ export const JobDraftRoleSuggestionsDocument = {
     },
   ],
 } as unknown as DocumentNode<JobDraftRoleSuggestionsQuery, JobDraftRoleSuggestionsQueryVariables>;
+export const GetInterviewsDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'GetInterviews' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'organisationId' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'applicationId' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'interviews' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'organisationId' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'organisationId' } },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'applicationId' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'applicationId' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'applicationId' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'organisationId' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'interviewType' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'scheduledStartAt' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'scheduledEndAt' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'timezone' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'locationText' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'status' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'outcome' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'notes' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'createdAt' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'updatedAt' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<GetInterviewsQuery, GetInterviewsQueryVariables>;
 export const GetJobOffersDocument = {
   kind: 'Document',
   definitions: [

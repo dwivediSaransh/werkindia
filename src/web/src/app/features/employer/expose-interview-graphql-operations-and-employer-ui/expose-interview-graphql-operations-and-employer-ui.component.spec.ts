@@ -3,9 +3,9 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { RouterTestingModule } from '@angular/router/testing';
 import { ActivatedRoute } from '@angular/router';
 import { ApolloTestingModule, ApolloTestingController } from 'apollo-angular/testing';
+import { GetInterviewsDocument as GET_INTERVIEWS_QUERY } from '../../../core/graphql/generated/graphql';
 import { ExposeInterviewGraphqlOperationsAndEmployerUiComponent } from './expose-interview-graphql-operations-and-employer-ui.component';
 import {
-  GET_INTERVIEWS_QUERY,
   SCHEDULE_INTERVIEW_MUTATION,
   RESCHEDULE_INTERVIEW_MUTATION,
   CANCEL_INTERVIEW_MUTATION,

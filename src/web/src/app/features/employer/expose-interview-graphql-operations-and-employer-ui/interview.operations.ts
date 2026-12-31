@@ -1,20 +1,7 @@
 import { gql } from 'apollo-angular';
+import type { GetInterviewsQuery } from '../../../core/graphql/generated/graphql';
 
-export interface Interview {
-  id: string;
-  applicationId: string;
-  organisationId: string;
-  interviewType: string;
-  scheduledStartAt: string;
-  scheduledEndAt: string | null;
-  timezone: string | null;
-  locationText: string | null;
-  status: 'SCHEDULED' | 'RESCHEDULED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
-  outcome: string | null;
-  notes: string | null;
-  createdAt: string;
-  updatedAt: string | null;
-}
+export type Interview = GetInterviewsQuery['interviews'][number];
 
 export interface ScheduleInterviewInput {
   organisationId: string;
@@ -49,26 +36,6 @@ export interface CompleteInterviewInput {
   outcome?: string | null;
   notes?: string | null;
 }
-
-export const GET_INTERVIEWS_QUERY = gql`
-  query GetInterviews($organisationId: ID!, $applicationId: ID!) {
-    interviews(organisationId: $organisationId, applicationId: $applicationId) {
-      id
-      applicationId
-      organisationId
-      interviewType
-      scheduledStartAt
-      scheduledEndAt
-      timezone
-      locationText
-      status
-      outcome
-      notes
-      createdAt
-      updatedAt
-    }
-  }
-`;
 
 export const SCHEDULE_INTERVIEW_MUTATION = gql`
   mutation ScheduleInterview($input: ScheduleInterviewInput!) {
