@@ -1,0 +1,17 @@
+query GetInterviews($organisationId: UUID!, $applicationId: UUID!) {
+  interviews(organisationId: $organisationId, applicationId: $applicationId) {
+    id
+    applicationId
+    organisationId
+    interviewType
+    scheduledStartAt
+    scheduledEndAt
+    timezone
+    locationText
+    status
+    outcome
+    notes
+    createdAt
+    updatedAt
+  }
+}

@@ -115,7 +115,7 @@ async function stubEmployerApplicantCrmBackend(
     }
 
     // 4. Query: Interviews
-    if (query.includes("GetInterviews") || query.includes("interviews(")) {
+    if (postData?.operationName === "GetInterviews") {
       return route.fulfill({
         status: 200,
         contentType: "application/json",
@@ -364,8 +364,22 @@ test.describe("Employer Applicant & CRM Funnel", () => {
     await stubEmployerApplicantCrmBackend(page);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/employer/jobs/${JOB_ID}/applicants`);
+    const interviewRequest = page.waitForRequest(
+      (request) =>
+        request.url().endsWith("/graphql") &&
+        request.postDataJSON()?.operationName === "GetInterviews",
+    );
     await page.getByTestId("applicant-card").first().getByRole("link", { name: "Interviews" }).click();
-    await expect(page).toHaveURL(/\/employer\/interviews\/[^?]+\?organisationId=/);
+    await expect(page).toHaveURL(
+      `/employer/interviews/${APPLICATION_ID}?organisationId=${EMPLOYER_ORG_ID}`,
+    );
+    const { query, variables } = (await interviewRequest).postDataJSON();
+    expect(query).toMatch(/\$organisationId:\s*UUID!/);
+    expect(query).toMatch(/\$applicationId:\s*UUID!/);
+    expect(variables).toEqual({
+      organisationId: EMPLOYER_ORG_ID,
+      applicationId: APPLICATION_ID,
+    });
 
     const workspace = page.locator('[data-testid="interview-workspace"]');
     await expect(workspace).toBeVisible({ timeout: 10_000 });

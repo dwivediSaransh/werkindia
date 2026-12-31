@@ -5,9 +5,9 @@ import { ActivatedRoute } from '@angular/router';
 import { Apollo } from 'apollo-angular';
 import { CombinedGraphQLErrors } from '@apollo/client/errors';
 import { firstValueFrom } from 'rxjs';
+import { GetInterviewsDocument } from '../../../core/graphql/generated/graphql';
 import {
   Interview,
-  GET_INTERVIEWS_QUERY,
   SCHEDULE_INTERVIEW_MUTATION,
   RESCHEDULE_INTERVIEW_MUTATION,
   CANCEL_INTERVIEW_MUTATION,
@@ -135,8 +135,8 @@ export class ExposeInterviewGraphqlOperationsAndEmployerUiComponent implements O
 
     try {
       const response = await firstValueFrom(
-        this.apollo.query<{ interviews: Interview[] }>({
-          query: GET_INTERVIEWS_QUERY,
+        this.apollo.query({
+          query: GetInterviewsDocument,
           variables: { organisationId, applicationId },
           fetchPolicy: 'network-only',
         }),
