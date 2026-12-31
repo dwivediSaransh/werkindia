@@ -4,13 +4,12 @@ import { seedEmployerContext } from "./support/session";
 /**
  * IW8-209 E2E test suite: Employer Applicant & CRM Funnel.
  *
- * Verifies end-to-end recruitment workflows:
+ * Browser coverage with isolated GraphQL fixtures:
  * 1. Applicants masked view for employer jobs.
- * 2. Five-free candidate unlock behavior (unlocking candidates decrements allowance).
- * 3. Sixth candidate unlock attempts trigger the Paywall Modal.
- * 4. Recruiter candidate workspace: notes, tags, and talent pool stage updates.
- * 5. Interview management: scheduling, status tracking, and completing rounds.
- * 6. Structured Job Offer lifecycle: drafting compensation JSON, sending, and withdrawing offers.
+ * 2. Exhausted quota routes a locked applicant to billing.
+ * 3. Recruiter candidate workspace: notes, tags, and talent pool stage updates.
+ * 4. Interview workspace navigation and reschedule form.
+ * 5. Structured Job Offer lifecycle: drafting compensation JSON, sending, and withdrawing offers.
  */
 
 const EMPLOYER_ORG_ID = "00000000-0000-0000-0000-000000000001";
@@ -109,27 +108,6 @@ async function stubEmployerApplicantCrmBackend(
               success: true,
               candidateProfileId: variables.candidateProfileId,
               freeUnlocksRemaining: Math.max(0, 5 - unlockCount),
-            },
-          },
-        }),
-      });
-    }
-
-    // 3. Query: Candidate Profile Workspace
-    if (query.includes("candidateProfile") || query.includes("CandidateProfile")) {
-      return route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          data: {
-            candidateProfile: {
-              id: variables.candidateId ?? `${CANDIDATE_PROFILE_ID_PREFIX}1`,
-              displayName: "Rahul Sharma",
-              headline: "Experienced Electrician & Wireman",
-              city: "Pune",
-              stage: "SCREENING",
-              notes: [{ id: "note-1", content: "Passed technical phone check", author: "Recruiter" }],
-              tags: [{ id: "tag-1", name: "High Intent" }],
             },
           },
         }),
@@ -281,6 +259,76 @@ async function stubEmployerApplicantCrmBackend(
   });
 }
 
+async function stubCandidateRelationship(page: Page, candidateProfileId: string) {
+  const relationshipId = "44444444-4444-4444-4444-444444444444";
+  const tagId = "55555555-5555-5555-5555-555555555555";
+  const createdAt = "2026-10-14T20:00:00.000Z";
+  const tag = { id: tagId, organisationId: EMPLOYER_ORG_ID, name: "Weekend availability", createdAt };
+  const notes: {
+    id: string;
+    relationshipId: string;
+    note: string;
+    authorUserAccountId: string;
+    createdAt: string;
+  }[] = [];
+  const relationship = {
+    id: relationshipId,
+    organisationId: EMPLOYER_ORG_ID,
+    candidateProfileId,
+    stage: "SCREENING",
+    source: "APPLICATION",
+    ownerUserAccountId: null,
+    firstInteractionAt: createdAt,
+    lastInteractionAt: createdAt,
+    doNotContact: false,
+    notes,
+    tags: [] as (typeof tag)[],
+    linkedJobIds: [JOB_ID],
+  };
+
+  await page.route("**/graphql", async (route) => {
+    const { operationName, variables } = route.request().postDataJSON();
+    const reply = (field: string, value: unknown) =>
+      route.fulfill({ json: { data: { [field]: value } } });
+
+    switch (operationName) {
+      case "EmployerCandidateRelationship":
+        expect(variables).toEqual({ organisationId: EMPLOYER_ORG_ID, candidateProfileId });
+        return reply("employerCandidateRelationship", relationship);
+      case "EmployerCandidateTags":
+        expect(variables).toEqual({ organisationId: EMPLOYER_ORG_ID });
+        return reply("employerCandidateTags", [tag]);
+      case "UpsertEmployerCandidateStage":
+        expect(variables.input).toEqual({
+          organisationId: EMPLOYER_ORG_ID,
+          candidateProfileId,
+          stage: "INTERVIEWING",
+          source: "APPLICATION",
+        });
+        relationship.stage = variables.input.stage;
+        return reply("upsertEmployerCandidateStage", relationship);
+      case "AddEmployerCandidateNote": {
+        expect(variables.relationshipId).toBe(relationship.id);
+        const note = {
+          id: "66666666-6666-6666-6666-666666666666",
+          relationshipId,
+          note: variables.note,
+          authorUserAccountId: "00000000-0000-0000-0000-000000000099",
+          createdAt,
+        };
+        relationship.notes.push(note);
+        return reply("addEmployerCandidateNote", note);
+      }
+      case "TagEmployerCandidate":
+        expect(variables).toEqual({ relationshipId, tagId });
+        relationship.tags.push(tag);
+        return reply("tagEmployerCandidate", relationship);
+      default:
+        return route.fallback();
+    }
+  });
+}
+
 test.describe("Employer Applicant & CRM Funnel", () => {
   test("1. Shows masked applicant cards by default", async ({ page }) => {
     await stubEmployerApplicantCrmBackend(page, { unlockedCount: 2 });
@@ -393,5 +441,33 @@ test.describe("Employer Applicant & CRM Funnel", () => {
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(createBtn).toBeFocused();
+  });
+
+  test("6. Saves an employer note, tag and stage and reads them back after reload", async ({ page }) => {
+    const candidateProfileId = `${CANDIDATE_PROFILE_ID_PREFIX}1`;
+    await stubEmployerApplicantCrmBackend(page);
+    await stubCandidateRelationship(page, candidateProfileId);
+    await page.goto(`/employer/candidates/${candidateProfileId}`);
+
+    const notes = page.getByTestId("notes-section");
+    await expect(notes.getByTestId("empty-notes")).toBeVisible();
+    await notes.getByTestId("new-note-input").fill("Confirmed weekend availability");
+    await notes.getByTestId("add-note-btn").click();
+    await expect(notes.getByTestId("note-item")).toHaveText(/Confirmed weekend availability/);
+
+    const tags = page.getByTestId("tags-section");
+    await tags.getByTestId("tag-select").selectOption({ label: "Weekend availability" });
+    await tags.getByTestId("assign-tag-btn").click();
+    await expect(tags.getByTestId("tag-badge")).toContainText("Weekend availability");
+
+    const stage = page.getByTestId("stage-selector");
+    await stage.getByTestId("stage-select").selectOption("INTERVIEWING");
+    await stage.getByTestId("stage-update-btn").click();
+    await expect(stage.getByText("Current stage: INTERVIEWING")).toBeVisible();
+
+    await page.reload();
+    await expect(notes.getByTestId("note-item")).toContainText("Confirmed weekend availability");
+    await expect(tags.getByTestId("tag-badge")).toContainText("Weekend availability");
+    await expect(stage.getByTestId("stage-select")).toHaveValue("INTERVIEWING");
   });
 });
