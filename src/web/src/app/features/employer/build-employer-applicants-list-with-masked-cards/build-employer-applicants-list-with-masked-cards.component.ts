@@ -123,38 +123,13 @@ export class BuildEmployerApplicantsListWithMaskedCardsComponent implements OnIn
 
   ngOnInit(): void {
     const jobId = this.route.snapshot.paramMap.get('id') ?? '';
-    const orgId = this.getOrganisationId();
-
-    this.vm.update((v) => ({
-      ...v,
-      jobPostingId: jobId,
-      organisationId: orgId,
-    }));
-
+    this.vm.update((v) => ({ ...v, jobPostingId: jobId }));
     void this.loadApplicants();
-  }
-
-  getOrganisationId(): string {
-    const queryOrg = this.route.snapshot.queryParamMap.get('orgId');
-    if (queryOrg) return queryOrg;
-
-    try {
-      const session = localStorage.getItem('indiaworks_session');
-      if (session) {
-        const parsed = JSON.parse(session);
-        return (
-          parsed.organisationId ?? parsed.organisation_id ?? '11111111-1111-1111-1111-111111111111'
-        );
-      }
-    } catch {
-      // ignore
-    }
-    return '11111111-1111-1111-1111-111111111111';
   }
 
   async loadApplicants(): Promise<void> {
     const current = this.vm();
-    if (!current.jobPostingId || !current.organisationId) {
+    if (!current.jobPostingId) {
       return;
     }
 
@@ -166,7 +141,7 @@ export class BuildEmployerApplicantsListWithMaskedCardsComponent implements OnIn
     }));
 
     const variables: GetJobApplicantsVariables = {
-      organisationId: current.organisationId,
+      organisationId: this.route.snapshot.queryParamMap.get('orgId'),
       jobPostingId: current.jobPostingId,
       first: 50,
       status: current.selectedStatus !== 'ALL' ? current.selectedStatus : null,
@@ -178,7 +153,7 @@ export class BuildEmployerApplicantsListWithMaskedCardsComponent implements OnIn
         this.apollo.query<GetJobApplicantsResponse, GetJobApplicantsVariables>({
           query: GET_JOB_APPLICANTS_QUERY,
           variables,
-          fetchPolicy: 'network-only',
+          fetchPolicy: 'no-cache',
         }),
       );
 
@@ -191,6 +166,7 @@ export class BuildEmployerApplicantsListWithMaskedCardsComponent implements OnIn
       this.vm.update((v) => ({
         ...v,
         state: edges.length === 0 ? 'empty' : 'success',
+        organisationId: connection?.organisationId ?? '',
         edges,
         totalCount,
         accessStatus,
@@ -251,15 +227,9 @@ export class BuildEmployerApplicantsListWithMaskedCardsComponent implements OnIn
     this.vm.update((v) => ({ ...v, actionPending: true }));
 
     try {
-      if (this.isPaywallActive() || this.freeRemaining() <= 0) {
-        await this.router.navigate(['/employer/billing'], {
-          queryParams: { trigger: 'paywall', candidateId },
-        });
-      } else {
-        await this.router.navigate([
-          `/employer/jobs/${this.vm().jobPostingId}/applicants/${candidateId}`,
-        ]);
-      }
+      await this.router.navigate([
+        `/employer/jobs/${this.vm().jobPostingId}/applicants/${candidateId}`,
+      ]);
     } finally {
       this.vm.update((v) => ({ ...v, actionPending: false }));
     }

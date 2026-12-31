@@ -1,220 +1,79 @@
 <div class="detail-container">
-  <!-- Back button -->
-  <nav class="breadcrumb-nav">
-    <button class="btn-back" data-testid="back-btn" (click)="onBack()">
-      ← Back to Applicants List
-    </button>
-  </nav>
-
-  <!-- Loading State -->
-  @if (isLoading()) {
-    <div class="skeleton-wrapper" data-testid="loading-skeleton">
-      <div class="skeleton-header"></div>
-      <div class="skeleton-card"></div>
-      <div class="skeleton-card"></div>
-    </div>
+  @if (selection(); as route) {
+    <nav class="breadcrumb-nav" aria-label="Applicants">
+      <a class="btn-back" [routerLink]="['/employer/jobs', route.jobPostingId, 'applicants']">
+        ← Back to applicants
+      </a>
+    </nav>
   }
 
-  <!-- Error State -->
-  @if (isError()) {
-    <div class="error-wrapper" data-testid="error-state">
-      <div class="error-card">
-        <span class="error-icon"
-          ><svg
-            class="iw-svg-icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M18 6 6 18" />
-            <path d="m6 6 12 12" /></svg
-        ></span>
-        <div class="error-body">
-          <h3 class="error-title">Unable to process request</h3>
-          <p class="error-message">{{ vm().errorMessage }}</p>
-        </div>
-        <button class="btn-retry" data-testid="retry-btn" (click)="onRetry()">Retry</button>
-      </div>
+  @if (loading()) {
+    <p role="status" data-testid="loading-skeleton">Loading applicant…</p>
+  }
+  @if (error(); as message) {
+    <div class="card" data-testid="error-state">
+      <p role="alert">{{ message }}</p>
+      <button type="button" class="btn-unlock-cta" (click)="load()">Retry</button>
     </div>
   }
-
-  <!-- Success & Paywall View -->
-  @if (isSuccess() || isPaywall()) {
+  @if (applicant(); as profile) {
     <div class="profile-layout">
-      <!-- Main Profile Header -->
       <header class="profile-header">
         <div class="header-main">
-          <h1 class="candidate-name" data-testid="candidate-headline">
-            {{ candidate()?.displayName }}
-          </h1>
-          <div class="status-indicator">
-            @if (isUnlocked()) {
-              <span class="badge-unlocked" data-testid="unlocked-badge">✓ Contact Unlocked</span>
-            } @else {
-              <span class="badge-locked" data-testid="locked-badge"
-                ><svg
-                  class="iw-svg-icon"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                </svg>
-                Locked Profile</span
-              >
-            }
-          </div>
+          <h1 class="candidate-name" data-testid="candidate-headline">{{ profile.displayName }}</h1>
+          @if (profile.alreadyUnlocked) {
+            <span class="badge-unlocked" data-testid="unlocked-badge">Profile unlocked</span>
+          } @else {
+            <span class="badge-locked" data-testid="locked-badge">Profile locked</span>
+          }
         </div>
-
-        <!-- Quota Meter -->
-        <div class="quota-meter" data-testid="unlock-quota-meter">
-          <span class="meter-icon"
-            ><svg
-              class="iw-svg-icon"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" /></svg
-          ></span>
-          <div class="meter-content">
-            <span class="meter-label">Five-Free Unlock Quota:</span>
-            <span class="meter-value" data-testid="quota-status">
-              <strong>{{ freeUsed() }}</strong> of {{ freeLimit() }} used ({{ freeRemaining() }}
-              remaining)
-            </span>
-          </div>
+        <div class="quota-meter" data-testid="quota-status" aria-live="polite">
+          {{ profile.freeUsed }} of {{ profile.freeLimit }} lifetime free unlocks used ({{
+            profile.freeRemaining
+          }}
+          remaining)
         </div>
       </header>
 
-      <!-- Paywall Notice when limit reached -->
-      @if (isPaywall()) {
-        <aside class="paywall-banner" data-testid="paywall-banner">
-          <div class="paywall-content">
-            <span class="paywall-icon"
-              ><svg
-                class="iw-svg-icon"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path
-                  d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"
-                />
-                <path d="M12 9v4" />
-                <path d="M12 17h.01" /></svg
-            ></span>
-            <div class="paywall-text">
-              <h2 class="paywall-title">Monthly Free Unlock Limit Reached (PAYWALL_REQUIRED)</h2>
-              <p class="paywall-desc">
-                Your organisation has utilized all 5 free candidate reveals this period. Upgrade to
-                a paid subscription plan to unlock full verified candidate contact details.
-              </p>
-            </div>
+      @if (paywall()) {
+        <aside class="paywall-banner" data-testid="paywall-banner" aria-live="polite">
+          <div class="paywall-text">
+            <h2 class="paywall-title">Free unlocks used</h2>
+            <p class="paywall-desc">Choose a plan or add-on to unlock another applicant.</p>
           </div>
-          <button class="btn-upgrade" data-testid="upgrade-btn" (click)="onUpgrade()">
-            Upgrade Subscription Plan
-          </button>
+          <a
+            class="btn-upgrade"
+            data-testid="upgrade-btn"
+            routerLink="/employer/billing"
+            [queryParams]="{ trigger: 'paywall', candidateId: selection()?.candidateProfileId }"
+          >
+            View billing options
+          </a>
         </aside>
+      } @else if (!profile.alreadyUnlocked) {
+        <section class="card" aria-labelledby="unlock-heading" data-testid="masked-view">
+          <h2 class="card-title" id="unlock-heading">Unlock applicant profile</h2>
+          <p>
+            Unlock this profile to view the applicant’s name. Contact details require a separate
+            reveal.
+          </p>
+          <button
+            type="button"
+            class="btn-unlock-cta"
+            data-testid="unlock-profile-btn"
+            [disabled]="pending()"
+            (click)="unlock()"
+          >
+            {{
+              pending()
+                ? 'Unlocking…'
+                : profile.freeRemaining > 0
+                  ? 'Use one free unlock'
+                  : 'Check unlock access'
+            }}
+          </button>
+        </section>
       }
-
-      <!-- Contact Details Card -->
-      <section class="card contact-card" data-testid="contact-card">
-        <h2 class="card-title">Contact & Communication</h2>
-
-        @if (isUnlocked()) {
-          <div class="contact-details" data-testid="unlocked-details">
-            <div class="contact-item">
-              <span class="contact-label">Phone:</span>
-              <span class="contact-value" data-testid="contact-phone">{{
-                candidate()?.phone
-              }}</span>
-              <a [href]="'tel:' + candidate()?.phone" class="btn-action">Call</a>
-            </div>
-            <div class="contact-item">
-              <span class="contact-label">Email:</span>
-              <span class="contact-value" data-testid="contact-email">{{
-                candidate()?.email
-              }}</span>
-              <a [href]="'mailto:' + candidate()?.email" class="btn-action">Email</a>
-            </div>
-          </div>
-        } @else {
-          <div class="contact-masked-view" data-testid="masked-view">
-            <div class="masked-field">
-              <span class="field-label">Phone:</span>
-              <span class="masked-placeholder" data-testid="masked-phone">••••••••••</span>
-            </div>
-            <div class="masked-field">
-              <span class="field-label">Email:</span>
-              <span class="masked-placeholder" data-testid="masked-email">••••••••••••••••</span>
-            </div>
-
-            <div class="unlock-prompt">
-              <p class="unlock-desc">
-                Unlock this candidate profile to access direct phone, email, and resume attachment.
-              </p>
-              <button
-                class="btn-unlock-cta"
-                data-testid="unlock-profile-btn"
-                [disabled]="isActionPending()"
-                (click)="onUnlockCandidate()"
-              >
-                @if (freeRemaining() > 0) {
-                  Unlock Profile (Uses 1 of {{ freeRemaining() }} Free)
-                } @else {
-                  Unlock Profile (Upgrade Required)
-                }
-              </button>
-            </div>
-          </div>
-        }
-      </section>
-
-      <!-- Candidate Background Overview -->
-      <section class="card overview-card">
-        <h2 class="card-title">Professional Background</h2>
-        <div class="overview-grid">
-          <div class="overview-item">
-            <span class="item-label">Experience:</span>
-            <span class="item-value">{{ candidate()?.experienceYears }} Years</span>
-          </div>
-          <div class="overview-item">
-            <span class="item-label">Education:</span>
-            <span class="item-value">{{ candidate()?.highestEducation }}</span>
-          </div>
-          <div class="overview-item">
-            <span class="item-label">Location:</span>
-            <span class="item-value">{{ candidate()?.currentCity }}</span>
-          </div>
-        </div>
-
-        <div class="skills-box">
-          <span class="skills-label">Skills & Competencies:</span>
-          <div class="skills-tags">
-            @for (skill of candidate()?.skills; track skill) {
-              <span class="skill-tag">{{ skill }}</span>
-            }
-          </div>
-        </div>
-      </section>
     </div>
   }
 </div>

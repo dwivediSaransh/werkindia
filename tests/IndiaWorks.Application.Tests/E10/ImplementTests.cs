@@ -211,7 +211,7 @@ public sealed class ImplementTests
     }
 
     [Fact]
-    public async Task QueryApplicants_CandidateUnlocked_RevealsContactAndDisplayName()
+    public async Task QueryApplicants_CandidateUnlocked_ReportsAccessAndKeepsListMasked()
     {
         var orgId = Guid.NewGuid();
         var jobId = Guid.NewGuid();
@@ -241,9 +241,9 @@ public sealed class ImplementTests
         Assert.Single(result.Items);
         var item = result.Items[0];
         Assert.True(item.Candidate.AlreadyUnlocked);
-        Assert.Equal("+919876543210", item.Candidate.ContactPhone);
-        Assert.Equal("priya@example.com", item.Candidate.ContactEmail);
-        Assert.Equal("Priya Sharma", item.Candidate.DisplayName);
+        Assert.Null(item.Candidate.ContactPhone);
+        Assert.Null(item.Candidate.ContactEmail);
+        Assert.StartsWith("Candidate ", item.Candidate.DisplayName);
     }
 
     [Fact]

@@ -9,7 +9,8 @@ public sealed record ProvisionCandidateUnlockRequest(
     Guid OrganisationId,
     Guid CallerUserId,
     Guid CandidateProfileId,
-    string? IdempotencyKey = null);
+    string? IdempotencyKey = null,
+    bool InitializeLifetimeAllowance = false);
 
 /// <summary>
 /// Result of provisioning a candidate unlock.

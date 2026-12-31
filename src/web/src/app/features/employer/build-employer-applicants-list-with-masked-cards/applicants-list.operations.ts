@@ -12,8 +12,6 @@ export interface MaskedCandidateCardDto {
   id: string;
   displayName: string;
   alreadyUnlocked: boolean;
-  contactPhone: string | null;
-  contactEmail: string | null;
   relationshipStage: string;
   notesCount: number;
   tags: string[];
@@ -42,6 +40,7 @@ export interface PageInfoDto {
 }
 
 export interface JobApplicantConnectionDto {
+  organisationId: string;
   edges: JobApplicantEdgeDto[];
   pageInfo: PageInfoDto;
   totalCount: number;
@@ -53,7 +52,7 @@ export interface GetJobApplicantsResponse {
 }
 
 export interface GetJobApplicantsVariables {
-  organisationId: string;
+  organisationId?: string | null;
   jobPostingId: string;
   first?: number;
   after?: string | null;
@@ -63,7 +62,7 @@ export interface GetJobApplicantsVariables {
 
 export const GET_JOB_APPLICANTS_QUERY = gql`
   query GetJobApplicants(
-    $organisationId: UUID!
+    $organisationId: UUID
     $jobPostingId: UUID!
     $first: Int
     $after: String
@@ -78,6 +77,7 @@ export const GET_JOB_APPLICANTS_QUERY = gql`
       status: $status
       stage: $stage
     ) {
+      organisationId
       totalCount
       pageInfo {
         hasNextPage
@@ -101,8 +101,6 @@ export const GET_JOB_APPLICANTS_QUERY = gql`
           id
           displayName
           alreadyUnlocked
-          contactPhone
-          contactEmail
           relationshipStage
           notesCount
           tags

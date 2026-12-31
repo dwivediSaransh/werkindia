@@ -26,6 +26,9 @@ public interface IOrganisationCommercialAccessStateRepository
         Guid organisationId,
         CancellationToken cancellationToken = default);
 
+    Task<OrganisationCommercialAccessState> InitializeLifetimeAllowanceAsync(
+        Guid organisationId, CancellationToken cancellationToken);
+
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
 }
 

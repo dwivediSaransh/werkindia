@@ -99,9 +99,11 @@ type Query {
   ): CandidateApplicationsListPayload! @cost(weight: "10")
   "Retrieves the full lifecycle audit timeline and requirement answers for a job application."
   applicationTimeline(applicationId: UUID!): ApplicationDetailTimelinePayload! @cost(weight: "10")
+  jobApplicantAccess(jobPostingId: UUID!, candidateProfileId: UUID!): ApplicantUnlockAccess!
+    @cost(weight: "10")
   jobApplicantsV7(
-    organisationId: UUID!
     jobPostingId: UUID!
+    organisationId: UUID
     first: Int! = 20
     after: String
     status: String
@@ -157,6 +159,10 @@ type Mutation {
   inviteMember(input: InviteMemberInput!): InviteMemberResult! @cost(weight: "10")
   acceptInvitation(input: AcceptInvitationInput!): AcceptInvitationResult! @cost(weight: "10")
   revokeInvitation(input: RevokeInvitationInput!): RevokeInvitationResult! @cost(weight: "10")
+  unlockJobApplicant(
+    jobPostingId: UUID!
+    candidateProfileId: UUID!
+  ): ProvisionCandidateUnlockResult! @cost(weight: "10")
   unlockCandidateProfile(input: UnlockCandidateProfileInput!): UnlockCandidateProfileResult!
     @cost(weight: "10")
   "Creates a checkout session for a subscription plan."
@@ -798,7 +804,17 @@ type JobAlertType {
   updatedAt: DateTime!
 }
 
+type ApplicantUnlockAccess {
+  candidateProfileId: UUID!
+  displayName: String!
+  alreadyUnlocked: Boolean!
+  freeLimit: Int!
+  freeUsed: Int!
+  freeRemaining: Int!
+}
+
 type JobApplicantConnectionV7 {
+  organisationId: UUID!
   edges: [JobApplicantEdgeV7!]!
   pageInfo: PageInfoDto!
   totalCount: Int!
@@ -1519,6 +1535,17 @@ type TaxonomyVersionSummary {
   releaseNotes: String
   effectiveFrom: DateTime
   createdAt: DateTime
+}
+
+type ProvisionCandidateUnlockResult {
+  success: Boolean!
+  accessSource: String!
+  freeLimit: Int!
+  freeUsed: Int!
+  freeRemaining: Int!
+  paywallRequired: Boolean!
+  errorCode: String
+  errorMessage: String
 }
 
 type UnlockCandidateProfileResult {

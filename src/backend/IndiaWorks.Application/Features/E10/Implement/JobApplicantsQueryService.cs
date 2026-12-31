@@ -125,42 +125,13 @@ public sealed class JobApplicantsQueryService : IJobApplicantsQueryService
         // 2. Fetch existing CRM relationships for this organisation and candidates
         var relationships = await _repository.GetRelationshipsAsync(request.OrganisationId, candidateProfileIds, ct);
 
-        // 3. For unlocked candidates only, load user account login identifiers (contact phone/email)
-        var unlockedUserAccountIds = pagedApps
-            .Where(a => unlockSet.Contains(a.CandidateProfileId) && a.CandidateProfile != null)
-            .Select(a => a.CandidateProfile!.UserAccountId)
-            .Distinct()
-            .ToList();
-
-        var userAccountMap = unlockedUserAccountIds.Count > 0
-            ? await _repository.GetUserContactDetailsAsync(unlockedUserAccountIds, ct)
-            : new Dictionary<Guid, (string? Phone, string? Email)>();
-
-        // 4. Map to DTOs applying strict masking rules
+        // Applicant list identities and contacts stay masked. Candidate-specific access is
+        // confirmed in the detail view, and contacts have a separate consent and audit flow.
         var items = new List<JobApplicantItemDto>(pagedApps.Count);
         foreach (var app in pagedApps)
         {
             var isUnlocked = unlockSet.Contains(app.CandidateProfileId);
             relationships.TryGetValue(app.CandidateProfileId, out var rel);
-
-            string displayName;
-            string? contactPhone = null;
-            string? contactEmail = null;
-
-            if (isUnlocked)
-            {
-                displayName = app.CandidateProfile?.DisplayName ?? $"Candidate {app.CandidateProfileId.ToString()[..8]}";
-                if (app.CandidateProfile != null && userAccountMap.TryGetValue(app.CandidateProfile.UserAccountId, out var contact))
-                {
-                    contactPhone = contact.Phone;
-                    contactEmail = contact.Email;
-                }
-            }
-            else
-            {
-                // Masked: no raw contact info is revealed
-                displayName = $"Candidate {app.CandidateProfileId.ToString()[..8]}";
-            }
 
             var stage = rel?.Stage ?? RelationshipStage.New;
             var notesCount = rel?.Notes.Count ?? 0;
@@ -178,10 +149,10 @@ public sealed class JobApplicantsQueryService : IJobApplicantsQueryService
 
             var candidateCard = new MaskedCandidateCardDto(
                 CandidateProfileId: app.CandidateProfileId,
-                DisplayName: displayName,
+                DisplayName: $"Candidate {app.CandidateProfileId.ToString()[..8]}",
                 AlreadyUnlocked: isUnlocked,
-                ContactPhone: contactPhone,
-                ContactEmail: contactEmail,
+                ContactPhone: null,
+                ContactEmail: null,
                 RelationshipStage: stage,
                 NotesCount: notesCount,
                 Tags: tags);

@@ -6,6 +6,8 @@ namespace IndiaWorks.Domain.E04;
 /// </summary>
 public sealed class OrganisationCommercialAccessState
 {
+    public const int LifetimeFreeUnlockLimit = 5;
+
     public Guid Id { get; private set; }
     public Guid OrganisationId { get; private set; }
     public int FreeCandidateUnlockLimit { get; private set; }

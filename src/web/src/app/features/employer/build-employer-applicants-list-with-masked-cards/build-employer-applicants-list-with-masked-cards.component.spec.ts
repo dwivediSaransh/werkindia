@@ -8,6 +8,7 @@ import { JobApplicantConnectionDto } from './applicants-list.operations';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 const mockApplicantsConnection: JobApplicantConnectionDto = {
+  organisationId: 'org-999',
   totalCount: 2,
   pageInfo: {
     hasNextPage: false,
@@ -32,8 +33,7 @@ const mockApplicantsConnection: JobApplicantConnectionDto = {
         id: 'cand-001',
         displayName: 'Candidate cand-001',
         alreadyUnlocked: false,
-        contactPhone: null,
-        contactEmail: null,
+
         relationshipStage: 'NEW',
         notesCount: 0,
         tags: ['Immediate Joiner'],
@@ -53,10 +53,9 @@ const mockApplicantsConnection: JobApplicantConnectionDto = {
       status: 'Shortlisted',
       candidate: {
         id: 'cand-002',
-        displayName: 'Ravi Verma',
+        displayName: 'Candidate cand-002',
         alreadyUnlocked: true,
-        contactPhone: '+919876543210',
-        contactEmail: 'ravi@example.com',
+
         relationshipStage: 'INTERVIEWING',
         notesCount: 2,
         tags: ['Verified', 'Experienced'],
@@ -151,23 +150,21 @@ describe('BuildEmployerApplicantsListWithMaskedCardsComponent', () => {
     const card1Name = cards[0].querySelector('[data-testid="candidate-name"]');
     expect(card1Name.textContent).toContain('Candidate cand-001');
 
-    const maskedPhone = cards[0].querySelector('[data-testid="masked-phone"]');
-    expect(maskedPhone).not.toBeNull();
-    expect(maskedPhone.textContent).toContain('••••••••••');
+    expect(cards[0].querySelector('[data-testid="masked-contacts"]')).not.toBeNull();
 
     const unlockBtn = cards[0].querySelector('[data-testid="unlock-btn"]');
     expect(unlockBtn).not.toBeNull();
-    expect(unlockBtn.textContent).toContain('Unlock Profile');
+    expect(unlockBtn.textContent).toContain('Unlock profile');
 
     // Card 2: Unlocked
     const card2Name = cards[1].querySelector('[data-testid="candidate-name"]');
-    expect(card2Name.textContent).toContain('Ravi Verma');
+    expect(card2Name.textContent).toContain('Candidate cand-002');
 
     const unlockedIndicator = cards[1].querySelector('[data-testid="unlocked-indicator"]');
     expect(unlockedIndicator).not.toBeNull();
 
     const contactPhone = cards[1].querySelector('[data-testid="contact-phone"]');
-    expect(contactPhone.textContent).toContain('+919876543210');
+    expect(contactPhone).toBeNull();
   });
 
   it('renders empty state when no applicants match', async () => {
@@ -252,7 +249,7 @@ describe('BuildEmployerApplicantsListWithMaskedCardsComponent', () => {
     fixture.detectChanges();
   });
 
-  it('navigates to billing paywall when unlock clicked with active paywall', async () => {
+  it('opens the selected profile even when the free allowance is exhausted', async () => {
     const navigateSpy = vi.spyOn(router, 'navigate');
 
     fixture.detectChanges();
@@ -279,9 +276,7 @@ describe('BuildEmployerApplicantsListWithMaskedCardsComponent', () => {
     expect(paywallAlert).not.toBeNull();
 
     await component.onUnlockCandidate('cand-001');
-    expect(navigateSpy).toHaveBeenCalledWith(['/employer/billing'], {
-      queryParams: { trigger: 'paywall', candidateId: 'cand-001' },
-    });
+    expect(navigateSpy).toHaveBeenCalledWith(['/employer/jobs/job-123/applicants/cand-001']);
   });
 
   it('is responsive and maintains control visibility on 390px mobile view', async () => {

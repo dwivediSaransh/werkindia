@@ -480,6 +480,9 @@ public class FakeOrganisationCandidateUnlockRepository : IOrganisationCandidateU
 
 public class FakeOrganisationCommercialAccessStateRepository : IOrganisationCommercialAccessStateRepository
 {
+    public Task<OrganisationCommercialAccessState> InitializeLifetimeAllowanceAsync(Guid organisationId, CancellationToken ct)
+        => throw new NotSupportedException();
+
     public OrganisationCommercialAccessState? AccessState;
 
     public void SetAccessState(OrganisationCommercialAccessState state) => AccessState = state;

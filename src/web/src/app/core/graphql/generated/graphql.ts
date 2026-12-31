@@ -784,6 +784,37 @@ export type AcceptJobOfferMutation = {
   };
 };
 
+export type ApplicantUnlockAccessQueryVariables = Exact<{
+  jobPostingId: string;
+  candidateProfileId: string;
+}>;
+
+export type ApplicantUnlockAccessQuery = {
+  jobApplicantAccess: {
+    displayName: string;
+    alreadyUnlocked: boolean;
+    freeLimit: number;
+    freeUsed: number;
+    freeRemaining: number;
+  };
+};
+
+export type UnlockJobApplicantMutationVariables = Exact<{
+  jobPostingId: string;
+  candidateProfileId: string;
+}>;
+
+export type UnlockJobApplicantMutation = {
+  unlockJobApplicant: {
+    success: boolean;
+    freeLimit: number;
+    freeUsed: number;
+    freeRemaining: number;
+    paywallRequired: boolean;
+    errorCode: string | null;
+  };
+};
+
 export const JobOfferWorkspaceFieldsFragmentDoc = {
   kind: 'Document',
   definitions: [
@@ -2697,3 +2728,122 @@ export const AcceptJobOfferDocument = {
     },
   ],
 } as unknown as DocumentNode<AcceptJobOfferMutation, AcceptJobOfferMutationVariables>;
+export const ApplicantUnlockAccessDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'ApplicantUnlockAccess' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'jobPostingId' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'candidateProfileId' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'jobApplicantAccess' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'jobPostingId' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'jobPostingId' } },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'candidateProfileId' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'candidateProfileId' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'displayName' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'alreadyUnlocked' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'freeLimit' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'freeUsed' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'freeRemaining' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<ApplicantUnlockAccessQuery, ApplicantUnlockAccessQueryVariables>;
+export const UnlockJobApplicantDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'mutation',
+      name: { kind: 'Name', value: 'UnlockJobApplicant' },
+      variableDefinitions: [
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'jobPostingId' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
+          },
+        },
+        {
+          kind: 'VariableDefinition',
+          variable: { kind: 'Variable', name: { kind: 'Name', value: 'candidateProfileId' } },
+          type: {
+            kind: 'NonNullType',
+            type: { kind: 'NamedType', name: { kind: 'Name', value: 'UUID' } },
+          },
+        },
+      ],
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'unlockJobApplicant' },
+            arguments: [
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'jobPostingId' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'jobPostingId' } },
+              },
+              {
+                kind: 'Argument',
+                name: { kind: 'Name', value: 'candidateProfileId' },
+                value: { kind: 'Variable', name: { kind: 'Name', value: 'candidateProfileId' } },
+              },
+            ],
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'success' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'freeLimit' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'freeUsed' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'freeRemaining' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'paywallRequired' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'errorCode' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<UnlockJobApplicantMutation, UnlockJobApplicantMutationVariables>;
