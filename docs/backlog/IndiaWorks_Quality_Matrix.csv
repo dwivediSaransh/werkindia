@@ -277,7 +277,7 @@ IW8-275,Sprint 14,EP-15,P0,Data/Seed,Data Agent,docs/sprints/Sprint_14/agent-pac
 IW8-276,Sprint 14,EP-15,P0,Platform,Backend Agent,docs/sprints/Sprint_14/agent-packages/IW8-276.md,DONE,PASS,8,4,5,
 IW8-277,Sprint 14,EP-15,P0,Architecture,Tech Lead Agent,docs/sprints/Sprint_14/agent-packages/IW8-277.md,BLOCKED,PASS,8,4,5,
 IW8-278,Sprint 14,EP-15,P0,Testing,QA/Automation Agent,docs/sprints/Sprint_14/agent-packages/IW8-278.md,BLOCKED,PASS,8,4,5,
-IW8-279,Sprint 0,Toolchain maintenance,P1,backend,codex-owner-directed-net11,docs/evidence/iw8-279/dotnet11-migration.md,BLOCKED,,,,,Review package quality fields
+IW8-279,Sprint 0,Toolchain maintenance,P1,backend,codex-owner-directed-net11,docs/evidence/iw8-279/dotnet11-migration.md,DONE,,,,,Review package quality fields
 IW8-280,Sprint 14,EP-15,P0,Deployment / SQL Server,Junior DevOps Developer,docs/sprints/Sprint_14/agent-packages/IW8-280.md,TODO,PASS,5,4,4,
 IW8-281,Sprint 14,EP-15,P0,Authentication / Employer,Junior Full-Stack Developer,docs/sprints/Sprint_14/agent-packages/IW8-281.md,TODO,PASS,5,4,3,
 IW8-282,Sprint 14,EP-15,P0,Authentication / Candidate,Junior Full-Stack Developer,docs/sprints/Sprint_14/agent-packages/IW8-282.md,TODO,PASS,5,4,4,
