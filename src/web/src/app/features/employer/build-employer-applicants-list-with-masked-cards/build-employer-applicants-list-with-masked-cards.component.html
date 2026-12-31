@@ -34,7 +34,7 @@
           ></span>
           <div class="alert-body">
             <strong>Free unlock limit reached.</strong>
-            <span>Upgrade your subscription plan to unlock full candidate contact details.</span>
+            <span>Eligible paid access can unlock additional profiles.</span>
           </div>
           <button
             class="btn-upgrade"
@@ -228,93 +228,10 @@
             </div>
           }
 
-          <!-- Contact Details (Masked vs Unlocked) -->
           <div class="contact-box" data-testid="contact-box">
-            @if (edge.candidate.alreadyUnlocked) {
-              <div class="contact-unlocked" data-testid="unlocked-contacts">
-                @if (edge.candidate.contactPhone) {
-                  <div class="contact-line">
-                    <span class="contact-icon"
-                      ><svg
-                        class="iw-svg-icon"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"
-                        /></svg
-                    ></span>
-                    <span class="contact-value" data-testid="contact-phone">{{
-                      edge.candidate.contactPhone
-                    }}</span>
-                  </div>
-                }
-                @if (edge.candidate.contactEmail) {
-                  <div class="contact-line">
-                    <span class="contact-icon"
-                      ><svg
-                        class="iw-svg-icon"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                      >
-                        <rect width="20" height="16" x="2" y="4" rx="2" />
-                        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg
-                    ></span>
-                    <span class="contact-value" data-testid="contact-email">{{
-                      edge.candidate.contactEmail
-                    }}</span>
-                  </div>
-                }
-              </div>
-            } @else {
-              <div class="contact-masked" data-testid="masked-contacts">
-                <div class="masked-line">
-                  <span class="lock-icon"
-                    ><svg
-                      class="iw-svg-icon"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
-                      <path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg
-                  ></span>
-                  <span class="masked-value" data-testid="masked-phone">••••••••••</span>
-                </div>
-                <div class="masked-line">
-                  <span class="lock-icon"
-                    ><svg
-                      class="iw-svg-icon"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      aria-hidden="true"
-                    >
-                      <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
-                      <path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg
-                  ></span>
-                  <span class="masked-value" data-testid="masked-email">••••••••••••••••</span>
-                </div>
-                <span class="masked-hint">Contact details masked until profile unlock</span>
-              </div>
-            }
+            <div class="contact-masked" data-testid="masked-contacts">
+              <span class="masked-hint">Contact details require a separate reveal.</span>
+            </div>
           </div>
 
           <!-- Screening answers summary -->
@@ -347,20 +264,14 @@
                 >Offers</a
               >
             }
-            @if (!edge.candidate.alreadyUnlocked) {
-              <button
-                class="btn-unlock"
-                data-testid="unlock-btn"
-                [disabled]="isActionPending()"
-                (click)="onUnlockCandidate(edge.candidate.id)"
-              >
-                @if (isPaywallActive() || freeRemaining() <= 0) {
-                  Upgrade to Unlock
-                } @else {
-                  Unlock Profile (Free)
-                }
-              </button>
-            }
+            <button
+              class="btn-unlock"
+              data-testid="unlock-btn"
+              [disabled]="isActionPending()"
+              (click)="onUnlockCandidate(edge.candidate.id)"
+            >
+              {{ edge.candidate.alreadyUnlocked ? 'Open profile' : 'Unlock profile' }}
+            </button>
             <button
               class="btn-details"
               data-testid="view-details-btn"

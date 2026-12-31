@@ -45,6 +45,22 @@ public sealed class EfOrganisationCommercialAccessStateRepository(AppDbContext d
             .FirstOrDefaultAsync(s => s.OrganisationId == organisationId, cancellationToken);
     }
 
+    public async Task<OrganisationCommercialAccessState> InitializeLifetimeAllowanceAsync(
+        Guid organisationId, CancellationToken cancellationToken)
+    {
+        // The serializable decision holds the quota key (or its missing-key range) before provisioning.
+        var used = await dbContext.OrganisationCandidateUnlocks.CountAsync(
+            row => row.OrganisationId == organisationId && row.Source == UnlockSource.FreeAllowance,
+            cancellationToken);
+        var state = OrganisationCommercialAccessState.Create(
+            organisationId, OrganisationCommercialAccessState.LifetimeFreeUnlockLimit, ResetCadence.None);
+        state.SetProvisioned();
+        for (var index = 0; index < used; index++)
+            state.IncrementUsed();
+        dbContext.OrganisationCommercialAccessStates.Add(state);
+        return state;
+    }
+
     public async Task SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         await dbContext.SaveChangesAsync(cancellationToken);

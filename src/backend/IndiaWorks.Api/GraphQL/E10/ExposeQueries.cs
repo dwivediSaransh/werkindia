@@ -5,6 +5,8 @@ using System.Threading.Tasks;
 using HotChocolate;
 using HotChocolate.Types;
 using IndiaWorks.Api.GraphQL.E04.Types;
+using IndiaWorks.Application.Features.E02.Implement;
+using IndiaWorks.Domain.E04;
 using IndiaWorks.Api.GraphQL.E10.Types;
 using IndiaWorks.Application.Features.E04.Implement;
 using IndiaWorks.Application.Features.E04.Provision;
@@ -16,34 +18,33 @@ namespace IndiaWorks.Api.GraphQL.E10;
 public sealed class JobApplicantQueries
 {
     public async Task<JobApplicantConnectionV7> JobApplicantsV7(
-        Guid organisationId,
         Guid jobPostingId,
+        Guid? organisationId = null,
         int first = 20,
         string? after = null,
         string? status = null,
         string? stage = null,
         [Service] IJobApplicantsQueryService applicantsService = default!,
         [Service] IOrganisationCommercialAccessStateRepository accessStateRepository = default!,
+        [Service] IHttpContextAccessor context = default!,
+        [Service] IOrganisationMembershipRepository memberships = default!,
+        [Service] ApplicantUnlockService applicantAccess = default!,
         CancellationToken ct = default)
     {
-        if (organisationId == Guid.Empty)
+        var jobOrganisationId = await ApplicantUnlockOperation.RunAsync(context, async actor =>
         {
-            throw new GraphQLException(ErrorBuilder.New()
-                .SetMessage("OrganisationId is required.")
-                .SetCode("VALIDATION_FAILED")
-                .Build());
-        }
+            if (!organisationId.HasValue)
+                return await applicantAccess.RequireRecruitingOrganisationAsync(actor, jobPostingId, ct);
 
-        if (jobPostingId == Guid.Empty)
-        {
-            throw new GraphQLException(ErrorBuilder.New()
-                .SetMessage("JobPostingId is required.")
-                .SetCode("VALIDATION_FAILED")
-                .Build());
-        }
+            var membership = await memberships.GetAsync(organisationId.Value, actor, ct);
+            if (membership?.CanManageJobs() != true)
+                throw new ApplicantAccessException("FORBIDDEN", "Recruiting access to the organisation is required.");
+
+            return organisationId.Value;
+        });
 
         var request = new JobApplicantsQueryRequest(
-            OrganisationId: organisationId,
+            OrganisationId: jobOrganisationId,
             JobPostingId: jobPostingId,
             First: first,
             After: after,
@@ -62,8 +63,8 @@ public sealed class JobApplicantQueries
         }
 
         // Fetch commercial access state for organisation
-        var accessState = await accessStateRepository.GetByOrganisationIdAsync(organisationId, ct);
-        var freeLimit = accessState?.FreeCandidateUnlockLimit ?? 5;
+        var accessState = await accessStateRepository.GetByOrganisationIdAsync(jobOrganisationId, ct);
+        var freeLimit = accessState?.FreeCandidateUnlockLimit ?? OrganisationCommercialAccessState.LifetimeFreeUnlockLimit;
         var freeUsed = accessState?.FreeCandidateUnlockUsed ?? 0;
         var freeRemaining = Math.Max(0, freeLimit - freeUsed);
         var paywallActive = freeRemaining <= 0;
@@ -132,7 +133,8 @@ public sealed class JobApplicantQueries
             Edges: edges,
             PageInfo: pageInfo,
             TotalCount: queryResult.TotalCount,
-            AccessStatus: accessStatusResult
+            AccessStatus: accessStatusResult,
+            OrganisationId: jobOrganisationId
         );
     }
 }

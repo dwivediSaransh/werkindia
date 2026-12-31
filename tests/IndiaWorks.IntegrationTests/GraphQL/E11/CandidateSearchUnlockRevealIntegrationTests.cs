@@ -796,6 +796,9 @@ public sealed class CandidateSearchUnlockRevealIntegrationTests : IClassFixture<
 
     private sealed class FakeOrganisationCommercialAccessStateRepository : IOrganisationCommercialAccessStateRepository
     {
+        public Task<OrganisationCommercialAccessState> InitializeLifetimeAllowanceAsync(Guid organisationId, CancellationToken ct)
+            => throw new NotSupportedException();
+
         private readonly Dictionary<Guid, OrganisationCommercialAccessState> _states = new();
 
         public void Clear() => _states.Clear();

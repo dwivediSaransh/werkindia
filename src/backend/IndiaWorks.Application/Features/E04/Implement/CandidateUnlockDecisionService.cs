@@ -77,6 +77,10 @@ public sealed class CandidateUnlockDecisionService
             var accessState = await _organisationCommercialAccessStateRepository.GetByOrganisationIdAsync(
                 request.OrganisationId,
                 cancellationToken);
+            if (accessState is null && request.InitializeLifetimeAllowance)
+                accessState = await _organisationCommercialAccessStateRepository.InitializeLifetimeAllowanceAsync(
+                    request.OrganisationId, cancellationToken);
+
             var existingUnlock = await _organisationCandidateUnlockRepository.GetByOrganisationAndCandidateAsync(
                 request.OrganisationId,
                 request.CandidateProfileId,
@@ -84,6 +88,8 @@ public sealed class CandidateUnlockDecisionService
 
             if (existingUnlock is not null)
             {
+                if (request.InitializeLifetimeAllowance)
+                    await _organisationCommercialAccessStateRepository.SaveChangesAsync(cancellationToken);
                 scope.Complete();
                 return new ProvisionCandidateUnlockResult(
                     Success: true,

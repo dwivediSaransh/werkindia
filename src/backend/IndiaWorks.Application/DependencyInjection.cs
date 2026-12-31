@@ -85,6 +85,7 @@ public static class DependencyInjection
         services.AddScoped<IndiaWorks.Application.Features.E13.MarketplaceReport.MarketplaceReportWorkflowService>();
         services.AddScoped<IndiaWorks.Application.Features.E10.Implement.IJobApplicantsQueryService, IndiaWorks.Application.Features.E10.Implement.JobApplicantsQueryService>();
         services.AddScoped<IndiaWorks.Application.Features.E10.Implement.JobApplicantsQueryService>();
+        services.AddScoped<IndiaWorks.Application.Features.E10.Implement.ApplicantUnlockService>();
         services.AddScoped<IndiaWorks.Application.Features.E10.Implement.IRecruitingRelationshipStageService, IndiaWorks.Application.Features.E10.Implement.RecruitingRelationshipStageService>();
         services.AddScoped<IndiaWorks.Application.Features.E10.Implement.RecruitingRelationshipStageService>();
         services.AddScoped<IndiaWorks.Application.Features.E10.Implement.IRecruiterOwnerAssignmentService, IndiaWorks.Application.Features.E10.Implement.RecruiterOwnerAssignmentService>();

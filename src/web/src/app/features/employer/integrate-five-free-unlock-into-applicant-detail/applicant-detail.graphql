@@ -1,0 +1,20 @@
+query ApplicantUnlockAccess($jobPostingId: UUID!, $candidateProfileId: UUID!) {
+  jobApplicantAccess(jobPostingId: $jobPostingId, candidateProfileId: $candidateProfileId) {
+    displayName
+    alreadyUnlocked
+    freeLimit
+    freeUsed
+    freeRemaining
+  }
+}
+
+mutation UnlockJobApplicant($jobPostingId: UUID!, $candidateProfileId: UUID!) {
+  unlockJobApplicant(jobPostingId: $jobPostingId, candidateProfileId: $candidateProfileId) {
+    success
+    freeLimit
+    freeUsed
+    freeRemaining
+    paywallRequired
+    errorCode
+  }
+}

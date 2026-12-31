@@ -41,5 +41,6 @@ public sealed record JobApplicantConnectionV7(
     IReadOnlyList<JobApplicantEdgeV7> Edges,
     PageInfoDto PageInfo,
     int TotalCount,
-    CandidateAccessStatusResult AccessStatus
+    CandidateAccessStatusResult AccessStatus,
+    Guid OrganisationId
 );

@@ -64,6 +64,7 @@ async function stubEmployerApplicantCrmBackend(
         body: JSON.stringify({
           data: {
             jobApplicantsV7: {
+              organisationId: EMPLOYER_ORG_ID,
               edges: applicants.map((applicant, index) => ({
                 cursor: String(index), applicationId: applicant.id,
                 appliedAt: "2026-01-01T00:00:00Z", status: "Applied", requirementAnswers: [],
@@ -81,36 +82,25 @@ async function stubEmployerApplicantCrmBackend(
       });
     }
 
-    // 2. Mutation: Unlock Candidate
-    if (query.includes("unlockCandidate")) {
-      if (unlockCount >= 5) {
+    if (postData?.operationName === "ApplicantUnlockAccess" || postData?.operationName === "UnlockJobApplicant") {
+      const applicant = generateMockApplicants(10, unlockCount).find(item => item.candidateProfileId === variables.candidateProfileId);
+      if (variables.jobPostingId !== JOB_ID || !applicant)
+        return route.fulfill({ json: { errors: [{ message: "Applicant not found" }] } });
+      if (postData.operationName === "ApplicantUnlockAccess") {
         return route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify({
-            errors: [
-              {
-                message: "Free unlock allowance exhausted. Upgrade to unlock more candidates.",
-                extensions: { code: "PAYWALL_REQUIRED" },
-              },
-            ],
-          }),
+          json: { data: { jobApplicantAccess: {
+            displayName: applicant.displayName, alreadyUnlocked: applicant.isUnlocked,
+            freeLimit: 5, freeUsed: unlockCount, freeRemaining: 5 - unlockCount,
+          } } },
         });
       }
-
-      unlockCount++;
+      const paywallRequired = !applicant.isUnlocked && unlockCount === 5;
+      if (!paywallRequired && !applicant.isUnlocked) unlockCount++;
       return route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          data: {
-            unlockCandidate: {
-              success: true,
-              candidateProfileId: variables.candidateProfileId,
-              freeUnlocksRemaining: Math.max(0, 5 - unlockCount),
-            },
-          },
-        }),
+        json: { data: { unlockJobApplicant: {
+          success: !paywallRequired, paywallRequired, errorCode: paywallRequired ? "PAYWALL_REQUIRED" : null,
+          freeLimit: 5, freeUsed: unlockCount, freeRemaining: 5 - unlockCount,
+        } } },
       });
     }
 
@@ -356,7 +346,10 @@ test.describe("Employer Applicant & CRM Funnel", () => {
     await expect(page.getByTestId("unlocked-indicator")).toHaveCount(5);
     const sixthCard = cards.nth(5);
     await expect(sixthCard.getByTestId("masked-contacts")).toBeVisible();
-    await sixthCard.getByRole("button", { name: "Upgrade to Unlock" }).click();
+    await sixthCard.getByRole("button", { name: "Unlock profile" }).click();
+    await page.getByTestId("unlock-profile-btn").click();
+    await expect(page.getByTestId("paywall-banner")).toBeVisible();
+    await page.getByTestId("upgrade-btn").click();
     await expect(page).toHaveURL(/\/employer\/billing(?:\?|$)/);
   });
 

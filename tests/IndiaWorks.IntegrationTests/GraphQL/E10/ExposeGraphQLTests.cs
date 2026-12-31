@@ -613,6 +613,9 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
 
     private sealed class FakeAccessStateRepository : IOrganisationCommercialAccessStateRepository
     {
+        public Task<OrganisationCommercialAccessState> InitializeLifetimeAllowanceAsync(Guid organisationId, CancellationToken ct)
+            => throw new NotSupportedException();
+
         public readonly Dictionary<Guid, OrganisationCommercialAccessState> AccessStates = new();
 
         public Task<OrganisationCommercialAccessState?> GetByOrganisationIdAsync(Guid organisationId, CancellationToken cancellationToken = default)

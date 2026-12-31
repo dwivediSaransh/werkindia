@@ -171,6 +171,8 @@ builder.Services
         .AddTypeExtension<IndiaWorks.Api.GraphQL.E08.CandidateApplicationQueries>()
         .AddTypeExtension<IndiaWorks.Api.GraphQL.E08.CandidateApplicationMutations>()
         .AddTypeExtension<IndiaWorks.Api.GraphQL.E10.JobApplicantQueries>()
+        .AddTypeExtension<IndiaWorks.Api.GraphQL.E10.ApplicantUnlockQueries>()
+        .AddTypeExtension<IndiaWorks.Api.GraphQL.E10.ApplicantUnlockMutations>()
         .AddTypeExtension<IndiaWorks.Api.GraphQL.E10.RecruitingCrmQueries>()
         .AddTypeExtension<IndiaWorks.Api.GraphQL.E10.RecruitingCrmMutations>()
         .AddTypeExtension<IndiaWorks.Api.GraphQL.E11.CandidateSearchQueries>()
