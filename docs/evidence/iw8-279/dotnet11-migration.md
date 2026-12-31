@@ -103,3 +103,24 @@ zero-critical-defect checks were the two integration failures. Frontend and
 backlog validation passed. The canonical bundle job was skipped and the run
 produced no deployment artifact. The migration has been integrated and the
 release remains on hold for the required evidence.
+
+## Toolchain acceptance on 31 December 2026
+
+PR #4 is integrated. All ten tracked project files and the shared build target use
+`net11.0`. The repository selects SDK 11.0.101, and the local .NET and ASP.NET
+Core runtimes and both pinned release-sandbox runtime images use 11.0.1.
+
+- Protected main `49a23571da1c89e9220bde03802385985633f36d` passed the required
+  technical check in [run 52902558641](https://github.com/dwivediSaransh/werkindia/actions/runs/52902558641).
+  Restore and Release build succeeded. Windows LocalDB verification finished with
+  718 domain, 810 application, one architecture, and 614 integration tests
+  passed, with zero skipped. The run also passed Docker packaging and the SQL
+  migration and recovery rehearsal.
+- PR #41 retained the same toolchain, backend, integration test, workflow and
+  sandbox sources. Its [required run 52903988944](https://github.com/dwivediSaransh/werkindia/actions/runs/52903988944)
+  selected SDK 11.0.101 and passed the same test counts before merge.
+
+The toolchain migration acceptance is complete. Production qualification in
+run 52902558641 failed the required GO and zero-open-Sev1/Sev2 assertions and
+published no deployment bundle. Those approval and deployment requirements
+remain tracked in IW8-278 and IW8-280.
