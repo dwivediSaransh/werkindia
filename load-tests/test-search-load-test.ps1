@@ -247,8 +247,10 @@ function Invoke-Harness {
         '-Iterations', "$Iterations",
         '-ReportPath', $ReportPath
     )
-    & $script:pwshExe @arguments
-    return $LASTEXITCODE
+    $output = & $script:pwshExe @arguments
+    $exitCode = [int]$LASTEXITCODE
+    $output | Out-Host
+    return $exitCode
 }
 
 function Read-Report {

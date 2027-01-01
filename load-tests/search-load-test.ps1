@@ -422,12 +422,17 @@ if ($failed.Count -gt 0) {
     } | Sort-Object count -Descending)
 }
 
+$graphqlErrorCount = 0
+foreach ($failure in @($failed | Where-Object { $_.FailureKind -eq 'graphql-error' })) {
+    $graphqlErrorCount += [int]$failure.ErrorCount
+}
+
 $summary = [pscustomobject]@{
     iterations      = $all.Count
     successful      = $successful.Count
     failed          = $failed.Count
     incomplete      = ($all.Count -ne $Iterations)
-    graphqlErrors   = [int](@($failed | Where-Object { $_.FailureKind -eq 'graphql-error' } | Measure-Object -Property ErrorCount -Sum).Sum)
+    graphqlErrors   = $graphqlErrorCount
     httpErrors      = (@($failed | Where-Object { $_.FailureKind -like 'http-*' } | Measure-Object).Count)
     timeouts        = (@($failed | Where-Object { $_.FailureKind -eq 'timeout' } | Measure-Object).Count)
     transportErrors = (@($failed | Where-Object { $_.FailureKind -in @('transport', 'invalid-json') } | Measure-Object).Count)
