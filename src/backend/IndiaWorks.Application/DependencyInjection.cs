@@ -38,6 +38,7 @@ public static class DependencyInjection
         services.AddScoped<EntitlementEvaluator>();
         services.AddScoped<EntitlementBalanceReader>();
         services.AddScoped<CandidateUnlockDecisionService>();
+        services.AddScoped<SubscriptionReconciliationService>();
         services.AddScoped<ProvisionCandidateUnlockHandler>();
         services.AddScoped<ReceivePaymentWebhookHandler>();
         services.AddScoped<CreateCheckoutSessionHandler>();

@@ -192,44 +192,23 @@ public sealed class OperationalMetricsSecurityTests
     [Fact]
     public async Task ImplementWorker_ReconciliationError_DoNotLogSensitiveData()
     {
-        var services = new ServiceCollection();
         var metrics = new OperationalMetricsService();
-        services.AddSingleton<IOrganisationSubscriptionRepository>(new ThrowingSubscriptionRepository());
-        services.AddSingleton<ISubscriptionPlanRepository>(new NoopSubscriptionPlanRepository());
-        services.AddSingleton<IOperationalMetrics>(metrics);
-        services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
-        services.AddSingleton<ImplementWorker>();
-
-        var sp = services.BuildServiceProvider();
-        var worker = sp.GetRequiredService<ImplementWorker>();
-        var metricsSnapshot = (OperationalMetricsService)sp.GetRequiredService<IOperationalMetrics>();
-
-        var method = typeof(ImplementWorker).GetMethod(
-            "ProcessSubscriptionsAsync",
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        Assert.NotNull(method);
-
-        await (Task)method.Invoke(worker, new object[] { CancellationToken.None })!;
-
-        Assert.Equal(1, metrics.Snapshot().WebhookRetryCount);
-
-        // The worker is a worker service; capture its logger output via a spy logger.
-        var sp2 = new ServiceCollection()
+        var logger = new SpyingLogger<ImplementWorker>();
+        await using var services = new ServiceCollection()
             .AddSingleton<IOrganisationSubscriptionRepository>(new ThrowingSubscriptionRepository())
-            .AddSingleton<ISubscriptionPlanRepository>(new NoopSubscriptionPlanRepository())
-            .AddSingleton<ILogger<ImplementWorker>>(sp => new SpyingLogger<ImplementWorker>())
+            .AddScoped<SubscriptionReconciliationService>()
+            .AddSingleton(TimeProvider.System)
+            .AddSingleton<IOperationalMetrics>(metrics)
+            .AddSingleton<ILogger<ImplementWorker>>(logger)
             .AddSingleton<ImplementWorker>()
             .BuildServiceProvider();
+        using var worker = services.GetRequiredService<ImplementWorker>();
 
-        var worker2 = sp2.GetRequiredService<ImplementWorker>();
+        await worker.ReconcileOnceAsync(CancellationToken.None);
 
-        var method2 = typeof(ImplementWorker).GetMethod(
-            "ProcessSubscriptionsAsync",
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        Assert.NotNull(method2);
-        await (Task)method2.Invoke(worker2, new object[] { CancellationToken.None })!;
-
-        var log = string.Join("\n", ((SpyingLogger<ImplementWorker>)sp2.GetRequiredService<ILogger<ImplementWorker>>()).Messages);
+        Assert.Equal(1, metrics.Snapshot().WebhookRetryCount);
+        var log = string.Join("\n", logger.Messages);
+        Assert.Contains("SUBSCRIPTION_RECONCILIATION_FAILED", log, StringComparison.Ordinal);
         foreach (var pattern in ForbiddenLogPatterns)
         {
             Assert.DoesNotContain(log, pattern, StringComparison.OrdinalIgnoreCase);
@@ -373,17 +352,11 @@ public sealed class OperationalMetricsSecurityTests
     {
         public Task<OrganisationSubscription?> GetByIdAsync(Guid subscriptionId, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<OrganisationSubscription?> GetActiveSubscriptionByOrganisationIdAsync(Guid organisationId, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-        public Task<IReadOnlyList<OrganisationSubscription>> GetByStatusAsync(IEnumerable<SubscriptionStatus> statuses, CancellationToken cancellationToken = default) => throw new InvalidOperationException("simulated subscription reconciliation failure");
+        public Task<int> ReconcileDueAsync(DateTime nowUtc, DateTime graceCutoffUtc, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException($"Synthetic failure {EmailIndicator} {PhoneNumberIndicator}");
         public Task AddAsync(OrganisationSubscription subscription, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task UpdateAsync(OrganisationSubscription subscription, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task SaveChangesAsync(CancellationToken cancellationToken = default) => throw new NotImplementedException();
-    }
-
-    private sealed class NoopSubscriptionPlanRepository : IndiaWorks.Application.Features.E04.Implement.ISubscriptionPlanRepository
-    {
-        public Task<SubscriptionPlan?> GetByIdAsync(Guid planId, CancellationToken cancellationToken = default) => Task.FromResult<SubscriptionPlan?>(null);
-        public Task<IReadOnlyList<SubscriptionPlan>> GetActivePlansAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<SubscriptionPlan>>([]);
-        public Task<SubscriptionPlan?> GetByCodeAsync(string code, CancellationToken cancellationToken = default) => Task.FromResult<SubscriptionPlan?>(null);
     }
 
     private sealed class SpyingLogger<T> : ILogger<T>

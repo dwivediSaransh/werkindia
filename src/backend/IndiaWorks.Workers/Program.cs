@@ -27,7 +27,8 @@ builder.Services.AddIndiaWorksInfrastructure(builder.Configuration);
 builder.Services.AddHostedService<Worker>();
 builder.Services.AddSingleton<JobSearchProjectionRebuildWorker>();
 builder.Services.AddSingleton<IndiaWorks.Workers.Workers.JobAlertEvaluationWorker>();
-builder.Services.AddSingleton<IndiaWorks.Workers.Workers.ImplementWorker>();
+if (!rebuildSearch)
+    builder.Services.AddHostedService<ImplementWorker>();
 
 using var host = builder.Build();
 if (!rebuildSearch)

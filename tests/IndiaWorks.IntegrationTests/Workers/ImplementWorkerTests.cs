@@ -1,290 +1,161 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using IndiaWorks.Application.Features.E04.Implement;
-using IndiaWorks.Application.Features.E14.Implement;
+using IndiaWorks.Domain.E02;
 using IndiaWorks.Domain.E04;
+using IndiaWorks.Infrastructure.Persistence;
+using IndiaWorks.Infrastructure.Persistence.Repositories.E04;
+using IndiaWorks.IntegrationTests.Database;
 using IndiaWorks.Workers.Workers;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
-using Xunit;
 
 namespace IndiaWorks.IntegrationTests.Workers;
 
-public class ImplementWorkerTests
+public sealed class ImplementWorkerTests(SqlServerContainerFixture database) : IClassFixture<SqlServerContainerFixture>
 {
     [Fact]
-    public async Task ImplementWorker_RecordsOperationalMetrics_WebhookRetryOnReconciliationError()
+    public async Task ReconcilesOnlyDueStatesAndPreservesPeriodsAndEntitlementBoundaries()
     {
-        // IW8-243: a subscription reconciliation failure must increment WebhookRetryCount via the real recorder.
-        // The failure is raised inside the reconciliation try-block (GetByStatusAsync) so
-        // ProcessSubscriptionsAsync catches it and records, mirroring a transient reconciliation
-        // error that the worker retries. This mirrors how a transient webhook-derived
-        // reconciliation failure surfaces as a webhook retry in production.
-        var services = new ServiceCollection();
-        services.AddSingleton<IOrganisationSubscriptionRepository>(new ThrowingSubscriptionRepository());
-        services.AddSingleton<ISubscriptionPlanRepository>(new NoopSubscriptionPlanRepository());
-        services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
-        services.AddSingleton<IOperationalMetrics, OperationalMetricsService>();
-        services.AddSingleton<ImplementWorker>();
-
-        var sp = services.BuildServiceProvider();
-        var worker = sp.GetRequiredService<ImplementWorker>();
-        var metrics = (OperationalMetricsService)sp.GetRequiredService<IOperationalMetrics>();
-
-        var method = typeof(ImplementWorker).GetMethod(
-            "ProcessSubscriptionsAsync",
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        Assert.NotNull(method);
-
-        await (Task)(method.Invoke(worker, new object[] { CancellationToken.None })!);
-
-        Assert.Equal(1, metrics.Snapshot().WebhookRetryCount);
-    }
-
-    private sealed class ThrowingSubscriptionRepository : IOrganisationSubscriptionRepository
-    {
-        public Task<OrganisationSubscription?> GetByIdAsync(Guid subscriptionId, CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
-        public Task<OrganisationSubscription?> GetActiveSubscriptionByOrganisationIdAsync(Guid organisationId, CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
-        public Task<IReadOnlyList<OrganisationSubscription>> GetByStatusAsync(IEnumerable<SubscriptionStatus> statuses, CancellationToken cancellationToken = default) =>
-            throw new InvalidOperationException("simulated subscription reconciliation failure");
-        public Task AddAsync(OrganisationSubscription subscription, CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
-        public Task UpdateAsync(OrganisationSubscription subscription, CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
-        public Task SaveChangesAsync(CancellationToken cancellationToken = default) =>
-            throw new NotImplementedException();
-    }
-
-    private sealed class NoopSubscriptionPlanRepository : ISubscriptionPlanRepository
-    {
-        public Task<SubscriptionPlan?> GetByIdAsync(Guid planId, CancellationToken cancellationToken = default) =>
-            Task.FromResult<SubscriptionPlan?>(null);
-        public Task<IReadOnlyList<SubscriptionPlan>> GetActivePlansAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<SubscriptionPlan>>(Array.Empty<SubscriptionPlan>());
-        public Task<SubscriptionPlan?> GetByCodeAsync(string code, CancellationToken cancellationToken = default) =>
-            Task.FromResult<SubscriptionPlan?>(null);
-    }
-
-    private sealed class MockOrganisationSubscriptionRepository : IOrganisationSubscriptionRepository
-    {
-        private readonly List<OrganisationSubscription> _subscriptions = new();
-        public List<OrganisationSubscription> Updated = new();
-        public int SaveChangesCalled = 0;
-
-        public Task<OrganisationSubscription?> GetByIdAsync(Guid subscriptionId, CancellationToken cancellationToken = default)
+        database.ResetDatabase();
+        var now = DateTime.UtcNow;
+        var starts = now.AddMonths(-1);
+        var future = now.AddDays(7);
+        var cases = new[]
         {
-            throw new NotImplementedException();
+            new Transition(SubscriptionStatus.Active, now, SubscriptionStatus.Expired),
+            new Transition(SubscriptionStatus.Trialing, now, SubscriptionStatus.Expired),
+            new Transition(SubscriptionStatus.Active, future, SubscriptionStatus.Active, CancelAtEnd: true),
+            new Transition(SubscriptionStatus.Active, now, SubscriptionStatus.Cancelled, CancelAtEnd: true),
+            new Transition(SubscriptionStatus.CancelAtPeriodEnd, now, SubscriptionStatus.Cancelled),
+            new Transition(SubscriptionStatus.Suspended, now, SubscriptionStatus.Cancelled, CancelAtEnd: true),
+            new Transition(SubscriptionStatus.PastDue, now.AddDays(-4), SubscriptionStatus.Suspended, UpdatedAt: now.AddDays(-3)),
+            new Transition(SubscriptionStatus.PastDue, now.AddDays(-2), SubscriptionStatus.PastDue, UpdatedAt: now.AddDays(-2)),
+            new Transition(SubscriptionStatus.PastDue, now.AddDays(-4), SubscriptionStatus.Suspended),
+            new Transition(SubscriptionStatus.PastDue, now.AddDays(-4), SubscriptionStatus.Cancelled,
+                CancelAtEnd: true, UpdatedAt: now.AddDays(-2)),
+            new Transition(SubscriptionStatus.Cancelled, now, SubscriptionStatus.Cancelled),
+        };
+
+        var plan = PaidPlan();
+        var version = plan.Versions.Single();
+        var ids = new List<Guid>();
+        await using (var seed = Context())
+        {
+            await seed.Database.MigrateAsync();
+            seed.Add(plan);
+            for (var index = 0; index < cases.Length; index++)
+            {
+                var scenario = cases[index];
+                var organisation = Organisation.Create($"Synthetic reconciliation tenant {index}");
+                var subscription = OrganisationSubscription.Create(organisation.Id, version.Id, starts, scenario.End);
+                subscription.UpdateStatus(scenario.Initial);
+                subscription.SetCancelAtPeriodEnd(scenario.CancelAtEnd);
+                seed.AddRange(organisation, subscription);
+                ids.Add(organisation.Id);
+            }
+            await seed.SaveChangesAsync();
+
+            for (var index = 0; index < cases.Length; index++)
+            {
+                var organisationId = ids[index];
+                var updatedAt = cases[index].UpdatedAt;
+                await seed.OrganisationSubscriptions.Where(s => s.OrganisationId == organisationId)
+                    .ExecuteUpdateAsync(setters => setters.SetProperty(s => s.UpdatedAt, updatedAt));
+            }
         }
 
-        public Task<OrganisationSubscription?> GetActiveSubscriptionByOrganisationIdAsync(Guid organisationId, CancellationToken cancellationToken = default)
-        {
-            throw new NotImplementedException();
-        }
+        await ReconcileAsync(now);
+        await ReconcileAsync(now.AddMinutes(1));
 
-        public Task<IReadOnlyList<OrganisationSubscription>> GetByStatusAsync(IEnumerable<SubscriptionStatus> statuses, CancellationToken cancellationToken = default)
+        await using var saved = Context();
+        var entitlements = new EfEntitlementEvaluatorRepository(saved);
+        var subscriptions = await saved.OrganisationSubscriptions.ToDictionaryAsync(s => s.OrganisationId);
+        for (var index = 0; index < cases.Length; index++)
         {
-            var list = _subscriptions.Where(s => statuses.Contains(s.Status)).ToList();
-            return Task.FromResult<IReadOnlyList<OrganisationSubscription>>(list);
+            var scenario = cases[index];
+            var row = subscriptions[ids[index]];
+            Assert.Equal(scenario.Expected, row.Status);
+            Assert.Equal(scenario.End, row.CurrentPeriodEnd);
+            Assert.Equal(starts, row.CurrentPeriodStart);
+            Assert.Equal(version.Id, row.PlanId);
+            Assert.Equal(scenario.CancelAtEnd && scenario.Expected != SubscriptionStatus.Cancelled, row.CancelAtPeriodEnd);
+            Assert.Equal(scenario.Expected == scenario.Initial ? scenario.UpdatedAt : now, row.UpdatedAt);
+            var active = await entitlements.GetActiveSubscriptionAsync(row.OrganisationId);
+            Assert.Equal(scenario.Expected == SubscriptionStatus.Active, active is not null);
         }
-
-        public Task AddAsync(OrganisationSubscription subscription, CancellationToken cancellationToken = default)
-        {
-            _subscriptions.Add(subscription);
-            return Task.CompletedTask;
-        }
-
-        public Task UpdateAsync(OrganisationSubscription subscription, CancellationToken cancellationToken = default)
-        {
-            Updated.Add(subscription);
-            return Task.CompletedTask;
-        }
-
-        public Task SaveChangesAsync(CancellationToken cancellationToken = default)
-        {
-            SaveChangesCalled++;
-            return Task.CompletedTask;
-        }
-
-        // Helper method used in the test.
-        public void AddSubscription(OrganisationSubscription subscription)
-        {
-            _subscriptions.Add(subscription);
-        }
-    }
-
-    private sealed class MockSubscriptionPlanRepository : ISubscriptionPlanRepository
-    {
-        private readonly Dictionary<Guid, SubscriptionPlan> _plans = new();
-
-        public Task<SubscriptionPlan?> GetByIdAsync(Guid planId, CancellationToken cancellationToken = default)
-        {
-            if (_plans.TryGetValue(planId, out var plan))
-                return Task.FromResult<SubscriptionPlan?>(plan);
-            return Task.FromResult<SubscriptionPlan?>(null);
-        }
-
-        public Task<IReadOnlyList<SubscriptionPlan>> GetActivePlansAsync(CancellationToken cancellationToken = default)
-        {
-            // For simplicity, return all plans as active.
-            return Task.FromResult<IReadOnlyList<SubscriptionPlan>>(_plans.Values.ToList());
-        }
-
-        public Task<SubscriptionPlan?> GetByCodeAsync(string code, CancellationToken cancellationToken = default)
-        {
-            throw new NotImplementedException();
-        }
-
-        public void AddPlan(SubscriptionPlan plan)
-        {
-            _plans[plan.Id] = plan;
-        }
+        Assert.Empty(await saved.PaymentTransactions.ToListAsync());
     }
 
     [Fact]
-    public async Task Worker_ProcessRenewalAsync_ExpiresWithoutVerifiedPayment()
+    public async Task ReconciliationAndFulfillmentPreserveThePaidPeriodAndSingleReceipt()
     {
-        // Arrange
-        var services = new ServiceCollection();
-        var subscriptionRepo = new MockOrganisationSubscriptionRepository();
-        var planRepo = new MockSubscriptionPlanRepository();
+        database.ResetDatabase();
+        var paidAt = DateTime.UtcNow;
+        var plan = PaidPlan();
+        var version = plan.Versions.Single();
+        var organisation = Organisation.Create("Synthetic renewal tenant");
+        var subscription = OrganisationSubscription.Create(organisation.Id, version.Id, paidAt.AddMonths(-1), paidAt.AddMinutes(-1));
+        subscription.UpdateStatus(SubscriptionStatus.Active);
+        subscription.SetCancelAtPeriodEnd(true);
+        var checkout = PaymentCheckout.Create(organisation.Id, version.Id, 99m, "INR", paidAt.AddMinutes(-2));
+        checkout.Open("plink_worker_test", "https://rzp.io/rzp/worker-test");
 
-        // Create a plan with monthly interval
-        var plan = SubscriptionPlan.Create("plan_monthly", "Monthly Plan");
-        plan.AddVersion(BillingInterval.Monthly, "USD", 1000);
-        planRepo.AddPlan(plan);
+        await using (var seed = Context())
+        {
+            await seed.Database.MigrateAsync();
+            seed.AddRange(organisation, plan, subscription, checkout);
+            await seed.SaveChangesAsync();
+        }
 
-        var endedAt = DateTime.UtcNow.AddDays(-1);
-        // Create an active subscription that ended yesterday
-        var sub = OrganisationSubscription.Create(
-            organisationId: Guid.NewGuid(),
-            planId: plan.Id,
-            currentPeriodStart: endedAt.AddDays(-30),
-            currentPeriodEnd: endedAt);
-        // The status is Active? Actually Create sets Trialing. We need to set to Active.
-        sub.UpdateStatus(SubscriptionStatus.Active);
-        subscriptionRepo.AddSubscription(sub);
+        async Task CaptureAsync()
+        {
+            await using var db = Context();
+            Assert.True(await new EfSubscriptionCheckoutStore(db).ActivateAsync(
+                checkout.Id, "pay_worker_test", paidAt, CancellationToken.None));
+        }
 
-        services.AddSingleton<IOrganisationSubscriptionRepository>(subscriptionRepo);
-        services.AddSingleton<ISubscriptionPlanRepository>(planRepo);
-        services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
-        services.AddSingleton<ImplementWorker>();
+        await Task.WhenAll(ReconcileAsync(paidAt), CaptureAsync());
+        await ReconcileAsync(paidAt.AddHours(1));
+        await CaptureAsync();
 
-        var serviceProvider = services.BuildServiceProvider();
-        var worker = serviceProvider.GetRequiredService<ImplementWorker>();
-
-        // Act: Invoke the private ProcessRenewalAsync method
-        var workerType = typeof(ImplementWorker);
-        var processMethod = workerType.GetMethod(
-            "ProcessRenewalAsync",
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        Assert.NotNull(processMethod);
-
-        using var cts = new CancellationTokenSource();
-        var task = (Task?)processMethod.Invoke(worker, new object[] { sub, planRepo, subscriptionRepo, cts.Token });
-        Assert.NotNull(task);
-        await task!;
-
-        // Assert
-        Assert.Single(subscriptionRepo.Updated);
-        var updatedSub = subscriptionRepo.Updated[0];
-        Assert.Equal(sub.Id, updatedSub.Id);
-        // Period should have been updated: new period starts at old end, ends at old end + 1 month
-        Assert.Equal(endedAt.AddDays(-30), updatedSub.CurrentPeriodStart);
-        Assert.Equal(endedAt, updatedSub.CurrentPeriodEnd);
-        // Status should remain Active
-        Assert.Equal(SubscriptionStatus.Expired, updatedSub.Status);
-        Assert.Equal(1, subscriptionRepo.SaveChangesCalled);
+        await using var saved = Context();
+        var renewed = await saved.OrganisationSubscriptions.SingleAsync();
+        Assert.Equal(SubscriptionStatus.Active, renewed.Status);
+        Assert.False(renewed.CancelAtPeriodEnd);
+        Assert.Equal(paidAt, renewed.CurrentPeriodStart);
+        Assert.Equal(paidAt.AddMonths(1), renewed.CurrentPeriodEnd);
+        Assert.Equal(version.Id, renewed.PlanId);
+        Assert.Single(await saved.PaymentTransactions.ToListAsync());
+        Assert.NotNull(await new EfEntitlementEvaluatorRepository(saved).GetActiveSubscriptionAsync(organisation.Id));
     }
 
-    [Fact]
-    public async Task Worker_ProcessPastDueGraceAsync_UpdatesStatusToSuspended()
+    private AppDbContext Context() => new(new DbContextOptionsBuilder<AppDbContext>()
+        .UseSqlServer(database.ConnectionString).Options);
+
+    private async Task ReconcileAsync(DateTime now)
     {
-        // Arrange
-        var services = new ServiceCollection();
-        var subscriptionRepo = new MockOrganisationSubscriptionRepository();
-
-        // Create a past-due subscription that is older than grace period (3 days)
-        var sub = OrganisationSubscription.Create(
-            organisationId: Guid.NewGuid(),
-            planId: Guid.NewGuid(),
-            currentPeriodStart: DateTime.UtcNow.AddDays(-10),
-            currentPeriodEnd: DateTime.UtcNow.AddDays(-5)); // ended 5 days ago
-        sub.UpdateStatus(SubscriptionStatus.PastDue);
-        // Set UpdatedAt to be more than grace period ago
-        sub.GetType().GetProperty("UpdatedAt")?.SetValue(sub, DateTime.UtcNow.AddDays(-4)); // 4 days ago
-        subscriptionRepo.AddSubscription(sub);
-
-        services.AddSingleton<IOrganisationSubscriptionRepository>(subscriptionRepo);
-        services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
-        services.AddSingleton<ImplementWorker>();
-
-        var serviceProvider = services.BuildServiceProvider();
-        var worker = serviceProvider.GetRequiredService<ImplementWorker>();
-
-        // Act: Invoke the private ProcessPastDueGraceAsync method
-        var workerType = typeof(ImplementWorker);
-        var processMethod = workerType.GetMethod(
-            "ProcessPastDueGraceAsync",
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        Assert.NotNull(processMethod);
-
-        using var cts = new CancellationTokenSource();
-        await ((Task?)processMethod.Invoke(worker, new object[] { sub, subscriptionRepo, cts.Token }))!;
-
-        // Assert
-        Assert.Single(subscriptionRepo.Updated);
-        var updatedSub = subscriptionRepo.Updated[0];
-        Assert.Equal(sub.Id, updatedSub.Id);
-        Assert.Equal(SubscriptionStatus.Suspended, updatedSub.Status);
-        Assert.Equal(1, subscriptionRepo.SaveChangesCalled);
+        await using var provider = new ServiceCollection()
+            .AddLogging()
+            .AddScoped(_ => Context())
+            .AddScoped<IOrganisationSubscriptionRepository, EfOrganisationSubscriptionRepository>()
+            .AddScoped<SubscriptionReconciliationService>()
+            .AddSingleton<TimeProvider>(new FixedClock(now))
+            .AddSingleton<ImplementWorker>()
+            .BuildServiceProvider();
+        await provider.GetRequiredService<ImplementWorker>().ReconcileOnceAsync(CancellationToken.None);
     }
 
-    [Fact]
-    public async Task Worker_ProcessCancellationAtPeriodEndAsync_UpdatesStatusToCancelled()
+    private static SubscriptionPlan PaidPlan()
     {
-        // Arrange
-        var services = new ServiceCollection();
-        var subscriptionRepo = new MockOrganisationSubscriptionRepository();
-
-        // Create a subscription with CancelAtPeriodEnd true that ended yesterday
-        var sub = OrganisationSubscription.Create(
-            organisationId: Guid.NewGuid(),
-            planId: Guid.NewGuid(),
-            currentPeriodStart: DateTime.UtcNow.AddDays(-30),
-            currentPeriodEnd: DateTime.UtcNow.AddDays(-1)); // ended yesterday
-        sub.UpdateStatus(SubscriptionStatus.CancelAtPeriodEnd);
-        sub.SetCancelAtPeriodEnd(true);
-        subscriptionRepo.AddSubscription(sub);
-
-        services.AddSingleton<IOrganisationSubscriptionRepository>(subscriptionRepo);
-        services.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
-        services.AddSingleton<ImplementWorker>();
-
-        var serviceProvider = services.BuildServiceProvider();
-        var worker = serviceProvider.GetRequiredService<ImplementWorker>();
-
-        // Act: Invoke the private ProcessCancellationAtPeriodEndAsync method
-        var workerType = typeof(ImplementWorker);
-        var processMethod = workerType.GetMethod(
-            "ProcessCancellationAtPeriodEndAsync",
-            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        Assert.NotNull(processMethod);
-
-        using var cts = new CancellationTokenSource();
-        await ((Task?)processMethod.Invoke(worker, new object[] { sub, subscriptionRepo, cts.Token }))!;
-
-        // Assert
-        Assert.Single(subscriptionRepo.Updated);
-        var updatedSub = subscriptionRepo.Updated[0];
-        Assert.Equal(sub.Id, updatedSub.Id);
-        Assert.Equal(SubscriptionStatus.Cancelled, updatedSub.Status);
-        Assert.False(updatedSub.CancelAtPeriodEnd); // flag cleared
-        Assert.Equal(1, subscriptionRepo.SaveChangesCalled);
+        var plan = SubscriptionPlan.Create("FIXTURE_WORKER", "Synthetic worker plan");
+        plan.AddVersion(BillingInterval.Monthly, "INR", 99m);
+        return plan;
     }
+
+    private sealed class FixedClock(DateTime now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(now);
+    }
+
+    private sealed record Transition(SubscriptionStatus Initial, DateTime End, SubscriptionStatus Expected,
+        bool CancelAtEnd = false, DateTime? UpdatedAt = null);
 }

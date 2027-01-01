@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using IndiaWorks.Domain.E04;
@@ -23,9 +22,9 @@ namespace IndiaWorks.Application.Features.E04.Implement
         Task<OrganisationSubscription?> GetActiveSubscriptionByOrganisationIdAsync(Guid organisationId, CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Gets organisation subscriptions by their statuses.
+        /// Reconciles due transitions atomically against current persisted state without changing paid periods.
         /// </summary>
-        Task<IReadOnlyList<OrganisationSubscription>> GetByStatusAsync(IEnumerable<SubscriptionStatus> statuses, CancellationToken cancellationToken = default);
+        Task<int> ReconcileDueAsync(DateTime nowUtc, DateTime graceCutoffUtc, CancellationToken cancellationToken);
 
         /// <summary>
         /// Adds a new organisation subscription.
