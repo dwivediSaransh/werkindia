@@ -1,20 +1,38 @@
 #Requires -Version 7.4
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName = 'WindowsLocalDB')]
 param(
     [Parameter(Mandatory)]
     [string]$OutputDirectory,
     [switch]$DiagnosticOnly,
-    [switch]$DockerSandbox
+    [Parameter(Mandatory, ParameterSetName = 'Docker')][switch]$DockerSandbox,
+    [Parameter(Mandatory, ParameterSetName = 'WindowsRuntime')][switch]$WindowsRuntimeOnly,
+    [Parameter(ParameterSetName = 'WindowsRuntime')]
+    [Parameter(ParameterSetName = 'WindowsLocalDB')]
+    [string]$DotNetExecutable = 'dotnet'
 )
 
 $ErrorActionPreference = 'Stop'
 $release = Join-Path $OutputDirectory 'release'
 $receipt = Get-Content -LiteralPath (Join-Path $release 'provenance.json') -Raw | ConvertFrom-Json
 $zipPath = Join-Path $release 'jobleu.zip'
+if ((Get-FileHash -LiteralPath $zipPath).Hash -ine $receipt.ArchiveSha256) {
+    throw 'The packaged archive does not match its provenance.'
+}
+if (-not $DockerSandbox) {
+    $runtimeProof = @(& (Join-Path $PSScriptRoot 'Test-JobleuWindowsRuntime.ps1') -Archive $zipPath -DotNetExecutable $DotNetExecutable)
+    if ($WindowsRuntimeOnly) {
+        [ordered]@{
+            Commit = $receipt.Commit
+            ArchiveSha256 = $receipt.ArchiveSha256
+            Target = 'WindowsRuntimePreflight'
+            Frameworks = $runtimeProof
+        } | ConvertTo-Json -Depth 4
+        return
+    }
+}
 $sql = Join-Path $OutputDirectory 'stage/migrate.sql'
-if ((Get-FileHash -LiteralPath $zipPath).Hash -ine $receipt.ArchiveSha256 -or
-    (Get-FileHash -LiteralPath $sql).Hash -ine $receipt.MigrationSha256) {
-    throw 'The packaged archive or migration script does not match its provenance.'
+if ((Get-FileHash -LiteralPath $sql).Hash -ine $receipt.MigrationSha256) {
+    throw 'The migration script does not match its provenance.'
 }
 if ($DockerSandbox) {
     $proof = & (Join-Path $PSScriptRoot 'release-sandbox/Invoke-Rehearsal.ps1') -OutputDirectory $OutputDirectory -Provenance $receipt
@@ -64,6 +82,7 @@ try {
         ArchiveSha256 = $receipt.ArchiveSha256
         MigrationSha256 = $receipt.MigrationSha256
         Target = 'DisposableWindowsLocalDB'
+        WindowsRuntime = $runtimeProof
         AppliedMigrations = $first.Count
         SecondApplyUnchanged = $true
     }
@@ -72,7 +91,7 @@ try {
         Out-Null
 }
 if ($DiagnosticOnly) {
-    $proof | ConvertTo-Json -Compress
+    $proof | ConvertTo-Json -Depth 4 -Compress
 } else {
-    $proof | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $release 'migration-rehearsal.json') -Encoding utf8
+    $proof | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $release 'migration-rehearsal.json') -Encoding utf8
 }

@@ -37,6 +37,9 @@ jobs:
         run: |
           dotnet restore IndiaWorks.slnx
           dotnet build IndiaWorks.slnx --configuration Release --no-restore
+      - name: Verify Windows runtime preflight
+        shell: pwsh
+        run: ./scripts/Test-JobleuWindowsRuntime.Tests.ps1
       - name: Run the technical solution tests
         run: dotnet test IndiaWorks.slnx --configuration Release --no-build --filter "Lane!=ReleaseEvidence"
       - name: Exercise signed release approval negative controls
