@@ -12,11 +12,6 @@
     instead of being silently followed to another origin.
 #>
 
-$script:graphQLJsonOptions = @{ ErrorAction = 'Stop' }
-if ((Get-Command ConvertFrom-Json).Parameters.ContainsKey('DateKind')) {
-    $script:graphQLJsonOptions.DateKind = 'String'
-}
-
 function New-IsolatedHttpClient {
     param([int]$TimeoutSeconds = 10)
 
@@ -39,6 +34,13 @@ function Get-GraphQLFieldValue {
     }
 }
 
+function Test-GraphQLString {
+    param($Value)
+
+    # ConvertFrom-Json can parse ISO 8601 JSON strings into dates on PowerShell.
+    return $Value -is [string] -or $Value -is [datetime] -or $Value -is [datetimeoffset]
+}
+
 function Test-JobSearchData {
     param($Data)
 
@@ -55,7 +57,7 @@ function Test-JobSearchData {
     # endCursor is nullable, but it must be present because the query selects it.
     $cursor = $page.PSObject.Properties['endCursor']
     if ($null -eq $cursor -or $cursor.Name -cne 'endCursor' -or
-        ($null -ne $cursor.Value -and $cursor.Value -isnot [string]) -or
+        ($null -ne $cursor.Value -and -not (Test-GraphQLString $cursor.Value)) -or
         ($hasNext -and [string]::IsNullOrWhiteSpace($cursor.Value))) {
         return $false
     }
@@ -64,8 +66,8 @@ function Test-JobSearchData {
         $id = Get-GraphQLFieldValue $item 'id'
         $jobId = [guid]::Empty
         if ($id -isnot [string] -or -not [guid]::TryParse($id, [ref]$jobId) -or
-            (Get-GraphQLFieldValue $item 'title') -isnot [string] -or
-            (Get-GraphQLFieldValue $item 'organisationName') -isnot [string]) {
+            -not (Test-GraphQLString (Get-GraphQLFieldValue $item 'title')) -or
+            -not (Test-GraphQLString (Get-GraphQLFieldValue $item 'organisationName'))) {
             return $false
         }
     }
@@ -97,7 +99,7 @@ function Convert-GraphQLResult {
     }
 
     try {
-        $parsed = $Body | ConvertFrom-Json @script:graphQLJsonOptions
+        $parsed = $Body | ConvertFrom-Json -ErrorAction Stop
     }
     catch {
         $result.FailureKind = 'invalid-json'
@@ -114,7 +116,7 @@ function Convert-GraphQLResult {
         }
         foreach ($entry in $errorField.Value) {
             $message = Get-GraphQLFieldValue $entry 'message'
-            if ($message -isnot [string] -or [string]::IsNullOrWhiteSpace($message)) {
+            if (-not (Test-GraphQLString $message) -or [string]::IsNullOrWhiteSpace($message)) {
                 return $result
             }
         }
