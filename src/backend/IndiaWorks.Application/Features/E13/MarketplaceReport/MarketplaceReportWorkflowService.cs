@@ -65,7 +65,7 @@ public sealed class MarketplaceReportWorkflowService : IMarketplaceReportWorkflo
         {
             if (!Guid.TryParse(request.TargetId, out var jobGuid))
             {
-                _logger.LogWarning("Marketplace report rejected: TargetId '{TargetId}' is not a valid GUID for job report.", request.TargetId);
+                _logger.LogWarning("Marketplace report rejected: TargetId is not a valid GUID for job report.");
                 return MarketplaceReportResult.Fail(
                     MarketplaceReportErrorCodes.ValidationFailed,
                     "TargetId must be a valid GUID for job reports.");
@@ -77,15 +77,15 @@ public sealed class MarketplaceReportWorkflowService : IMarketplaceReportWorkflo
                 _logger.LogWarning("Marketplace report rejected: Job posting '{JobId}' not found.", jobGuid);
                 return MarketplaceReportResult.Fail(
                     MarketplaceReportErrorCodes.TargetNotFound,
-                    $"Job posting '{request.TargetId}' was not found.");
+                    "Job posting was not found.");
             }
         }
         else if (normalizedTargetType is not ("ORGANISATION" or "CANDIDATE" or "USER"))
         {
-            _logger.LogWarning("Marketplace report rejected: Unsupported target type '{TargetType}'.", request.TargetType);
+            _logger.LogWarning("Marketplace report rejected: Unsupported target type.");
             return MarketplaceReportResult.Fail(
                 MarketplaceReportErrorCodes.ValidationFailed,
-                $"Unsupported target type '{request.TargetType}'.");
+                "Unsupported target type.");
         }
 
         // 3. Create report record
@@ -102,12 +102,7 @@ public sealed class MarketplaceReportWorkflowService : IMarketplaceReportWorkflo
 
         await _store.SaveReportAsync(record, cancellationToken);
 
-        _logger.LogInformation(
-            "Marketplace report created with Id {ReportId} for TargetType {TargetType} TargetId {TargetId} ReasonCode {ReasonCode}",
-            record.Id,
-            record.TargetType,
-            record.TargetId,
-            record.ReasonCode);
+        _logger.LogInformation("Marketplace report created with Id {ReportId}.", record.Id);
 
         return MarketplaceReportResult.Ok(record.Id.ToString(), record.Status);
     }

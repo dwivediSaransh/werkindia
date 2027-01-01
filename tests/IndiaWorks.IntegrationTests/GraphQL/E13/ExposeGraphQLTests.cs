@@ -252,6 +252,7 @@ public sealed partial class ExposeGraphQLTests : IClassFixture<WebApplicationFac
     [Fact]
     public async Task BlockCandidate_InvalidAction_ReturnsValidationFailed()
     {
+        const string invalidAction = "private-action-marker";
         await _membershipRepository.AddAsync(OrganisationMembership.Create(AdminOrganisationId, CallerUserId, OrganisationRole.Admin));
         var request = new
         {
@@ -268,7 +269,7 @@ public sealed partial class ExposeGraphQLTests : IClassFixture<WebApplicationFac
                 {
                     organisationId = AdminOrganisationId.ToString(),
                     candidateProfileId = CandidateProfileId.ToString(),
-                    action = "PAUSE"
+                    action = invalidAction
                 }
             }
         };
@@ -278,8 +279,10 @@ public sealed partial class ExposeGraphQLTests : IClassFixture<WebApplicationFac
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
 
         Assert.True(body.TryGetProperty("errors", out var errors));
-        var code = errors.EnumerateArray().First().GetProperty("extensions").GetProperty("code").GetString();
+        var error = errors.EnumerateArray().First();
+        var code = error.GetProperty("extensions").GetProperty("code").GetString();
         Assert.Equal("VALIDATION_FAILED", code);
+        Assert.DoesNotContain(invalidAction, error.GetProperty("message").GetString());
     }
 
     [Fact]
@@ -1284,5 +1287,70 @@ public sealed partial class ExposeGraphQLTests
         Assert.True(body.TryGetProperty("errors", out var errors));
         var code = errors[0].GetProperty("extensions").GetProperty("code").GetString();
         Assert.Equal("ORGANISATION_NOT_FOUND", code);
+    }
+
+    [Fact]
+    public async Task BlockCandidate_ExceedingRateLimit_ReturnsRateLimited()
+    {
+        var rateLimitCaller = Guid.Parse("44444444-4444-4444-4444-444444444444");
+        await _membershipRepository.AddAsync(
+            OrganisationMembership.Create(AdminOrganisationId, rateLimitCaller, OrganisationRole.Admin));
+
+        using var client = _factory.CreateClient();
+        client.SignIn(_factory, rateLimitCaller, "Admin");
+
+        const string query = @"
+            mutation BlockCandidate($input: CandidateBlockInput!) {
+                blockCandidate(input: $input) {
+                    isSuccess
+                    status
+                    errorCode
+                }
+            }";
+
+        for (var attempt = 1; attempt <= 30; attempt++)
+        {
+            using var response = await client.PostAsJsonAsync("/graphql", new
+            {
+                query,
+                variables = new
+                {
+                    input = new
+                    {
+                        organisationId = AdminOrganisationId.ToString(),
+                        candidateProfileId = Guid.NewGuid().ToString(),
+                        action = "Block",
+                        callerUserAccountId = rateLimitCaller.ToString(),
+                        reason = $"Rate limit probe {attempt}."
+                    }
+                }
+            });
+            response.EnsureSuccessStatusCode();
+
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.False(body.TryGetProperty("errors", out _), $"attempt {attempt} should be allowed");
+        }
+
+        using var throttledResponse = await client.PostAsJsonAsync("/graphql", new
+        {
+            query,
+            variables = new
+            {
+                input = new
+                {
+                    organisationId = AdminOrganisationId.ToString(),
+                    candidateProfileId = Guid.NewGuid().ToString(),
+                    action = "Block",
+                    callerUserAccountId = rateLimitCaller.ToString(),
+                    reason = "Rate limit probe 31."
+                }
+            }
+        });
+        throttledResponse.EnsureSuccessStatusCode();
+
+        var throttled = await throttledResponse.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(throttled.TryGetProperty("errors", out var errors));
+        Assert.Equal("RATE_LIMITED", errors[0].GetProperty("extensions").GetProperty("code").GetString());
+        Assert.Equal(30, _blockRepository.Blocks.Count);
     }
 }

@@ -3,36 +3,49 @@
 Sprint: Sprint 13
 Outcome: DONE
 
-IW8-247 verified DONE. E13 GraphQL slice ImplementMutations owns blockCandidate, reportMarketplaceTarget and reportJob against IW8-245 (block enforcement) and IW8-246 (MarketplaceReport) contracts. Build succeeds (0 warnings, 0 errors); E13 GraphQL integration tests pass 12/12 through the public /graphql endpoint. Full suite shows 389 passed, 3 failed, 62 skipped; the 3 failures are pre-existing environmental gaps (SQL Server Testcontainer unavailable; 2 IW8-246 DB config/persistence tests + 1 E04 DB-backed GraphQL test) that are unrelated to IW8-247 and cannot run without a Docker daemon.
+Verified GraphQL block and report rate limits and redaction. The final source builds and passes 29 E13 GraphQL tests and 9 report workflow tests. The earlier rate-limit snapshot passed the full 2,145-test technical suite with CI-configured LocalDB. The final pull request requires the same hosted technical suite and independent approval.
 
 ```json
 {
   "story_id": "IW8-247",
   "outcome": "DONE",
-  "summary": "IW8-247 verified DONE. E13 GraphQL slice ImplementMutations owns blockCandidate, reportMarketplaceTarget and reportJob against IW8-245 (block enforcement) and IW8-246 (MarketplaceReport) contracts. Build succeeds (0 warnings, 0 errors); E13 GraphQL integration tests pass 12/12 through the public /graphql endpoint. Full suite shows 389 passed, 3 failed, 62 skipped; the 3 failures are pre-existing environmental gaps (SQL Server Testcontainer unavailable; 2 IW8-246 DB config/persistence tests + 1 E04 DB-backed GraphQL test) that are unrelated to IW8-247 and cannot run without a Docker daemon.",
+  "summary": "Verified GraphQL block and report rate limits and redaction. The final source builds and passes 29 E13 GraphQL tests and 9 report workflow tests. The earlier rate-limit snapshot passed the full 2,145-test technical suite with CI-configured LocalDB. The final pull request requires the same hosted technical suite and independent approval.",
   "files_changed": [
-    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Api\\GraphQL\\E13\\ImplementMutations.cs",
-    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Api\\GraphQL\\E13\\Types\\CandidateBlockInput.cs",
-    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Api\\GraphQL\\E13\\Types\\OrganisationCandidateBlockResult.cs",
-    "C:\\Projects\\IndiaWorks\\src\\backend\\IndiaWorks.Application\\Features\\E13\\Implement\\OrganisationCandidateBlockEnforcementService.cs",
-    "C:\\Projects\\IndiaWorks\\tests\\IndiaWorks.IntegrationTests\\GraphQL\\E13\\ExposeGraphQLTests.cs"
+    "README.md",
+    "cron/story_runtime.py",
+    "docs/sprints/Sprint_13/agent-packages/IW8-247.md",
+    "src/backend/IndiaWorks.Api/GraphQL/E13/ImplementMutations.cs",
+    "src/backend/IndiaWorks.Application/Features/E13/Add/AbuseRateLimitContracts.cs",
+    "src/backend/IndiaWorks.Application/Features/E13/Add/AbuseRateLimitPolicy.cs",
+    "src/backend/IndiaWorks.Application/Features/E13/MarketplaceReport/MarketplaceReportWorkflowService.cs",
+    "tests/IndiaWorks.Application.Tests/E13/MarketplaceReportWorkflowTests.cs",
+    "tests/IndiaWorks.IntegrationTests/GraphQL/E13/ExposeGraphQLTests.cs",
+    "tests/IndiaWorks.IntegrationTests/GraphQL/E13/ImplementGraphQLTests.cs"
   ],
   "verification": [
-    "57e11e4c0b1b: cwd=C:\\Projects\\IndiaWorks; argv=['C:\\\\Program Files\\\\dotnet\\\\dotnet.EXE', 'build', 'IndiaWorks.slnx', '-c', 'Release']; exit=0; ACs=['AC2', 'AC5']; output=verification/57e11e4c0b1b.log",
-    "7c70b4e9b483: cwd=C:\\Projects\\IndiaWorks; argv=['C:\\\\Program Files\\\\dotnet\\\\dotnet.EXE', 'test', 'IndiaWorks.slnx', '-c', 'Release', '--no-build', '--filter', 'FullyQualifiedName~E13']; exit=1; ACs=['AC1', 'AC3', 'AC4']; output=verification/7c70b4e9b483.log",
-    "4f9307b31e58: cwd=C:\\Projects\\IndiaWorks; argv=['C:\\\\Program Files\\\\dotnet\\\\dotnet.EXE', 'test', 'IndiaWorks.slnx', '-c', 'Release', '--no-build', '--filter', 'FullyQualifiedName~GraphQL.E13']; exit=0; ACs=['AC1', 'AC3', 'AC4']; output=verification/4f9307b31e58.log",
-    "AC1: Candidate/employer report/block operations with authorization and rate limits. Verified by 12 E13 integration tests passing 12/12: block happy path persists Active, unblock happy path persists Inactive, unauthenticated caller returns VALIDATION_FAILED, invalid action (PAUSE) returns VALIDATION_FAILED, unblock non-blocked returns ACTION_NOT_ALLOWED, member without trust role returns ROLE_NOT_ALLOWED, over-long reason returns VALIDATION_FAILED, reportMarketplaceTarget returns SUBMITTED, reportJob returns SUBMITTED, missing reason code returns VALIDATION_FAILED, non-existent job returns TARGET_NOT_FOUND, unsupported target type returns VALIDATION_FAILED.",
-    "AC2: Implementation follows the v7/v8 shared architecture, no parallel source of truth. Build succeeds with 0 warnings/errors against the existing modular-monolith patterns (records for requests, repository interfaces, entity/configuration slices, Hot Chocolate mutation slice). No new domain concept or table introduced for existing concepts; reuses CandidateOrganisationBlock (IW8-245) and MarketplaceReport (IW8-246) and their existing stable error codes.",
-    "AC3: Authorization and validation errors use stable machine-readable codes. blockCandidate returns VALIDATION_FAILED (unauthenticated, invalid action, over-long reason), FORBIDDEN (no active membership), ROLE_NOT_ALLOWED (no trust role), ACTION_NOT_ALLOWED (unblock non-blocked). reportMarketplaceTarget returns VALIDATION_FAILED (missing reason code, unsupported type), TARGET_NOT_FOUND (job not found). All asserted via expected-code assertions in the 12 E13 tests.",
-    "AC4: Relevant automated tests cover happy path and at least one failure/edge case. 12 E13 integration tests: 8 block (block/unblock happy paths plus 6 failure/edge cases) and 4 report (2 happy paths plus 2 validation edges). Every failure path asserts the exact expected stable code; build succeeded with 0 warnings and 0 errors.",
-    "AC5: No forbidden secret/contact/identity data in logs/errors/projections. Enforcement service masks caller GUIDs to an 8-hex prefix in warnings and logs only opaque entity GUIDs (block ID, candidate profile, organisation) in information events. Never writes OTP, JWT/refresh token, raw payment data, Aadhaar/PAN or full candidate contact values. Input/output types carry only identifiers and reason strings."
+    "24466159670d: cwd=.; argv=['dotnet.EXE', 'build', 'IndiaWorks.slnx', '-c', 'Release']; exit=0; ACs=['AC2', 'AC5']; output=verification/24466159670d.log",
+    "9422fd8d37d2: cwd=.; argv=['dotnet.EXE', 'test', 'IndiaWorks.slnx', '-c', 'Release', '--no-build', '--filter', 'FullyQualifiedName~GraphQL.E13']; exit=0; ACs=['AC1', 'AC3', 'AC4']; output=verification/9422fd8d37d2.log",
+    "e9d1a6309fd8: cwd=.; argv=['dotnet.EXE', 'build', 'IndiaWorks.slnx', '--configuration', 'Release', '--no-restore']; exit=0; ACs=['AC4']; output=verification/e9d1a6309fd8.log",
+    "9c2829e2cdcd: cwd=.; argv=['dotnet.EXE', 'test', 'tests/IndiaWorks.IntegrationTests/IndiaWorks.IntegrationTests.csproj', '--configuration', 'Release', '--no-build', '--filter', 'FullyQualifiedName~GraphQL.E13']; exit=0; ACs=['AC1', 'AC2', 'AC3', 'AC4', 'AC5']; output=verification/9c2829e2cdcd.log",
+    "9d10096d8ff1: cwd=.; argv=['python.EXE', '-m', 'unittest', 'discover', '-s', 'cron/tests']; exit=0; ACs=['AC3', 'AC4']; output=verification/9d10096d8ff1.log",
+    "72eda54ef93d: cwd=.; argv=['dotnet.EXE', 'test', 'IndiaWorks.slnx', '--configuration', 'Release', '--no-build', '--filter', 'Lane!=ReleaseEvidence']; exit=0; ACs=['AC4']; output=verification/72eda54ef93d.log",
+    "66f15c561cbe: cwd=.; argv=['dotnet.EXE', 'build', 'IndiaWorks.slnx', '--configuration', 'Release', '--no-restore']; exit=0; ACs=['AC4']; output=verification/66f15c561cbe.log",
+    "603e9c6eb65e: cwd=.; argv=['dotnet.EXE', 'test', 'tests/IndiaWorks.IntegrationTests/IndiaWorks.IntegrationTests.csproj', '--configuration', 'Release', '--no-build', '--filter', 'FullyQualifiedName~GraphQL.E13']; exit=0; ACs=['AC1', 'AC2', 'AC3', 'AC4', 'AC5']; output=verification/603e9c6eb65e.log",
+    "4e6c29e6f857: cwd=.; argv=['dotnet.EXE', 'test', 'tests/IndiaWorks.Application.Tests/IndiaWorks.Application.Tests.csproj', '--configuration', 'Release', '--no-build', '--filter', 'FullyQualifiedName~MarketplaceReportWorkflowTests']; exit=0; ACs=['AC3', 'AC4', 'AC5']; output=verification/4e6c29e6f857.log",
+    "AC1: 603e9c6eb65e verifies authorization and the per-actor 30-block and shared 10-report quotas.",
+    "AC2: 603e9c6eb65e and 4e6c29e6f857 verify successful persistence and unchanged record counts after throttling.",
+    "AC3: Reused the existing GraphQL operations, application workflows and rate-limit service. No schema or migration change.",
+    "AC4: 66f15c561cbe build, 603e9c6eb65e E13 tests, 4e6c29e6f857 report tests, and 9d10096d8ff1 cron tests. 72eda54ef93d passed the full LocalDB technical suite before the final redaction changes.",
+    "AC5: 603e9c6eb65e and 4e6c29e6f857 verify user-supplied action/type/id and reason values are omitted from errors and report logs."
   ],
   "known_gaps": [
-    "SQL Server Testcontainer database tests cannot run: Docker daemon unavailable in this host (pre-existing). The 2 IW8-246 MarketplaceReport DB tests and the E04 DB-backed GraphQL test fail for this reason; unrelated to IW8-247."
+    "The shared abuse counter is process-local, per the existing rate-limit store.",
+    "Production release qualification remains separate and requires the existing signed approval and GO evidence."
   ],
   "blocker": null,
   "notes": [
-    "Host-generated inventory, proof records and outbox handoff."
+    "Host-generated inventory, proof records and outbox handoff.",
+    "Delivery inventory compared against canonical baseline 74ff374adcf04e6b292ff0e964dd14f88c26c153."
   ],
   "obsidian_status": "OUTBOX",
   "graphify_status": "OUTBOX",

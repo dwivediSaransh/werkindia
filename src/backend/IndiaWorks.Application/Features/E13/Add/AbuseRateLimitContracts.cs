@@ -9,7 +9,8 @@ public enum AbuseRateLimitOperation
     JobApply,
     ContactReveal,
     MarketplaceReport,
-    CandidateUnlock
+    CandidateUnlock,
+    BlockCandidate
 }
 
 public sealed record RateLimitCheckRequest(

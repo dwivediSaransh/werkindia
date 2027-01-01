@@ -30,9 +30,16 @@ public sealed class ImplementMutations
     public async Task<ReportResult> ReportMarketplaceTarget(
         ReportMarketplaceInput input,
         [Service] IMarketplaceReportWorkflowService workflowService,
+        [Service] IAbuseRateLimitPolicy rateLimitPolicy,
         CancellationToken cancellationToken)
     {
         var callerUserId = ResolveCallerUserId();
+
+        await EnforceRateLimitAsync(
+            rateLimitPolicy,
+            AbuseRateLimitOperation.MarketplaceReport,
+            callerUserId,
+            cancellationToken);
 
         var request = new MarketplaceReportRequest(
             TargetType: input.TargetType,
@@ -62,9 +69,16 @@ public sealed class ImplementMutations
     public async Task<ReportResult> ReportJob(
         ReportJobInput input,
         [Service] IMarketplaceReportWorkflowService workflowService,
+        [Service] IAbuseRateLimitPolicy rateLimitPolicy,
         CancellationToken cancellationToken)
     {
         var callerUserId = ResolveCallerUserId();
+
+        await EnforceRateLimitAsync(
+            rateLimitPolicy,
+            AbuseRateLimitOperation.MarketplaceReport,
+            callerUserId,
+            cancellationToken);
 
         var request = new MarketplaceReportRequest(
             TargetType: "JobPosting",
@@ -94,13 +108,19 @@ public sealed class ImplementMutations
     public async Task<OrganisationCandidateBlockResult> BlockCandidate(
         CandidateBlockInput input,
         [Service] OrganisationCandidateBlockEnforcementService enforcementService,
+        [Service] IAbuseRateLimitPolicy rateLimitPolicy,
         CancellationToken cancellationToken)
     {
-        Guid? callerUserId = IndiaWorks.Api.Security.AuthenticatedCaller.Require(_httpContextAccessor, input.CallerUserAccountId);
+        var callerUserId = IndiaWorks.Api.Security.AuthenticatedCaller.Require(_httpContextAccessor, input.CallerUserAccountId);
 
-        var httpUser = _httpContextAccessor.HttpContext?.User;
+        await EnforceRateLimitAsync(
+            rateLimitPolicy,
+            AbuseRateLimitOperation.BlockCandidate,
+            callerUserId,
+            cancellationToken);
+
         var request = new OrganisationCandidateBlockRequest(
-            CallerUserAccountId: callerUserId.GetValueOrDefault(),
+            CallerUserAccountId: callerUserId,
             OrganisationId: input.OrganisationId,
             CandidateProfileId: input.CandidateProfileId,
             Action: ParseCandidateBlockAction(input.Action),
@@ -130,6 +150,27 @@ public sealed class ImplementMutations
         };
     }
 
+    private static async Task EnforceRateLimitAsync(
+        IAbuseRateLimitPolicy rateLimitPolicy,
+        AbuseRateLimitOperation operation,
+        Guid callerUserId,
+        CancellationToken cancellationToken)
+    {
+        var result = await rateLimitPolicy.CheckAndIncrementAsync(
+            new RateLimitCheckRequest(operation, callerUserId.ToString()), cancellationToken);
+
+        if (result.IsAllowed)
+        {
+            return;
+        }
+
+        throw new GraphQLException(
+            ErrorBuilder.New()
+                .SetMessage(result.ErrorMessage ?? "Rate limit exceeded.")
+                .SetCode(result.ErrorCode ?? AbuseRateLimitErrorCodes.RateLimited)
+                .Build());
+    }
+
     private static OrganisationCandidateBlockAction ParseCandidateBlockAction(string action)
     {
         return action switch
@@ -138,13 +179,13 @@ public sealed class ImplementMutations
             "Unblock" => OrganisationCandidateBlockAction.Unblock,
             _ => throw new GraphQLException(
                 ErrorBuilder.New()
-                    .SetMessage($"Unsupported block action '{action}'. Supported actions: Block, Unblock.")
+                    .SetMessage("Unsupported block action. Supported actions: Block, Unblock.")
                     .SetCode(OrganisationCandidateBlockErrorCodes.ValidationFailed)
                     .Build()),
         };
     }
 
-    private Guid? ResolveCallerUserId()
+    private Guid ResolveCallerUserId()
         => IndiaWorks.Api.Security.AuthenticatedCaller.Require(_httpContextAccessor);
 
 

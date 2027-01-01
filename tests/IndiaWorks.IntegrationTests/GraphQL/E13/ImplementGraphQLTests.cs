@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using IndiaWorks.Application.Features.E05.Implement;
+using IndiaWorks.Application.Features.E13.MarketplaceReport;
 using IndiaWorks.Domain.E05;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
@@ -34,7 +35,7 @@ public sealed class ImplementGraphQLTests : IClassFixture<WebApplicationFactory<
             builder.ConfigureServices(services =>
             {
                 services.AddSingleton<FakeJobPostingRepository>();
-                services.AddSingleton<IndiaWorks.Application.Features.E13.MarketplaceReport.IMarketplaceReportStore, TestMarketplaceReportStore>();
+                services.AddSingleton<IMarketplaceReportStore, TestMarketplaceReportStore>();
                 services.AddScoped<IJobPostingRepository>(sp => sp.GetRequiredService<FakeJobPostingRepository>());
             });
         });
@@ -215,6 +216,91 @@ public sealed class ImplementGraphQLTests : IClassFixture<WebApplicationFactory<
         var error = errors.EnumerateArray().First();
         var code = error.GetProperty("extensions").GetProperty("code").GetString();
         Assert.Equal("VALIDATION_FAILED", code);
+    }
+
+    [Fact]
+    public async Task ReportMarketplaceTarget_AndReportJob_SharePerActorRateLimit()
+    {
+        var rateLimitedActor = Guid.Parse("99999999-9999-9999-9999-999999999999");
+        using var client = _factory.CreateClient();
+        client.SignIn(_factory, rateLimitedActor, "Candidate");
+
+        const string query = @"
+            mutation ReportTarget($input: ReportMarketplaceInput!) {
+                reportMarketplaceTarget(input: $input) {
+                    id
+                    status
+                }
+            }";
+
+        for (var attempt = 1; attempt <= 10; attempt++)
+        {
+            using var response = await client.PostAsJsonAsync("/graphql", new
+            {
+                query,
+                variables = new
+                {
+                    input = new
+                    {
+                        targetType = "JobPosting",
+                        targetId = ExistingJobId.ToString(),
+                        reasonCode = "FRAUD",
+                        details = $"Rate limit probe {attempt}."
+                    }
+                }
+            });
+            response.EnsureSuccessStatusCode();
+
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.False(body.TryGetProperty("errors", out _), $"attempt {attempt} should be allowed");
+        }
+
+        using var throttledResponse = await client.PostAsJsonAsync("/graphql", new
+        {
+            query,
+            variables = new
+            {
+                input = new
+                {
+                    targetType = "JobPosting",
+                    targetId = ExistingJobId.ToString(),
+                    reasonCode = "FRAUD",
+                    details = "Rate limit probe 11."
+                }
+            }
+        });
+        throttledResponse.EnsureSuccessStatusCode();
+
+        var throttled = await throttledResponse.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(throttled.TryGetProperty("errors", out var errors));
+        Assert.Equal("RATE_LIMITED", errors[0].GetProperty("extensions").GetProperty("code").GetString());
+
+        using var throttledJobResponse = await client.PostAsJsonAsync("/graphql", new
+        {
+            query = """
+                mutation ReportSpecificJob($input: ReportJobInput!) {
+                    reportJob(input: $input) { id status }
+                }
+                """,
+            variables = new
+            {
+                input = new
+                {
+                    jobPostingId = ExistingJobId.ToString(),
+                    reasonCode = "SPAM",
+                    details = "The job report also uses the actor's report quota."
+                }
+            }
+        });
+        throttledJobResponse.EnsureSuccessStatusCode();
+
+        var throttledJob = await throttledJobResponse.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(throttledJob.TryGetProperty("errors", out var jobErrors));
+        Assert.Equal("RATE_LIMITED", jobErrors[0].GetProperty("extensions").GetProperty("code").GetString());
+
+        var store = _factory.Services.GetRequiredService<IMarketplaceReportStore>();
+        var reports = await store.GetReportsByTargetAsync("JobPosting", ExistingJobId.ToString());
+        Assert.Equal(10, reports.Count);
     }
 
     private sealed class FakeJobPostingRepository : IJobPostingRepository
