@@ -42,6 +42,9 @@ jobs:
       - name: Exercise signed release approval negative controls
         shell: pwsh
         run: ./scripts/Test-JobleuReleaseApproval.Tests.ps1
+      - name: Exercise search load harness negative controls
+        shell: pwsh
+        run: ./load-tests/test-search-load-test.ps1
 
   frontend:
     name: Frontend checks

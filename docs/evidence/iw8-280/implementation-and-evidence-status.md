@@ -37,50 +37,94 @@ and counted an HTTP 200 with a GraphQL `errors` array as success.
 New behaviour:
 
 1. **Bounded concurrency** — a runspace pool of `min(Concurrency, Iterations)`
-   workers; each worker runs a contiguous chunk, so at most `Concurrency`
-   requests are in flight. The old value is no longer decorative.
-2. **GraphQL failure rejection** — every response is classified as success only
-   when HTTP 200 has no top-level `errors`. HTTP 200 with `errors` is counted as
-   `graphql-error`, with the error count and stable `extensions.code` values
-   (messages are not copied into the report). Non-2xx, transport, timeout and
-   invalid-JSON responses are separate failure kinds.
-3. **Reproducible reporting** — deterministic seeded term sequence, fixed query
-   template, `querySha256` and `workloadSha256` in every report, per-request
-   latency, p50/p95/max for successful and failed requests, failure breakdown,
-   throughput and explicit negative-control result. Same seed/parameters/target
-   reproduce the identical request sequence; latency is a wall-clock measurement.
-4. **Negative control** — a deliberately invalid query (`first: -1`) is sent
-   before the measured run. If the target returns a valid GraphQL payload for
-   it, the harness exits 3 instead of reporting success, because failure
-   detection would not be proven.
-5. **Isolated target protection** — loopback (`localhost`, `127.0.0.1`, `::1`)
+   workers; each worker runs a contiguous chunk sequentially, so at most
+   `Concurrency` requests are in flight. The old value is no longer decorative.
+2. **One shared classifier, used by control and measured requests** —
+   `GraphQL-Response.ps1` defines `New-IsolatedHttpClient`,
+   `Convert-GraphQLResult` and `Invoke-GraphQLRequest`. The negative control and
+   every worker call the same client factory and classifier. Success requires
+   HTTP 200 with no top-level `errors` and a `data` payload. HTTP 200 with
+   `errors` is `graphql-error`, with the error count and stable
+   `extensions.code` values (messages are not copied into the report). Non-2xx,
+   transport, timeout and invalid-JSON responses are separate failure kinds.
+3. **Redirect isolation** — `AllowAutoRedirect = false`. A 3xx is `http-<status>`
+   and is never followed to another origin.
+4. **One endpoint construction** — the GraphQL path is appended once to the
+   supplied origin/path, and both the header and the report record the exact
+   `graphqlEndpoint` (scheme, host, port and path). A URL that already ends in
+   `/graphql` is used as-is.
+5. **Strict, mandatory negative control** — a deliberately invalid query
+   (`first: -1`) is sent to `/graphql` before the measured run through the same
+   client and classifier. It must return HTTP 200 with at least one GraphQL error
+   and no data. A transport error, HTTP error, valid data, or a redirect exits 3;
+   there is no skip switch. Failure detection would not be proven otherwise.
+6. **Wall-clock throughput and completeness** — throughput uses elapsed wall time
+   across the whole measured batch (`requestsPerSecond`, `successfulPerSecond`),
+   with the slowest single request retained only as a diagnostic field. The
+   runspace pool size and worker count are reported, and the harness exits 4 when
+   the completed count differs from the requested count (including zero), so a
+   passing report always has `completedRequests == expectedRequests`.
+7. **Isolated target protection** — loopback (`localhost`, `127.0.0.1`, `::1`)
    only by default. Non-loopback targets require `-AllowRemoteTarget` plus an
    explicit `-AllowHost` (or `JOBLEU_BENCH_ALLOWED_HOST`); URLs with userinfo or
    non-HTTP(S) schemes are refused. Exit code 2 before any request is sent.
 
-Exit codes: `0` all measured reads valid and negative control behaved;
-`1` measured failures; `2` target/config refused; `3` negative control failed.
+Exit codes: `0` all measured reads valid and the negative control proved
+rejection; `1` measured failures; `2` target/configuration refused; `3`
+negative control did not prove rejection; `4` incomplete/inconsistent measured
+set (zero or wrong request count).
+
+### Self-test fixture (two-listener equivalent, three fixtures)
+
+`load-tests/test-search-load-test.ps1` starts loopback TCP fixtures and runs the
+real harness against each:
+
+- **healthy** — valid GraphQL data, and a GraphQL error for the invalid
+  negative-control query.
+- **redirect** — 302 on `/graphql` (to the healthy fixture) and valid data on `/`.
+  This proves both the `/graphql` route and that redirects are not followed.
+- **failing** — HTTP 200 with a GraphQL `errors` array for every request.
+
+It asserts: healthy exits 0 with exactly `Iterations + 1` requests to `/graphql`
+and none to `/`, passes the negative control, and reports wall-clock throughput;
+redirect exits 3 with `http-302` on `/graphql` and no `/` request; failing exits
+1 with every measured request counted as `graphql-error`; and a non-loopback
+target or a URL with userinfo exits 2 with no report written. The fixture is a
+self-contained TCP server compiled with `Add-Type`, so it needs only PowerShell.
+It is wired into the Windows backend job as "Exercise search load harness negative
+controls" and therefore exercises the harness itself, not a reimplementation.
 
 ### Execution status of the harness itself
 
 This cron profile blocks unattended PowerShell script execution
-(`powershell -File` / `-Command` is refused as script execution). The harness
-was therefore **not executed** in this lane. Its behavior is implemented and
-statically reviewed, but there is no executed negative-control, bound-concurrency
-or refusal result yet. This is an execution blocker, not a passing result.
+(`powershell -File` / `-Command` is refused as script execution), so the harness
+was **not executed in this lane**. The replacement and the self-test fixture are
+implemented; the fixture is wired into the Windows backend job, which runs it on
+every pull request. Hosted execution evidence is recorded from that check, not
+claimed from this lane. This remains an execution blocker for any local result,
+not a passing result.
 
-Exact owner/CI command to run (after the change is merged or on the PR head):
+Exact owner/CI command (approved versioned file invocation, no execution-policy
+bypass):
 
 ```
-powershell -NoProfile -ExecutionPolicy Bypass -File ./load-tests/search-load-test.ps1 `
+powershell -NoProfile -File ./load-tests/search-load-test.ps1 `
   -BaseUrl http://127.0.0.1:5000 -Concurrency 10 -Iterations 50 `
   -ReportPath out/iw8-280-load-report.json
 ```
 
+Self-test:
+
+```
+powershell -NoProfile -File ./load-tests/test-search-load-test.ps1
+```
+
 Expected on a healthy isolated API: exit `0`, `Successful=Iterations`,
-`Failed=0`, negative control PASS. A target that returns HTTP 200 with `errors`
-must produce exit `1` with `FailureKind=graphql-error`; a non-loopback target
-must produce exit `2` with the refusal text and no request.
+`Failed=0`, negative control PASS, and a report whose `throughput.wallClockSeconds`
+is greater than zero. A target that returns HTTP 200 with `errors` must produce
+exit `1` with `FailureKind=graphql-error`; a redirect target must produce exit 3
+with `http-302`; a non-loopback target must produce exit 2 with the refusal text
+and no request.
 
 ## 3. Repository verification run in this lane
 
@@ -125,7 +169,9 @@ go/no-go gate is signed.
 
 ## 6. Scope
 
-Changed: `load-tests/search-load-test.ps1` and this evidence record. No production
+Changed: `load-tests/search-load-test.ps1`, new `load-tests/GraphQL-Response.ps1`,
+new `load-tests/test-search-load-test.ps1`, the Windows backend job in
+`.github/workflows/jobleu-verification.yml`, and this evidence record. No production
 configuration, deployment, provider transaction or live target was touched. The
 unreviewed shell driver and any rejected downloaded launcher were not run, and
 no permissions were changed to bypass approval.
