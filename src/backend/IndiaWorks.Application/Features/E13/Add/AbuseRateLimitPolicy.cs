@@ -95,6 +95,7 @@ public sealed class AbuseRateLimitPolicy : IAbuseRateLimitPolicy
             AbuseRateLimitOperation.JobApply => (30, 3600, AbuseRateLimitErrorCodes.RateLimited),
             AbuseRateLimitOperation.ContactReveal => (50, 3600, AbuseRateLimitErrorCodes.RateLimited),
             AbuseRateLimitOperation.MarketplaceReport => (10, 3600, AbuseRateLimitErrorCodes.RateLimited),
+            AbuseRateLimitOperation.BlockCandidate => (30, 3600, AbuseRateLimitErrorCodes.RateLimited),
             AbuseRateLimitOperation.CandidateUnlock => (20, 3600, AbuseRateLimitErrorCodes.RateLimited),
             _ => (10, 60, AbuseRateLimitErrorCodes.RateLimited)
         };

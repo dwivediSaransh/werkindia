@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -31,20 +32,49 @@ def canonical_command(command: list[str], cwd: Path) -> list[str]:
     return result
 
 
-def complete(root: Path) -> None:
+def changes_from_base(source: Path, base: str, story_id: str) -> list[str]:
+    if not re.fullmatch(r"[0-9a-f]{40}", base):
+        raise ValueError("Expected an immutable 40-character Git commit")
+    subprocess.run(["git", "merge-base", "--is-ancestor", base, "HEAD"], cwd=source, check=True)
+    tracked = subprocess.check_output(
+        ["git", "diff", "--name-only", "--no-renames", "-z", base, "--"], cwd=source
+    )
+    untracked = subprocess.check_output(
+        ["git", "ls-files", "--others", "--exclude-standard", "-z"], cwd=source
+    )
+    paths = (tracked + untracked).decode("utf-8").split("\0")
+    generated = {
+        ".hermes/backlog-index.json",
+        "docs/backlog/IndiaWorks_Master_Backlog.csv",
+        "docs/backlog/IndiaWorks_Master_Backlog_Index.json",
+        "docs/backlog/IndiaWorks_Quality_Matrix.csv",
+        f"docs/outbox/{story_id}-graphify.json",
+        f"docs/outbox/{story_id}-update.md",
+    }
+    return [
+        path
+        for path in sorted(set(paths) - generated - {""})
+        if not re.fullmatch(r"docs/sprints/Sprint_\d+/backlog\.csv", path)
+    ]
+
+
+def complete(root: Path, base: str | None = None) -> None:
     current = root / ".hermes/current-run"
     manifest = json.loads((current / "RUN_MANIFEST.json").read_text(encoding="utf-8"))
     report = json.loads((current / "REPORT.json").read_text(encoding="utf-8"))
     if report.get("story_id") != manifest["story_id"]:
         raise ValueError("Report does not match selected story")
     source = Path(manifest["source_root"])
-    before = json.loads((current / "SOURCE_BEFORE.json").read_text(encoding="utf-8"))
-    after = inventory(source)
-    changed = [str(source / p) for p in sorted(before.keys() | after.keys()) if before.get(p) != after.get(p)]
-    previous = current / 'PREVIOUS_RESULT.json'
-    if previous.exists():
-        prior = json.loads(previous.read_text(encoding='utf-8'))
-        changed = sorted(set(changed) | set(prior.get('files_changed', [])))
+    if base is None:
+        before = json.loads((current / "SOURCE_BEFORE.json").read_text(encoding="utf-8"))
+        after = inventory(source)
+        changed = [str(source / p) for p in sorted(before.keys() | after.keys()) if before.get(p) != after.get(p)]
+        previous = current / 'PREVIOUS_RESULT.json'
+        if previous.exists():
+            prior = json.loads(previous.read_text(encoding='utf-8'))
+            changed = sorted(set(changed) | set(prior.get('files_changed', [])))
+    else:
+        changed = changes_from_base(source, base, manifest["story_id"])
     proofs = []
     for path in sorted((current / "verification").glob("*.json")):
         proof = json.loads(path.read_text(encoding="utf-8"))
@@ -63,13 +93,25 @@ def complete(root: Path) -> None:
     if outcome == "DONE" and missing:
         outcome = "IN_PROGRESS"
         gaps.append("DONE rejected: missing AC proof/explanation. " + ", ".join(missing))
-    verification = [f"{p['proof_id']}: cwd={p['cwd']}; argv={p['command']}; exit={p['exit_code']}; ACs={p['acceptance_ids']}; output=verification/{p['output_file']}" for p in proofs]
+    verification = []
+    for proof in proofs:
+        cwd = proof["cwd"]
+        command = proof["command"]
+        if base is not None:
+            cwd = Path(cwd).relative_to(source).as_posix()
+            command = [Path(command[0]).name, *command[1:]]
+        verification.append(
+            f"{proof['proof_id']}: cwd={cwd}; argv={command}; exit={proof['exit_code']}; "
+            f"ACs={proof['acceptance_ids']}; output=verification/{proof['output_file']}"
+        )
     verification.extend(f"{ac}: {text}" for ac, text in explanations.items())
     result = {"story_id": manifest["story_id"], "outcome": outcome, "summary": report["summary"],
               "files_changed": changed, "verification": verification, "known_gaps": gaps,
               "blocker": report.get("blocker"), "notes": ["Host-generated inventory, proof records and outbox handoff."],
               "obsidian_status": "OUTBOX", "graphify_status": "OUTBOX",
               "no_source_changes_required": no_source_changes_required}
+    if base is not None:
+        result["notes"].append(f"Delivery inventory compared against canonical baseline {base}.")
     if no_source_changes_required:
         result["notes"].append(
             "No source files changed in this run because the selected story implementation already existed; "
@@ -99,7 +141,8 @@ def main() -> int:
     report.add_argument("--blocker")
     report.add_argument("--gap", action="append", default=[])
     report.add_argument("--ac", action="append", default=[], help="AC1=Explanation of decisive assertion/output; repeat per AC")
-    sub.add_parser("complete", help="Host-only result and outbox generation")
+    completion = sub.add_parser("complete", help="Host-only result and outbox generation")
+    completion.add_argument("--base", help="Verified canonical Git commit for the delivery inventory")
     args = parser.parse_args()
     root = Path(args.root).resolve()
     current = root / ".hermes/current-run"
@@ -107,7 +150,7 @@ def main() -> int:
     if not (root / ".hermes/run.lock").exists():
         parser.error("No active prepared run")
     if args.action == "complete":
-        complete(root)
+        complete(root, args.base)
         return 0
     if args.action == "report":
         if args.outcome == "BLOCKED" and not args.blocker:

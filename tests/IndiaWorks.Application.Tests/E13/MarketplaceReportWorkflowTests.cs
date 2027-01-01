@@ -4,7 +4,6 @@ using System.Threading.Tasks;
 using IndiaWorks.Application.Features.E05.Implement;
 using IndiaWorks.Application.Features.E13.MarketplaceReport;
 using IndiaWorks.Domain.E05;
-using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace IndiaWorks.Application.Tests.E13;
@@ -13,6 +12,7 @@ public sealed class MarketplaceReportWorkflowTests
 {
     private readonly InMemoryMarketplaceReportStore _store = new();
     private readonly FakeJobRepo _jobRepo = new();
+    private readonly ListLogger<MarketplaceReportWorkflowService> _logger = new();
     private readonly MarketplaceReportWorkflowService _service;
     private static readonly Guid ValidJobId = Guid.NewGuid();
 
@@ -32,7 +32,7 @@ public sealed class MarketplaceReportWorkflowTests
         _service = new MarketplaceReportWorkflowService(
             _store,
             _jobRepo,
-            NullLogger<MarketplaceReportWorkflowService>.Instance);
+            _logger);
     }
 
     [Fact]
@@ -127,6 +127,20 @@ public sealed class MarketplaceReportWorkflowTests
 
         Assert.False(result.Success);
         Assert.Equal(MarketplaceReportErrorCodes.ValidationFailed, result.ErrorCode);
+        Assert.DoesNotContain(request.TargetId, Assert.Single(_logger.Messages));
+    }
+
+    [Fact]
+    public async Task SubmitReport_UnsupportedTargetType_DoesNotEchoInput()
+    {
+        var request = new MarketplaceReportRequest("private-type-marker", ValidJobId.ToString(), "FRAUD");
+
+        var result = await _service.SubmitReportAsync(request);
+
+        Assert.False(result.Success);
+        Assert.Equal(MarketplaceReportErrorCodes.ValidationFailed, result.ErrorCode);
+        Assert.DoesNotContain(request.TargetType, result.ErrorMessage);
+        Assert.DoesNotContain(request.TargetType, Assert.Single(_logger.Messages));
     }
 
     [Fact]
@@ -156,6 +170,10 @@ public sealed class MarketplaceReportWorkflowTests
 
         Assert.True(result.Success);
         Assert.Equal("SUBMITTED", result.Status);
+        var log = Assert.Single(_logger.Messages);
+        Assert.Contains(result.ReportId, log);
+        Assert.DoesNotContain(request.TargetId, log);
+        Assert.DoesNotContain(request.ReasonCode, log);
     }
 
     private sealed class FakeJobRepo : IJobPostingRepository
