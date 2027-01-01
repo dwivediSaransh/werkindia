@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Shared GraphQL response classifier and isolated HTTP client for the IW8-280 harness.
+    Shared jobSearch response classifier and isolated HTTP client for the IW8-280 harness.
 
 .DESCRIPTION
     One implementation used by both the negative control and the measured workers, so a
@@ -12,6 +12,11 @@
     instead of being silently followed to another origin.
 #>
 
+$script:graphQLJsonOptions = @{ ErrorAction = 'Stop' }
+if ((Get-Command ConvertFrom-Json).Parameters.ContainsKey('DateKind')) {
+    $script:graphQLJsonOptions.DateKind = 'String'
+}
+
 function New-IsolatedHttpClient {
     param([int]$TimeoutSeconds = 10)
 
@@ -21,6 +26,50 @@ function New-IsolatedHttpClient {
     $client = [System.Net.Http.HttpClient]::new($handler)
     $client.Timeout = [TimeSpan]::FromSeconds($TimeoutSeconds)
     return $client
+}
+
+function Get-GraphQLFieldValue {
+    param($Object, [string]$Name)
+
+    if ($Object -is [pscustomobject]) {
+        $field = $Object.PSObject.Properties[$Name]
+        if ($null -ne $field -and $field.Name -ceq $Name) {
+            return ,$field.Value
+        }
+    }
+}
+
+function Test-JobSearchData {
+    param($Data)
+
+    $search = Get-GraphQLFieldValue $Data 'jobSearch'
+    $items = Get-GraphQLFieldValue $search 'items'
+    $total = Get-GraphQLFieldValue $search 'totalCount'
+    $page = Get-GraphQLFieldValue $search 'pageInfo'
+    $hasNext = Get-GraphQLFieldValue $page 'hasNextPage'
+    if ($items -isnot [array] -or ($total -isnot [int] -and $total -isnot [long]) -or
+        $total -lt $items.Count -or $total -gt [int]::MaxValue -or $hasNext -isnot [bool]) {
+        return $false
+    }
+
+    # endCursor is nullable, but it must be present because the query selects it.
+    $cursor = $page.PSObject.Properties['endCursor']
+    if ($null -eq $cursor -or $cursor.Name -cne 'endCursor' -or
+        ($null -ne $cursor.Value -and $cursor.Value -isnot [string]) -or
+        ($hasNext -and [string]::IsNullOrWhiteSpace($cursor.Value))) {
+        return $false
+    }
+
+    foreach ($item in $items) {
+        $id = Get-GraphQLFieldValue $item 'id'
+        $jobId = [guid]::Empty
+        if ($id -isnot [string] -or -not [guid]::TryParse($id, [ref]$jobId) -or
+            (Get-GraphQLFieldValue $item 'title') -isnot [string] -or
+            (Get-GraphQLFieldValue $item 'organisationName') -isnot [string]) {
+            return $false
+        }
+    }
+    return $true
 }
 
 function Convert-GraphQLResult {
@@ -48,31 +97,42 @@ function Convert-GraphQLResult {
     }
 
     try {
-        $parsed = $Body | ConvertFrom-Json -ErrorAction Stop
+        $parsed = $Body | ConvertFrom-Json @script:graphQLJsonOptions
     }
     catch {
         $result.FailureKind = 'invalid-json'
         return $result
     }
 
-    $errors = @()
-    if (($parsed.PSObject.Properties.Name -contains 'errors') -and ($null -ne $parsed.errors)) {
-        $errors = @($parsed.errors)
-    }
+    $data = Get-GraphQLFieldValue $parsed 'data'
+    $result.HasData = $null -ne $data
+    $errorField = $parsed.PSObject.Properties['errors']
+    if ($null -ne $errorField) {
+        $result.FailureKind = 'invalid-errors'
+        if ($errorField.Name -cne 'errors' -or $errorField.Value -isnot [array] -or $errorField.Value.Count -eq 0) {
+            return $result
+        }
+        foreach ($entry in $errorField.Value) {
+            $message = Get-GraphQLFieldValue $entry 'message'
+            if ($message -isnot [string] -or [string]::IsNullOrWhiteSpace($message)) {
+                return $result
+            }
+        }
 
-    if ($errors.Count -gt 0) {
         $result.FailureKind = 'graphql-error'
-        $result.ErrorCount = $errors.Count
-        $result.HasData = (($parsed.PSObject.Properties.Name -contains 'data') -and ($null -ne $parsed.data))
+        $result.ErrorCount = $errorField.Value.Count
         return $result
     }
 
-    if (-not ($parsed.PSObject.Properties.Name -contains 'data') -or $parsed.data -isnot [pscustomobject]) {
+    if ($data -isnot [pscustomobject]) {
         $result.FailureKind = 'missing-data'
         return $result
     }
+    if (-not (Test-JobSearchData $data)) {
+        $result.FailureKind = 'invalid-search-data'
+        return $result
+    }
 
-    $result.HasData = $true
     $result.Success = $true
     $result.FailureKind = 'success'
     return $result

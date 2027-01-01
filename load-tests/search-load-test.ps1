@@ -10,7 +10,8 @@
 
       * HTTP non-2xx              -> http-<status>
       * HTTP 200 + GraphQL errors -> graphql-error (never counted as success)
-      * HTTP 200 without errors   -> success (requires a non-null data object)
+      * HTTP 200 without errors   -> success (requires the selected jobSearch fields)
+      * malformed response        -> invalid-errors, missing-data or invalid-search-data
       * transport/timeout/JSON    -> transport / timeout / invalid-json
 
     Automatic redirects and proxies are disabled. The GraphQL endpoint is constructed once from

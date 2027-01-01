@@ -12,15 +12,15 @@
                  on /, so it proves both the /graphql route and that automatic
                  redirects are disabled.
       failing    returns HTTP 200 with a GraphQL errors array for every request.
-      null data  rejects the negative control and returns HTTP 200 with null data
-                 for measured requests.
+      shape      exercises valid and malformed search and error envelopes.
 
     Assertions:
       1. healthy exits 0, completes exactly Iterations requests, passes the negative
          control, reports wall-clock throughput and only ever calls /graphql.
       2. redirect exits 3 at the negative control, calls /graphql and never /.
       3. failing exits 1 with every measured request counted as graphql-error.
-      4. null data fails the measured run with exit 1.
+      4. malformed search responses fail with exit 1, and malformed error
+         envelopes cannot pass the negative control.
       5. non-loopback targets and URLs with userinfo are refused with exit 2 before
          any request and without writing a report.
 
@@ -59,15 +59,19 @@ public sealed class FixtureServer : IDisposable
     private readonly CancellationTokenSource _cts = new CancellationTokenSource();
     private readonly int _mode;
     private readonly int _healthyPort;
+    private readonly string _measuredBody;
+    private readonly string _controlBody;
     private Task _loop;
     private int _graphqlRequests;
     private int _rootRequests;
     private int _redirected;
 
-    public FixtureServer(int mode, int healthyPort)
+    public FixtureServer(int mode, int healthyPort, string measuredBody, string controlBody)
     {
         _mode = mode;
         _healthyPort = healthyPort;
+        _measuredBody = measuredBody;
+        _controlBody = controlBody;
         _listener = new TcpListener(IPAddress.Loopback, 0);
         _listener.Start();
         Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
@@ -156,19 +160,15 @@ public sealed class FixtureServer : IDisposable
         if (body.IndexOf("first: -1", StringComparison.Ordinal) >= 0 ||
             body.IndexOf("__negative__", StringComparison.Ordinal) >= 0)
         {
-            WriteResponse(stream, 200, "OK",
-                "{\"errors\":[{\"message\":\"synthetic negative control\",\"extensions\":{\"code\":\"BAD_USER_INPUT\"}}]}", "");
+            WriteResponse(stream, 200, "OK", String.IsNullOrEmpty(_controlBody)
+                ? "{\"errors\":[{\"message\":\"synthetic negative control\",\"extensions\":{\"code\":\"BAD_USER_INPUT\"}}]}"
+                : _controlBody, "");
             return;
         }
 
-        if (_mode == 3)
-        {
-            WriteResponse(stream, 200, "OK", "{\"data\":null}", "");
-            return;
-        }
-
-        WriteResponse(stream, 200, "OK",
-            "{\"data\":{\"jobSearch\":{\"items\":[],\"totalCount\":0,\"pageInfo\":{\"hasNextPage\":false,\"endCursor\":null}}}}", "");
+        WriteResponse(stream, 200, "OK", String.IsNullOrEmpty(_measuredBody)
+            ? "{\"data\":{\"jobSearch\":{\"items\":[],\"totalCount\":0,\"pageInfo\":{\"hasNextPage\":false,\"endCursor\":null}}}}"
+            : _measuredBody, "");
     }
 
     private static void WriteResponse(NetworkStream stream, int status, string reason, string body, string location)
@@ -240,8 +240,8 @@ function Assert-True {
 }
 
 function Start-Fixture {
-    param([int]$Mode, [int]$HealthyPort)
-    $server = New-Object FixtureServer($Mode, $HealthyPort)
+    param([int]$Mode, [int]$HealthyPort, [string]$MeasuredBody = '', [string]$ControlBody = '')
+    $server = [FixtureServer]::new($Mode, $HealthyPort, $MeasuredBody, $ControlBody)
     $server.Start()
     return $server
 }
@@ -285,13 +285,11 @@ New-Item -ItemType Directory -Path $temp -Force | Out-Null
 $healthy = $null
 $redirect = $null
 $failing = $null
-$nullData = $null
 
 try {
     $healthy = Start-Fixture -Mode 0 -HealthyPort 0
     $redirect = Start-Fixture -Mode 1 -HealthyPort $healthy.Port
     $failing = Start-Fixture -Mode 2 -HealthyPort 0
-    $nullData = Start-Fixture -Mode 3 -HealthyPort 0
 
     # 1. Healthy target: pass, exact request count, /graphql only, wall-clock throughput.
     $positiveReport = Join-Path $temp 'positive.json'
@@ -353,16 +351,54 @@ try {
     }
     Assert-Equal ($Iterations + 1) $failing.GraphqlRequests 'failing request count (negative control + measured)'
 
-    $nullReport = Join-Path $temp 'null-data.json'
-    $code = Invoke-Harness -BaseUrl "http://127.0.0.1:$($nullData.Port)" -ReportPath $nullReport
-    $nullJson = Read-Report -Path $nullReport
-    Assert-Equal 1 $code 'null data exit code'
-    if ($nullJson) {
-        Assert-Equal 0 $nullJson.summary.successful 'null data no successful measured reads'
-        Assert-Equal $Iterations $nullJson.summary.failed 'null data failed count'
-    }
-    else {
-        $script:failures.Add('null data: no report written')
+    $emptySearch = '{"data":{"jobSearch":{"items":[],"totalCount":0,"pageInfo":{"hasNextPage":false,"endCursor":null}}}}'
+    $item = '{"id":"baf58a29-5a3a-4f88-bc9a-a71ea34ca0f5","title":"Driver","organisationName":"2027-01-01T12:00:00Z"}'
+    $populatedSearch = '{"data":{"jobSearch":{"items":[' + $item + '],"totalCount":2,"pageInfo":{"hasNextPage":true,"endCursor":"next"}}}}'
+    $shapeCases = @(
+        @{ Name = 'populated search'; Measured = $populatedSearch; ExitCode = 0 }
+        @{ Name = 'null data'; Measured = '{"data":null}'; ExitCode = 1; Kind = 'missing-data' }
+        @{ Name = 'empty data'; Measured = '{"data":{}}'; ExitCode = 1 }
+        @{ Name = 'null jobSearch'; Measured = '{"data":{"jobSearch":null}}'; ExitCode = 1 }
+        @{ Name = 'missing items'; Measured = $emptySearch.Replace('"items":[],', ''); ExitCode = 1 }
+        @{ Name = 'items object'; Measured = $emptySearch.Replace('"items":[]', '"items":{}'); ExitCode = 1 }
+        @{ Name = 'null search item'; Measured = $populatedSearch.Replace($item, 'null'); ExitCode = 1 }
+        @{ Name = 'item missing title'; Measured = $populatedSearch.Replace('"title":"Driver",', ''); ExitCode = 1 }
+        @{ Name = 'negative total'; Measured = $emptySearch.Replace('"totalCount":0', '"totalCount":-1'); ExitCode = 1 }
+        @{ Name = 'string total'; Measured = $emptySearch.Replace('"totalCount":0', '"totalCount":"0"'); ExitCode = 1 }
+        @{ Name = 'fractional total'; Measured = $emptySearch.Replace('"totalCount":0', '"totalCount":0.5'); ExitCode = 1 }
+        @{ Name = 'invalid next flag'; Measured = $emptySearch.Replace('"hasNextPage":false', '"hasNextPage":"false"'); ExitCode = 1 }
+        @{ Name = 'missing cursor'; Measured = $emptySearch.Replace(',"endCursor":null', ''); ExitCode = 1 }
+        @{ Name = 'invalid cursor'; Measured = $emptySearch.Replace('"endCursor":null', '"endCursor":[]'); ExitCode = 1 }
+        @{ Name = 'next page without cursor'; Measured = $populatedSearch.Replace('"endCursor":"next"', '"endCursor":null'); ExitCode = 1 }
+        @{ Name = 'null errors with data'; Measured = $emptySearch.Insert(1, '"errors":null,'); ExitCode = 1; Kind = 'invalid-errors' }
+        @{ Name = 'empty errors with data'; Measured = $emptySearch.Insert(1, '"errors":[],'); ExitCode = 1; Kind = 'invalid-errors' }
+        @{ Name = 'errors object'; Control = '{"errors":{"message":"invalid filter"}}'; ExitCode = 3 }
+        @{ Name = 'missing error message'; Control = '{"errors":[{}]}'; ExitCode = 3 }
+    )
+    $shapeReport = Join-Path $temp 'shape.json'
+    foreach ($case in $shapeCases) {
+        $fixture = Start-Fixture -MeasuredBody $case['Measured'] -ControlBody $case['Control']
+        try {
+            $code = Invoke-Harness -BaseUrl "http://127.0.0.1:$($fixture.Port)" -ReportPath $shapeReport
+            Assert-Equal $case.ExitCode $code "$($case.Name) exit code"
+            $result = Read-Report -Path $shapeReport
+            if (-not $result) {
+                $script:failures.Add("$($case.Name): no report written")
+                continue
+            }
+            $successCount = if ($case.ExitCode -eq 0) { $Iterations } else { 0 }
+            Assert-Equal $successCount $result.summary.successful "$($case.Name) successful reads"
+            if ($case.ExitCode -eq 1) {
+                $kind = if ($case['Kind']) { $case['Kind'] } else { 'invalid-search-data' }
+                $matchingBreakdown = @($result.failureBreakdown | Where-Object kind -eq $kind)
+                $count = if ($matchingBreakdown.Count -eq 1) { $matchingBreakdown[0].count } else { 0 }
+                Assert-Equal $Iterations $count "$($case.Name) rejected as $kind"
+            }
+            if ($case.ExitCode -eq 3) {
+                Assert-Equal 1 $fixture.GraphqlRequests "$($case.Name) no measured traffic"
+                Assert-Equal 'invalid-errors' $result.negativeControl.FailureKind "$($case.Name) rejected control"
+            }
+        } finally { $fixture.Dispose() }
     }
 
     # 5. Isolated target protection: non-loopback and userinfo URLs are refused before
@@ -389,8 +425,7 @@ finally {
     if ($healthy) { $healthy.Dispose() }
     if ($redirect) { $redirect.Dispose() }
     if ($failing) { $failing.Dispose() }
-    if ($nullData) { $nullData.Dispose() }
-    foreach ($name in @('positive.json', 'redirect.json', 'failing.json', 'null-data.json', 'refused.json', 'userinfo.json')) {
+    foreach ($name in @('positive.json', 'redirect.json', 'failing.json', 'shape.json', 'refused.json', 'userinfo.json')) {
         $reportPath = Join-Path $temp $name
         if (Test-Path -LiteralPath $reportPath -PathType Leaf) { Remove-Item -LiteralPath $reportPath }
     }
@@ -403,5 +438,5 @@ if ($script:failures.Count -gt 0) {
     exit 1
 }
 
-Write-Host ("SELF-TEST PASS: healthy={0} requests, redirect=302 rejected, GraphQL errors and null data rejected, isolated=refused" -f $Iterations) -ForegroundColor Green
+Write-Host ("SELF-TEST PASS: healthy={0} requests, redirect=302 rejected, response shapes verified, isolated=refused" -f $Iterations) -ForegroundColor Green
 exit 0
