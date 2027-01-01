@@ -183,7 +183,7 @@ if (-not (Test-IsolatedTarget -Url $BaseUrl -AllowRemote ([bool]$AllowRemoteTarg
     try { $parsedHost = ([System.Uri]::new($BaseUrl)).Host } catch { }
     Write-Host ''
     Write-Host 'REFUSED: target is not an isolated loopback endpoint.' -ForegroundColor Red
-    Write-Host "  Target: $BaseUrl"
+    Write-Host '  Target: <redacted>'
     Write-Host "  Host:   $parsedHost"
     Write-Host '  The load harness must not be pointed at production or another shared environment.'
     Write-Host '  To run against an explicitly approved non-loopback host, pass -AllowRemoteTarget -AllowHost <host>'

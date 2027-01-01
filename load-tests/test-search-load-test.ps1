@@ -238,7 +238,11 @@ function Start-Fixture {
 }
 
 function Invoke-Harness {
-    param([string]$BaseUrl, [string]$ReportPath)
+    param(
+        [string]$BaseUrl,
+        [string]$ReportPath,
+        [ref]$CapturedOutput
+    )
     if (Test-Path -LiteralPath $ReportPath) { Remove-Item -LiteralPath $ReportPath -Force }
     $arguments = @(
         '-NoProfile', '-File', $HarnessPath,
@@ -250,6 +254,9 @@ function Invoke-Harness {
     $output = & $script:pwshExe @arguments
     $exitCode = [int]$LASTEXITCODE
     $output | Out-Host
+    if ($PSBoundParameters.ContainsKey('CapturedOutput')) {
+        $CapturedOutput.Value = @($output)
+    }
     return $exitCode
 }
 
@@ -343,9 +350,17 @@ try {
     Assert-True (-not (Test-Path -LiteralPath $refusedReport)) 'non-loopback refusal wrote no report'
 
     $userInfoReport = Join-Path $temp 'userinfo.json'
-    $code = Invoke-Harness -BaseUrl "http://user:pass@127.0.0.1:$($healthy.Port)" -ReportPath $userInfoReport
-    Assert-Equal 2 $code 'userinfo target refused'
-    Assert-True (-not (Test-Path -LiteralPath $userInfoReport)) 'userinfo refusal wrote no report'
+    $sentinel = [guid]::NewGuid().ToString('N')
+    $credentialUrl = "http://user$sentinel:pass$sentinel@127.0.0.1:$($healthy.Port)/graphql?token=$sentinel"
+    $refusalOutput = $null
+    $code = Invoke-Harness -BaseUrl $credentialUrl -ReportPath $userInfoReport -CapturedOutput ([ref]$refusalOutput)
+    Assert-Equal 2 $code 'credential-URL target refused'
+    Assert-True (-not (Test-Path -LiteralPath $userInfoReport)) 'credential-URL refusal wrote no report'
+    $refusalText = ($refusalOutput -join "`n")
+    Assert-True ($refusalText.Length -gt 0) 'credential-URL refusal produced captured output'
+    Assert-True ($refusalText -notmatch [regex]::Escape("user$sentinel")) 'credential-URL refusal omitted userinfo sentinel'
+    Assert-True ($refusalText -notmatch [regex]::Escape("pass$sentinel")) 'credential-URL refusal omitted password sentinel'
+    Assert-True ($refusalText -notmatch [regex]::Escape("token=$sentinel")) 'credential-URL refusal omitted query sentinel'
 }
 finally {
     if ($healthy) { $healthy.Dispose() }
