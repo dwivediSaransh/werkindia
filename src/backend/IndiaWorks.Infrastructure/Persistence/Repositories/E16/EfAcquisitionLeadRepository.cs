@@ -121,6 +121,23 @@ public sealed class EfAcquisitionLeadRepository(AppDbContext db) : IAcquisitionL
 
     public Task<int> CountLeadsAsync(CancellationToken ct) => db.AcquisitionLeads.CountAsync(ct);
 
+    public async Task<IReadOnlyList<MarketLeadCount>> CountLeadsByMarketAsync(CancellationToken ct)
+    {
+        var counts = await db.AcquisitionLeads
+            .GroupBy(l => l.CountryCode)
+            .Select(g => new { CountryCode = g.Key, LeadCount = g.Count() })
+            .ToListAsync(ct);
+        var markets = await db.Markets.AsNoTracking().ToDictionaryAsync(m => m.CountryCode, m => m, ct);
+
+        return counts
+            .Select(c =>
+            {
+                markets.TryGetValue(c.CountryCode, out var market);
+                return new MarketLeadCount(c.CountryCode, market?.Currency, market?.Enabled ?? false, c.LeadCount);
+            })
+            .ToList();
+    }
+
     public Task<int> CountMarketingEligibleAsync(DateTime atUtc, CancellationToken ct) =>
         db.AcquisitionLeads.CountAsync(l => l.Consents.Any(c =>
             c.Purpose == AcquisitionConsentPurpose.Marketing &&

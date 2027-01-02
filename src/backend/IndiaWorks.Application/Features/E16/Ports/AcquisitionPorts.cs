@@ -46,6 +46,8 @@ public interface IAcquisitionLeadRepository
 
     Task<int> CountLeadsAsync(CancellationToken ct);
 
+    Task<IReadOnlyList<MarketLeadCount>> CountLeadsByMarketAsync(CancellationToken ct);
+
     Task<int> CountMarketingEligibleAsync(DateTime atUtc, CancellationToken ct);
 
     Task<int> CountFollowUpEligibleAsync(DateTime atUtc, CancellationToken ct);

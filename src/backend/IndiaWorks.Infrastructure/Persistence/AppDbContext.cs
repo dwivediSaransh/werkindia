@@ -137,6 +137,7 @@ public class AppDbContext : DbContext
     public DbSet<AcquisitionLeadConsent> AcquisitionLeadConsents => Set<AcquisitionLeadConsent>();
     public DbSet<AcquisitionReceipt> AcquisitionReceipts => Set<AcquisitionReceipt>();
     public DbSet<AcquisitionAuditEntry> AcquisitionAuditEntries => Set<AcquisitionAuditEntry>();
+    public DbSet<Market> Markets => Set<Market>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

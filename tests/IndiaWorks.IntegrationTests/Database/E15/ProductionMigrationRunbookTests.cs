@@ -11,7 +11,7 @@ namespace IndiaWorks.IntegrationTests.Database.E15;
 
 public sealed class ProductionMigrationRunbookTests
 {
-    private const string CurrentLatestMigration = "20270102092532_AddAcquisitionLeads";
+    private const string CurrentLatestMigration = "20270102121012_AddMarkets";
     private const string PreviousBaselineMigration = "20261024115843_AddCandidateAccessAndFunnelAnalytics";
 
     private static string FindRepoRoot()

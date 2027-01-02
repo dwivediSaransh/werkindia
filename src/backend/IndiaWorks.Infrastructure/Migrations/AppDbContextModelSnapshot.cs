@@ -5713,6 +5713,68 @@ namespace IndiaWorks.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("IndiaWorks.Domain.E16.Market", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CountryCode")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("nvarchar(2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("GeographyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Locale")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("ProviderCode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("TimeZone")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CountryCode")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Markets_CountryCode");
+
+                    b.HasIndex("GeographyId")
+                        .HasDatabaseName("IX_Markets_GeographyId");
+
+                    b.ToTable("Markets", "dbo", t =>
+                        {
+                            t.HasCheckConstraint("CK_Markets_CountryCode", "[CountryCode] LIKE '[A-Z][A-Z]'");
+
+                            t.HasCheckConstraint("CK_Markets_Currency", "[Currency] LIKE '[A-Z][A-Z][A-Z]'");
+                        });
+                });
+
             modelBuilder.Entity("IndiaWorks.Infrastructure.Persistence.Models.AdminAuditEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -7159,6 +7221,15 @@ namespace IndiaWorks.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("LeadId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E16.Market", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E03.Geography", null)
+                        .WithMany()
+                        .HasForeignKey("GeographyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("IndiaWorks.Domain.E01.UserAccount", b =>

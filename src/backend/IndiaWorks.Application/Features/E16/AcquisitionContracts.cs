@@ -96,3 +96,5 @@ public sealed record AcquisitionPersistenceResult(
     AcquisitionReceipt Receipt,
     AcquisitionLead? Lead,
     bool IsNew);
+
+public sealed record MarketLeadCount(string CountryCode, string? Currency, bool MarketEnabled, int LeadCount);

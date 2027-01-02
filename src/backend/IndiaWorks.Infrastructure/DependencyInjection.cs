@@ -22,6 +22,7 @@ using IndiaWorks.Application.Features.E07.Implement;
 using IndiaWorks.Application.Features.E13.Add;
 using IndiaWorks.Application.Features.E13.Implement;
 using IndiaWorks.Application.Features.E16;
+using IndiaWorks.Application.Features.E16.Markets;
 using IndiaWorks.Application.Features.E16.Ports;
 using IndiaWorks.Infrastructure.Payments.E04;
 using IndiaWorks.Infrastructure.Persistence.Repositories.E07;
@@ -143,6 +144,9 @@ public static class DependencyInjection
                             options.DefaultCountryCode = section["DefaultCountryCode"] ?? options.DefaultCountryCode;
                         });
                 services.AddScoped<IAcquisitionLeadRepository, EfAcquisitionLeadRepository>();
+                services.AddScoped<IMarketCatalog, EfMarketCatalog>();
+                services.AddScoped<IMarketScopeResolver, MarketScopeResolver>();
+                services.AddScoped<IMarketQuoteService, MarketQuoteService>();
                 services.AddScoped<IJobMarketReader, EfAcquisitionDirectoryReaders>();
                 services.AddScoped<ICandidateDirectory, EfAcquisitionDirectoryReaders>();
                 services.AddScoped<IOrganisationDirectory, EfAcquisitionDirectoryReaders>();
