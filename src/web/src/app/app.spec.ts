@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, RouterOutlet } from '@angular/router';
 import { Component } from '@angular/core';
+import { vi } from 'vitest';
 import { App } from './app';
 import { routes } from './app.routes';
 import { NotFoundComponent } from './shared/pages/not-found/not-found.component';
