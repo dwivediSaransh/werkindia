@@ -44,7 +44,9 @@ public sealed class EfJobSearchRebuildStore(AppDbContext db) : IJobSearchRebuild
             query = query.Where(job => job.Id.CompareTo(cursor) > 0);
 
         var postings = await EfJobPostingRepository.IncludeGeographyHierarchy(query.OrderBy(job => job.Id).Take(batchSize))
-            .Include(job => job.JobPostingRole).ThenInclude(role => role.Role)
+            .Include(job => job.JobPostingRole).ThenInclude(role => role.Role).ThenInclude(r => r.JobFamily)
+            .Include(job => job.JobPostingRole).ThenInclude(role => role.Specialisation)
+            .Include(job => job.JobPostingRole).ThenInclude(role => role.WorkContext)
             .Include(job => job.JobExperienceRequirements)
             .Include(job => job.JobEducationRequirements)
             .Include(job => job.JobSkillRequirements).ThenInclude(requirement => requirement.Skill)

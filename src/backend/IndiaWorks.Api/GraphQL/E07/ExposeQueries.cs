@@ -50,9 +50,9 @@ public sealed class JobSearchQueries
 
     private static JobSearchCriteria ParseSearch(JobSearchInput input, JobSearchInputParser parser, DateTime now)
     {
-        if (input.LanguageIds is { Count: > 0 } || input.WorkplaceTags is { Count: > 0 })
+        if (input.LanguageIds is { Count: > 0 })
             throw SearchError(JobSearchErrorCodes.InvalidFilter,
-                "Use language codes for job search. Workplace tags are not supported.");
+                "Use language codes for job search.");
 
         var parsed = parser.Parse(input, now);
         return parsed.IsSuccess ? parsed.Criteria! : throw SearchError(parsed.ErrorCode, parsed.ErrorMessage);

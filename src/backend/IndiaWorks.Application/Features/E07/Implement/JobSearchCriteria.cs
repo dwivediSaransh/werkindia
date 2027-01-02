@@ -47,7 +47,8 @@ public sealed record JobSearchCriteria(
     IReadOnlyList<string>? ShiftTypes,
     JobSort Sort,
     JobSearchCursor? Cursor,
-    int PageSize
+    int PageSize,
+    IReadOnlyList<Guid>? WorkContextIds = null
 )
 {
     public IReadOnlyList<string>? CourseCodes { get; init; }
@@ -57,6 +58,8 @@ public sealed record JobSearchCriteria(
 
     public JobSearchFilter ToDomainFilter() => new(
         Query: Query,
+        JobFamilyIds: JobFamilyIds,
+        WorkContextIds: WorkContextIds,
         RoleIds: RoleIds,
         SpecialisationIds: SpecialisationIds,
         WorkModes: WorkModes,
