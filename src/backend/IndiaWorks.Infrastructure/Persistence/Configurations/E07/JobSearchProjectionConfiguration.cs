@@ -62,6 +62,9 @@ internal sealed class JobSearchProjectionConfiguration : IEntityTypeConfiguratio
         builder.Property(x => x.WorkContext)
             .HasMaxLength(100);
 
+        builder.Property(x => x.WorkContextName)
+            .HasMaxLength(150);
+
         builder.Property(x => x.WorkMode)
             .HasConversion<string>()
             .HasMaxLength(20)
@@ -150,6 +153,8 @@ internal sealed class JobSearchProjectionConfiguration : IEntityTypeConfiguratio
         builder.HasIndex(x => x.OrganisationId);
         builder.HasIndex(x => x.RoleId);
         builder.HasIndex(x => x.SpecialisationId);
+        builder.HasIndex(x => x.JobFamilyId);
+        builder.HasIndex(x => x.WorkContextId);
         builder.HasIndex(x => x.PrimaryGeographyId);
         builder.HasIndex(x => new { x.Status, x.PostedAt });
         builder.HasIndex(x => new { x.Status, x.PrimaryGeographyId });

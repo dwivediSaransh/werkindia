@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using IndiaWorks.Application.Features.E05.Implement;
+using IndiaWorks.Domain.E03;
 using IndiaWorks.Domain.E05;
 using IndiaWorks.Domain.E06;
 using IndiaWorks.Domain.E07;
@@ -2189,6 +2191,104 @@ public class ImplementTests
         Assert.Contains("PAY_BELOW_EXPECTATION", result.ExplanationCodes);
     }
 
+    [Fact]
+    public void JobSearchInputParser_WorkplaceTags_MapToCanonicalWorkModes()
+    {
+        var parser = new JobSearchInputParser();
+        var input = new JobSearchInput(
+            WorkModes: new[] { WorkMode.Hybrid },
+            WorkplaceTags: new[] { "remote", "ONSITE" });
+
+        var result = parser.Parse(input);
+
+        Assert.True(result.IsSuccess);
+        Assert.NotNull(result.Criteria);
+        Assert.Equal(
+            new[] { WorkMode.Hybrid, WorkMode.Remote, WorkMode.Onsite }.OrderBy(mode => mode).ToArray(),
+            result.Criteria!.WorkModes!.OrderBy(mode => mode).ToArray());
+    }
+
+    [Fact]
+    public void JobSearchInputParser_UnknownWorkplaceTag_RejectsWithInvalidFilter()
+    {
+        var parser = new JobSearchInputParser();
+        var input = new JobSearchInput(WorkplaceTags: new[] { "MARS" });
+
+        var result = parser.Parse(input);
+
+        Assert.False(result.IsSuccess);
+        Assert.Equal(JobSearchErrorCodes.InvalidFilter, result.ErrorCode);
+        Assert.Contains("Onsite", result.ErrorMessage);
+        Assert.Contains("Remote", result.ErrorMessage);
+    }
+
+    [Fact]
+    public void JobSearchInputParser_PassesJobFamilyAndWorkContextIdsThrough()
+    {
+        var parser = new JobSearchInputParser();
+        var familyId = Guid.NewGuid();
+        var workContextId = Guid.NewGuid();
+        var input = new JobSearchInput(
+            JobFamilyIds: new[] { familyId },
+            WorkContextIds: new[] { workContextId });
+
+        var result = parser.Parse(input);
+
+        Assert.True(result.IsSuccess);
+        Assert.NotNull(result.Criteria);
+        Assert.Equal(new[] { familyId }, result.Criteria!.JobFamilyIds);
+        Assert.Equal(new[] { workContextId }, result.Criteria.WorkContextIds);
+    }
+
+    [Fact]
+    public async Task ProjectJobAsync_PopulatesCanonicalJobFamilyAndWorkContext()
+    {
+        var jobRepo = new InMemoryJobPostingRepository();
+        var projRepo = new InMemoryJobSearchProjectionRepository();
+        var service = new JobSearchProjectorService(jobRepo, projRepo, NullLogger<JobSearchProjectorService>.Instance);
+
+        var job = JobPosting.Create(
+            Guid.NewGuid(),
+            "Remote Delivery Driver",
+            "Deliver parcels across the region.",
+            EngagementMode.FullTime);
+        job.Submit();
+        job.Publish();
+
+        var family = JobFamily.Create("DELIVERY", "Delivery", 1);
+        SetPrivateId(family, nameof(JobFamily.Id), 42L);
+        var role = Role.Create("Delivery Driver", "delivery-driver", family.Id, 1);
+        SetPrivateId(role, nameof(Role.Id), 101L);
+        typeof(Role).GetProperty(nameof(Role.JobFamily))!.SetValue(role, family);
+
+        var context = WorkContext.Create(role.Id, "REMOTE", "Remote");
+        SetPrivateId(context, nameof(WorkContext.Id), 501L);
+
+        var postingRole = JobPostingRole.Create(job.Id, role.Id, workContextId: context.Id);
+        typeof(JobPostingRole).GetProperty(nameof(JobPostingRole.Role))!.SetValue(postingRole, role);
+        typeof(JobPostingRole).GetProperty(nameof(JobPostingRole.WorkContext))!.SetValue(postingRole, context);
+        job.JobPostingRole.Add(postingRole);
+        await jobRepo.AddAsync(job);
+
+        var result = await service.ProjectJobAsync(job, "Swift Logistics India", isOrgVerified: true);
+
+        Assert.True(result.IsSuccess);
+        var stored = await projRepo.GetByJobPostingIdAsync(job.Id);
+        Assert.NotNull(stored);
+        Assert.Equal("Delivery", stored!.JobFamilyName);
+        Assert.Equal("Remote", stored.WorkContextName);
+        Assert.NotNull(stored.JobFamilyId);
+        Assert.NotNull(stored.WorkContextId);
+    }
+
+    private static void SetPrivateId(object entity, string property, long value)
+    {
+        var propertyInfo = entity.GetType().GetProperty(
+            property,
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        Assert.NotNull(propertyInfo);
+        propertyInfo!.SetValue(entity, value);
+}
     #endregion
 }
 

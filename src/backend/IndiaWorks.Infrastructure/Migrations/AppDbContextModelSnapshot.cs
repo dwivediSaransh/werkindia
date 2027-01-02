@@ -3306,12 +3306,21 @@ namespace IndiaWorks.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<Guid?>("WorkContextId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("WorkContextName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
                     b.Property<string>("WorkMode")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("JobFamilyId");
 
                     b.HasIndex("JobPostingId")
                         .IsUnique();
@@ -3325,6 +3334,8 @@ namespace IndiaWorks.Infrastructure.Migrations
                     b.HasIndex("RoleId");
 
                     b.HasIndex("SpecialisationId");
+
+                    b.HasIndex("WorkContextId");
 
                     b.HasIndex("Latitude", "Longitude");
 

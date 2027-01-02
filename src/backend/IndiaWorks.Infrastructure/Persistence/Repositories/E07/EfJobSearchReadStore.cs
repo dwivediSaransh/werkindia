@@ -98,6 +98,8 @@ public sealed class EfJobSearchReadStore(AppDbContext db) : IJobSearchReadStore
         {
             RoleIds = await Counts(Filter(c, nowUtc, Facet.Role).Where(job => job.RoleId.HasValue), job => job.RoleId!.Value, ct),
             SpecialisationIds = await Counts(Filter(c, nowUtc, Facet.Specialisation).Where(job => job.SpecialisationId.HasValue), job => job.SpecialisationId!.Value, ct),
+            JobFamilyIds = await Counts(Filter(c, nowUtc, Facet.JobFamily).Where(job => job.JobFamilyId.HasValue), job => job.JobFamilyId!.Value, ct),
+            WorkContextIds = await Counts(Filter(c, nowUtc, Facet.WorkContext).Where(job => job.WorkContextId.HasValue), job => job.WorkContextId!.Value, ct),
             WorkModes = await Counts(Filter(c, nowUtc, Facet.WorkMode), job => job.WorkMode, ct),
             EngagementModes = await Counts(Filter(c, nowUtc, Facet.Engagement), job => job.EngagementMode, ct),
             EducationLevelCounts = await Counts(Filter(c, nowUtc, Facet.Education).Where(job => job.MinEducationLevelCode != null), job => job.MinEducationLevelCode!, ct),
@@ -126,7 +128,8 @@ public sealed class EfJobSearchReadStore(AppDbContext db) : IJobSearchReadStore
             jobs = jobs.Where(x => x.Title.ToUpper().Contains(term) || x.OrganisationName.ToUpper().Contains(term) ||
                 (x.RoleName != null && x.RoleName.ToUpper().Contains(term)));
         }
-        if (c.JobFamilyIds is { Count: > 0 } families) jobs = jobs.Where(x => x.JobFamilyId.HasValue && families.Contains(x.JobFamilyId.Value));
+        if (exclude != Facet.JobFamily && c.JobFamilyIds is { Count: > 0 } families) jobs = jobs.Where(x => x.JobFamilyId.HasValue && families.Contains(x.JobFamilyId.Value));
+        if (exclude != Facet.WorkContext && c.WorkContextIds is { Count: > 0 } workContexts) jobs = jobs.Where(x => x.WorkContextId.HasValue && workContexts.Contains(x.WorkContextId.Value));
         if (exclude != Facet.Role && c.RoleIds is { Count: > 0 } roles) jobs = jobs.Where(x => x.RoleId.HasValue && roles.Contains(x.RoleId.Value));
         if (exclude != Facet.Specialisation && c.SpecialisationIds is { Count: > 0 } specs) jobs = jobs.Where(x => x.SpecialisationId.HasValue && specs.Contains(x.SpecialisationId.Value));
         if (exclude != Facet.WorkMode && c.WorkModes is { Count: > 0 } modes) jobs = jobs.Where(x => modes.Contains(x.WorkMode));
@@ -191,7 +194,7 @@ public sealed class EfJobSearchReadStore(AppDbContext db) : IJobSearchReadStore
         rows.GroupBy(key).Select(group => new { group.Key, Count = group.Count() })
             .ToDictionaryAsync(bucket => bucket.Key, bucket => bucket.Count, ct);
 
-    private enum Facet { Role, Specialisation, WorkMode, Engagement, Education, Experience, Course, Location, Shift, Sector, Industry, Language, Benefit }
+    private enum Facet { Role, Specialisation, JobFamily, WorkContext, WorkMode, Engagement, Education, Experience, Course, Location, Shift, Sector, Industry, Language, Benefit }
 
     private readonly record struct SortBoundary(int Urgency, long PostedTicks, decimal Pay, double Distance)
     {
