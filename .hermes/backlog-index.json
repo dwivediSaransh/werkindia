@@ -1,6 +1,6 @@
 {
   "schema": "indiaworks.hermes.backlog-index.v1",
-  "generatedAt": "2027-01-02T06:34:09.827731+00:00",
+  "generatedAt": "2027-01-02T13:33:25.524676+00:00",
   "activeSprint": "Sprint 1",
   "sourceFiles": {
     "masterBacklog": "docs/backlog/IndiaWorks_Master_Backlog.csv",
@@ -14,10 +14,10 @@
     "sprints": 16,
     "agentPackages": 294,
     "status": {
-      "BLOCKED": 20,
-      "DONE": 246,
+      "BLOCKED": 23,
+      "DONE": 248,
       "IN PROGRESS": 0,
-      "TODO": 29
+      "TODO": 24
     },
     "priority": {
       "P0": 272,
@@ -647,15 +647,12 @@
       "context": "docs/sprints/Sprint_14/SPRINT_CONTEXT.md",
       "totalStories": 22,
       "statusCounts": {
-        "BLOCKED": 5,
+        "BLOCKED": 8,
         "DONE": 14,
         "IN PROGRESS": 0,
-        "TODO": 3
+        "TODO": 0
       },
-      "dependencyReadyByPriority": [
-        "IW8-281",
-        "IW8-282"
-      ],
+      "dependencyReadyByPriority": [],
       "blockingDependencies": {
         "IW8-277": [
           "IW8-274"
@@ -709,37 +706,29 @@
       "totalStories": 11,
       "statusCounts": {
         "BLOCKED": 0,
-        "DONE": 0,
+        "DONE": 2,
         "IN PROGRESS": 0,
-        "TODO": 11
+        "TODO": 9
       },
-      "dependencyReadyByPriority": [
-        "IW8-285"
-      ],
+      "dependencyReadyByPriority": [],
       "blockingDependencies": {
         "IW8-286": [
-          "IW8-162",
-          "IW8-285"
+          "IW8-162"
         ],
         "IW8-287": [
-          "IW8-248",
-          "IW8-285"
+          "IW8-248"
         ],
         "IW8-288": [
-          "IW8-285",
           "IW8-286"
         ],
         "IW8-289": [
-          "IW8-285",
           "IW8-286"
         ],
         "IW8-290": [
-          "IW8-285",
           "IW8-286"
         ],
         "IW8-291": [
           "IW8-248",
-          "IW8-285",
           "IW8-287"
         ],
         "IW8-292": [
@@ -752,12 +741,8 @@
         "IW8-293": [
           "IW8-284"
         ],
-        "IW8-294": [
-          "IW8-285"
-        ],
         "IW8-295": [
-          "IW8-248",
-          "IW8-294"
+          "IW8-248"
         ]
       },
       "storyIds": [

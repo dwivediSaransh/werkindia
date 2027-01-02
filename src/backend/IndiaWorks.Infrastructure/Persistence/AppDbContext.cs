@@ -14,6 +14,7 @@ using IndiaWorks.Domain.E11;
 using IndiaWorks.Domain.E12;
 using IndiaWorks.Domain.E13;
 using IndiaWorks.Domain.E14;
+using IndiaWorks.Domain.E16;
 
 namespace IndiaWorks.Infrastructure.Persistence;
 
@@ -132,6 +133,11 @@ public class AppDbContext : DbContext
         public DbSet<NotificationPreference> NotificationPreferences => Set<NotificationPreference>();
         public DbSet<NotificationDelivery> NotificationDeliveries => Set<NotificationDelivery>();
     public DbSet<IndiaWorks.Domain.E15.QueryPlanReviewLog> QueryPlanReviewLogs => Set<IndiaWorks.Domain.E15.QueryPlanReviewLog>();
+    public DbSet<AcquisitionLead> AcquisitionLeads => Set<AcquisitionLead>();
+    public DbSet<AcquisitionLeadConsent> AcquisitionLeadConsents => Set<AcquisitionLeadConsent>();
+    public DbSet<AcquisitionReceipt> AcquisitionReceipts => Set<AcquisitionReceipt>();
+    public DbSet<AcquisitionAuditEntry> AcquisitionAuditEntries => Set<AcquisitionAuditEntry>();
+    public DbSet<Market> Markets => Set<Market>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

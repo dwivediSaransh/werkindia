@@ -21,10 +21,14 @@ using IndiaWorks.Application.Features.E06.Implement;
 using IndiaWorks.Application.Features.E07.Implement;
 using IndiaWorks.Application.Features.E13.Add;
 using IndiaWorks.Application.Features.E13.Implement;
+using IndiaWorks.Application.Features.E16;
+using IndiaWorks.Application.Features.E16.Markets;
+using IndiaWorks.Application.Features.E16.Ports;
 using IndiaWorks.Infrastructure.Payments.E04;
 using IndiaWorks.Infrastructure.Persistence.Repositories.E07;
 using IndiaWorks.Infrastructure.Persistence.Configurations.E11;
 using IndiaWorks.Infrastructure.Persistence.Repositories.E13;
+using IndiaWorks.Infrastructure.Persistence.Repositories.E16;
 using IndiaWorks.Application.Features.E11.Implement;
 
 using IndiaWorks.Domain.E11;
@@ -133,6 +137,19 @@ public static class DependencyInjection
         services.AddScoped<IndiaWorks.Application.Features.E12.Implement.IPromotionAttributionEventRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E12.EfPromotionAttributionEventRepository>();
         services.AddScoped<IndiaWorks.Application.Features.E14.Implement.IPaywallConversionAnalyticsRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E14.EfPaywallConversionAnalyticsRepository>();
         services.AddScoped<IndiaWorks.Application.Features.E14.Implement.IEmployerFunnelAggregateRepository, IndiaWorks.Infrastructure.Persistence.Repositories.E14.EfEmployerFunnelAggregateRepository>();
-        return services;
+                services.Configure<AcquisitionMarketOptions>(options =>
+                        {
+                            var section = configuration.GetSection(AcquisitionMarketOptions.SectionName);
+                            options.AllowedCountryCodes = section["AllowedCountryCodes"] ?? options.AllowedCountryCodes;
+                            options.DefaultCountryCode = section["DefaultCountryCode"] ?? options.DefaultCountryCode;
+                        });
+                services.AddScoped<IAcquisitionLeadRepository, EfAcquisitionLeadRepository>();
+                services.AddScoped<IMarketCatalog, EfMarketCatalog>();
+                services.AddScoped<IMarketScopeResolver, MarketScopeResolver>();
+                services.AddScoped<IMarketQuoteService, MarketQuoteService>();
+                services.AddScoped<IJobMarketReader, EfAcquisitionDirectoryReaders>();
+                services.AddScoped<ICandidateDirectory, EfAcquisitionDirectoryReaders>();
+                services.AddScoped<IOrganisationDirectory, EfAcquisitionDirectoryReaders>();
+                return services;
     }
 }

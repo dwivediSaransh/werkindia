@@ -5378,6 +5378,403 @@ namespace IndiaWorks.Infrastructure.Migrations
                     b.ToTable("QueryPlanReviewLogs", "analytics");
                 });
 
+            modelBuilder.Entity("IndiaWorks.Domain.E16.AcquisitionAuditEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AcquisitionLeadId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ActorId")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ActorType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("CorrelationId")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<Guid?>("LeadId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("OccurredAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AcquisitionLeadId");
+
+                    b.HasIndex("EventType", "OccurredAt")
+                        .HasDatabaseName("IX_AcquisitionAuditEntries_Event_OccurredAt");
+
+                    b.HasIndex("LeadId", "OccurredAt")
+                        .HasDatabaseName("IX_AcquisitionAuditEntries_Lead_OccurredAt");
+
+                    b.ToTable("AcquisitionAuditEntries", "dbo");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E16.AcquisitionLead", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AnonymizationReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("AnonymizedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("CampaignId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid?>("CandidateProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContactEmailEncrypted")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ContactEmailHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ContactName")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ContactPhoneEncrypted")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ContactPhoneHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("CountryCode")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("nvarchar(2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid?>("GeographyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("JobPostingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("LeadType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("MatchStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid?>("OrganisationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ReviewReason")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("SourceAccountId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CandidateProfileId")
+                        .HasDatabaseName("IX_AcquisitionLeads_CandidateProfileId");
+
+                    b.HasIndex("GeographyId");
+
+                    b.HasIndex("JobPostingId")
+                        .HasDatabaseName("IX_AcquisitionLeads_JobPostingId");
+
+                    b.HasIndex("OrganisationId")
+                        .HasDatabaseName("IX_AcquisitionLeads_OrganisationId");
+
+                    b.HasIndex("CountryCode", "CreatedAt")
+                        .HasDatabaseName("IX_AcquisitionLeads_Country_CreatedAt");
+
+                    b.HasIndex("MatchStatus", "State")
+                        .HasDatabaseName("IX_AcquisitionLeads_MatchStatus_State");
+
+                    b.HasIndex("SourceAccountId", "CreatedAt")
+                        .HasDatabaseName("IX_AcquisitionLeads_SourceAccount_CreatedAt");
+
+                    b.HasIndex("State", "CreatedAt")
+                        .HasDatabaseName("IX_AcquisitionLeads_State_CreatedAt");
+
+                    b.ToTable("AcquisitionLeads", "dbo", t =>
+                        {
+                            t.HasCheckConstraint("CK_AcquisitionLeads_Anonymised", "[State] <> 'Anonymized' OR [AnonymizedAt] IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_AcquisitionLeads_Country", "[CountryCode] LIKE '[A-Z][A-Z]'");
+
+                            t.HasCheckConstraint("CK_AcquisitionLeads_EmailHashPair", "([ContactEmailHash] IS NULL AND [ContactEmailEncrypted] IS NULL) OR ([ContactEmailHash] IS NOT NULL AND [ContactEmailEncrypted] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_AcquisitionLeads_LeadType", "[LeadType] IN ('CandidateInterest','EmployerEnquiry')");
+
+                            t.HasCheckConstraint("CK_AcquisitionLeads_MatchStatus", "[MatchStatus] IN ('Unmatched','VerifiedCandidate','VerifiedOrganisation','Ambiguous','ClosedJob')");
+
+                            t.HasCheckConstraint("CK_AcquisitionLeads_PhoneHashPair", "([ContactPhoneHash] IS NULL AND [ContactPhoneEncrypted] IS NULL) OR ([ContactPhoneHash] IS NOT NULL AND [ContactPhoneEncrypted] IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_AcquisitionLeads_Source", "[Source] IN ('MetaClickToWhatsApp','MetaInstantForm','GoogleSearch','Direct','Other')");
+
+                            t.HasCheckConstraint("CK_AcquisitionLeads_State", "[State] IN ('New','Qualified','NeedsReview','Converted','Unsubscribed','Rejected','Anonymized')");
+
+                            t.HasCheckConstraint("CK_AcquisitionLeads_VerifiedCandidate", "[MatchStatus] <> 'VerifiedCandidate' OR [CandidateProfileId] IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_AcquisitionLeads_VerifiedOrganisation", "[MatchStatus] <> 'VerifiedOrganisation' OR [OrganisationId] IS NOT NULL");
+                        });
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E16.AcquisitionLeadConsent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AcquisitionLeadId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime?>("GrantedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid>("LeadId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("NoticeVersion")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Source")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime?>("WithdrawnAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AcquisitionLeadId");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("IX_AcquisitionLeadConsents_ExpiresAt");
+
+                    b.HasIndex("Purpose", "Status")
+                        .HasDatabaseName("IX_AcquisitionLeadConsents_Purpose_Status");
+
+                    b.HasIndex("LeadId", "Purpose", "NoticeVersion")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AcquisitionLeadConsents_Lead_Purpose_NoticeVersion");
+
+                    b.ToTable("AcquisitionLeadConsents", "dbo", t =>
+                        {
+                            t.HasCheckConstraint("CK_AcquisitionLeadConsents_ExpiryAfterGrant", "[GrantedAt] IS NULL OR [ExpiresAt] IS NULL OR [ExpiresAt] > [GrantedAt]");
+
+                            t.HasCheckConstraint("CK_AcquisitionLeadConsents_GrantedAt", "[Status] <> 'Granted' OR [GrantedAt] IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_AcquisitionLeadConsents_GrantedBeforeWithdrawn", "[GrantedAt] IS NULL OR [WithdrawnAt] IS NULL OR [WithdrawnAt] >= [GrantedAt]");
+
+                            t.HasCheckConstraint("CK_AcquisitionLeadConsents_Purpose", "[Purpose] IN ('Marketing','FollowUp')");
+
+                            t.HasCheckConstraint("CK_AcquisitionLeadConsents_Status", "[Status] IN ('Pending','Granted','Withdrawn','Expired')");
+
+                            t.HasCheckConstraint("CK_AcquisitionLeadConsents_WithdrawnAt", "[Status] <> 'Withdrawn' OR [WithdrawnAt] IS NOT NULL");
+                        });
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E16.AcquisitionReceipt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CorrelationId")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid?>("LeadId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("PayloadHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("ReceivedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("SourceAccountId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("SourceEventId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReceivedAt")
+                        .HasDatabaseName("IX_AcquisitionReceipts_ReceivedAt");
+
+                    b.HasIndex("LeadId", "ReceivedAt")
+                        .HasDatabaseName("IX_AcquisitionReceipts_Lead_ReceivedAt");
+
+                    b.HasIndex("SourceAccountId", "SourceEventId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_AcquisitionReceipts_SourceAccount_Event");
+
+                    b.ToTable("AcquisitionReceipts", "dbo", t =>
+                        {
+                            t.HasCheckConstraint("CK_AcquisitionReceipts_Outcome", "[Outcome] IN ('Processed','Duplicate','NeedsReview','Rejected')");
+                        });
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E16.Market", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CountryCode")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("nvarchar(2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("GeographyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Locale")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("ProviderCode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("TimeZone")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CountryCode")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Markets_CountryCode");
+
+                    b.HasIndex("GeographyId")
+                        .HasDatabaseName("IX_Markets_GeographyId");
+
+                    b.ToTable("Markets", "dbo", t =>
+                        {
+                            t.HasCheckConstraint("CK_Markets_CountryCode", "[CountryCode] LIKE '[A-Z][A-Z]'");
+
+                            t.HasCheckConstraint("CK_Markets_Currency", "[Currency] LIKE '[A-Z][A-Z][A-Z]'");
+                        });
+                });
+
             modelBuilder.Entity("IndiaWorks.Infrastructure.Persistence.Models.AdminAuditEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -6770,6 +7167,71 @@ namespace IndiaWorks.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("IndiaWorks.Domain.E16.AcquisitionAuditEntry", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E16.AcquisitionLead", null)
+                        .WithMany("AuditEntries")
+                        .HasForeignKey("AcquisitionLeadId");
+
+                    b.HasOne("IndiaWorks.Domain.E16.AcquisitionLead", null)
+                        .WithMany()
+                        .HasForeignKey("LeadId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E16.AcquisitionLead", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E06.CandidateProfile", null)
+                        .WithMany()
+                        .HasForeignKey("CandidateProfileId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IndiaWorks.Domain.E03.Geography", null)
+                        .WithMany()
+                        .HasForeignKey("GeographyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IndiaWorks.Domain.E05.JobPosting", null)
+                        .WithMany()
+                        .HasForeignKey("JobPostingId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("IndiaWorks.Domain.E02.Organisation", null)
+                        .WithMany()
+                        .HasForeignKey("OrganisationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E16.AcquisitionLeadConsent", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E16.AcquisitionLead", null)
+                        .WithMany("Consents")
+                        .HasForeignKey("AcquisitionLeadId");
+
+                    b.HasOne("IndiaWorks.Domain.E16.AcquisitionLead", null)
+                        .WithMany()
+                        .HasForeignKey("LeadId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E16.AcquisitionReceipt", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E16.AcquisitionLead", null)
+                        .WithMany()
+                        .HasForeignKey("LeadId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E16.Market", b =>
+                {
+                    b.HasOne("IndiaWorks.Domain.E03.Geography", null)
+                        .WithMany()
+                        .HasForeignKey("GeographyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("IndiaWorks.Domain.E01.UserAccount", b =>
                 {
                     b.Navigation("Identifiers");
@@ -6884,6 +7346,13 @@ namespace IndiaWorks.Infrastructure.Migrations
                     b.Navigation("Skills");
 
                     b.Navigation("WorkPreferences");
+                });
+
+            modelBuilder.Entity("IndiaWorks.Domain.E16.AcquisitionLead", b =>
+                {
+                    b.Navigation("AuditEntries");
+
+                    b.Navigation("Consents");
                 });
 #pragma warning restore 612, 618
         }

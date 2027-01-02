@@ -11,6 +11,8 @@ using IndiaWorks.Application.Features.E06.Implement;
 using IndiaWorks.Application.Features.E07.Implement;
 using IndiaWorks.Application.Features.E13.Add;
 using IndiaWorks.Application.Features.E14.Implement;
+using IndiaWorks.Application.Features.E16;
+using IndiaWorks.Application.Features.E16.Implement;
 
 
 namespace IndiaWorks.Application;
@@ -120,6 +122,7 @@ public static class DependencyInjection
         services.AddScoped<IndiaWorks.Application.Features.E13.Add.IAbuseRateLimitPolicy, IndiaWorks.Application.Features.E13.Add.AbuseRateLimitPolicy>();
         services.AddScoped<IndiaWorks.Application.Features.E13.Add.AbuseRateLimitPolicy>();
         services.AddScoped<IndiaWorks.Application.Features.E14.Implement.PaywallConversionAnalyticsService>();
+        services.AddScoped<IAcquisitionIntakeService, AcquisitionIntakeService>();
 
         services.AddScoped<IndiaWorks.Domain.E11.CandidateContactRevealAccessService>();
         services.AddScoped<IndiaWorks.Application.Features.E12.Implement.IPromotionPurchaseActivationService, IndiaWorks.Application.Features.E12.Implement.PromotionPurchaseActivationService>();
