@@ -23,8 +23,11 @@ public sealed class EfJobPublicationStore(AppDbContext db) : IJobPublicationStor
     }
 
     public Task<JobPosting?> LoadAsync(Guid id, CancellationToken ct) => EfJobPostingRepository.IncludeGeographyHierarchy(db.JobPostings)
-        .Include(x => x.JobPostingRole).ThenInclude(x => x.Role)
-        .Include(x => x.JobExperienceRequirements).Include(x => x.JobEducationRequirements)
+            .Include(x => x.JobPostingRole)
+            .ThenInclude(x => x.Role).ThenInclude(r => r.JobFamily)
+            .Include(x => x.JobPostingRole).ThenInclude(x => x.Specialisation)
+            .Include(x => x.JobPostingRole).ThenInclude(x => x.WorkContext)
+            .Include(x => x.JobExperienceRequirements).Include(x => x.JobEducationRequirements)
         .Include(x => x.JobSkillRequirements).Include(x => x.JobLanguageRequirements)
         .Include(x => x.JobCredentialRequirements).Include(x => x.JobAssetRequirements)
         .Include(x => x.JobBenefits).Include(x => x.JobContactWindows)
