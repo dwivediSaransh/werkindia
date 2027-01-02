@@ -280,7 +280,7 @@ IW8-278,Sprint 14,EP-15,P0,Testing,QA/Automation Agent,docs/sprints/Sprint_14/ag
 IW8-279,Sprint 0,Toolchain maintenance,P1,backend,codex-owner-directed-net11,docs/evidence/iw8-279/dotnet11-migration.md,DONE,,,,,Review package quality fields
 IW8-280,Sprint 14,EP-15,P0,Deployment / SQL Server,Junior DevOps Developer,docs/sprints/Sprint_14/agent-packages/IW8-280.md,BLOCKED,PASS,5,4,4,
 IW8-281,Sprint 14,EP-15,P0,Authentication / Employer,Junior Full-Stack Developer,docs/sprints/Sprint_14/agent-packages/IW8-281.md,BLOCKED,PASS,5,4,3,
-IW8-282,Sprint 14,EP-15,P0,Authentication / Candidate,Junior Full-Stack Developer,docs/sprints/Sprint_14/agent-packages/IW8-282.md,TODO,PASS,5,4,4,
+IW8-282,Sprint 14,EP-15,P0,Authentication / Candidate,Junior Full-Stack Developer,docs/sprints/Sprint_14/agent-packages/IW8-282.md,BLOCKED,PASS,5,4,4,
 IW8-283,Sprint 14,EP-15,P0,End-to-End / Release Evidence,Junior QA Developer,docs/sprints/Sprint_14/agent-packages/IW8-283.md,TODO,PASS,4,3,3,
 IW8-284,Sprint 14,EP-15,P0,Production Release,Junior DevOps Developer,docs/sprints/Sprint_14/agent-packages/IW8-284.md,BLOCKED,PASS,4,3,3,
 IW8-285,Sprint 15,EP-16,P0,Acquisition / SQL Server,Junior Backend Developer,docs/sprints/Sprint_15/agent-packages/IW8-285.md,TODO,PASS,5,4,4,
