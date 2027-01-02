@@ -9,6 +9,8 @@ public sealed class JobSearchFacetsPayload
 {
     public IReadOnlyList<FacetBucket> Roles { get; init; } = [];
     public IReadOnlyList<FacetBucket> Specialisations { get; init; } = [];
+    public IReadOnlyList<FacetBucket> JobFamilies { get; init; } = [];
+    public IReadOnlyList<FacetBucket> WorkContexts { get; init; } = [];
     public IReadOnlyList<FacetBucket> Locations { get; init; } = [];
     public IReadOnlyList<FacetBucket> WorkModes { get; init; } = [];
     public IReadOnlyList<FacetBucket> EngagementTypes { get; init; } = [];
@@ -26,6 +28,8 @@ public sealed class JobSearchFacetsPayload
     {
         Roles = Buckets(domain.RoleIds, criteria.RoleIds),
         Specialisations = Buckets(domain.SpecialisationIds, criteria.SpecialisationIds),
+        JobFamilies = Buckets(domain.JobFamilyIds, criteria.JobFamilyIds),
+        WorkContexts = Buckets(domain.WorkContextIds, criteria.WorkContextIds),
         Locations = Buckets(domain.LocationIds, criteria.GeographyIds),
         WorkModes = Buckets(domain.WorkModes, criteria.WorkModes),
         EngagementTypes = Buckets(domain.EngagementModes, criteria.EngagementModes),

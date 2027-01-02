@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using IndiaWorks.Domain.E05;
+using IndiaWorks.Domain.E06;
 using IndiaWorks.Domain.E07;
 
 namespace IndiaWorks.Application.Features.E07.Implement;
@@ -33,6 +34,7 @@ public sealed class JobSearchInputParser
             return JobSearchParseResult.Success(new JobSearchCriteria(
                 Query: null,
                 JobFamilyIds: null,
+                WorkContextIds: null,
                 RoleIds: null,
                 SpecialisationIds: null,
                 OrganisationIndustryCodes: null,
@@ -225,9 +227,28 @@ public sealed class JobSearchInputParser
         // 8. Clean query string
         var cleanQuery = string.IsNullOrWhiteSpace(input.Query) ? null : input.Query.Trim();
 
+        // Workplace tags are a legacy alias for canonical work modes. Map them explicitly
+        // rather than silently dropping them or treating unknown values as an empty filter.
+        var workModes = new List<WorkMode>();
+        if (input.WorkModes is { Count: > 0 }) workModes.AddRange(input.WorkModes);
+        if (input.WorkplaceTags is { Count: > 0 })
+        {
+            foreach (var tag in input.WorkplaceTags)
+            {
+                if (!Enum.TryParse<WorkMode>(tag, ignoreCase: true, out var mode) || !Enum.IsDefined(mode))
+                {
+                    return JobSearchParseResult.Failure(
+                        JobSearchErrorCodes.InvalidFilter,
+                        $"Unknown workplace tag '{tag}'. Use a canonical work mode: Onsite, Field, Remote, Hybrid or HomeBased.");
+                }
+                if (!workModes.Contains(mode)) workModes.Add(mode);
+            }
+        }
+
         var criteria = new JobSearchCriteria(
             Query: cleanQuery,
             JobFamilyIds: input.JobFamilyIds?.Count > 0 ? input.JobFamilyIds : null,
+            WorkContextIds: input.WorkContextIds?.Count > 0 ? input.WorkContextIds : null,
             RoleIds: input.RoleIds?.Count > 0 ? input.RoleIds : null,
             SpecialisationIds: input.SpecialisationIds?.Count > 0 ? input.SpecialisationIds : null,
             OrganisationIndustryCodes: input.OrganisationIndustryCodes?.Count > 0 ? input.OrganisationIndustryCodes : null,
@@ -237,7 +258,7 @@ public sealed class JobSearchInputParser
             MinExperienceMonths: minExp,
             MaxExperienceMonths: maxExp,
             EngagementModes: input.EngagementTypes?.Count > 0 ? input.EngagementTypes : null,
-            WorkModes: input.WorkModes?.Count > 0 ? input.WorkModes : null,
+            WorkModes: workModes.Count > 0 ? workModes : null,
             HiringUrgencies: input.HiringUrgency?.Count > 0 ? input.HiringUrgency : null,
             GeographyIds: input.Location?.GeographyIds?.Count > 0 ? input.Location.GeographyIds : null,
             Latitude: input.Location?.Latitude,

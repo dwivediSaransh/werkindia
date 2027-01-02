@@ -30,6 +30,8 @@ public sealed class JobSearchProjection
     public string? RoleName { get; private set; }
     public Guid? JobFamilyId { get; private set; }
     public string? JobFamilyName { get; private set; }
+    public Guid? WorkContextId { get; private set; }
+    public string? WorkContextName { get; private set; }
     public Guid? SpecialisationId { get; private set; }
     public string? SpecialisationName { get; private set; }
     public string? WorkContext { get; private set; }
@@ -95,6 +97,8 @@ public sealed class JobSearchProjection
         Guid? specialisationId = null,
         string? specialisationName = null,
         string? workContext = null,
+        Guid? workContextId = null,
+        string? workContextName = null,
         string? shiftType = null,
         int? minExperienceMonths = null,
         int? maxExperienceMonths = null,
@@ -150,7 +154,9 @@ public sealed class JobSearchProjection
             JobFamilyName = jobFamilyName?.Trim(),
             SpecialisationId = specialisationId,
             SpecialisationName = specialisationName?.Trim(),
-            WorkContext = workContext?.Trim(),
+            WorkContextId = workContextId,
+            WorkContextName = workContextName?.Trim(),
+            WorkContext = string.IsNullOrWhiteSpace(workContextName) ? workContext?.Trim() : workContextName.Trim(),
             WorkMode = workMode,
             EngagementMode = engagementMode,
             ShiftType = shiftType?.Trim(),
@@ -273,6 +279,8 @@ public sealed class JobSearchFacetCounts
 {
     public IReadOnlyDictionary<Guid, int> RoleIds { get; init; } = null!;
     public IReadOnlyDictionary<Guid, int> SpecialisationIds { get; init; } = null!;
+    public IReadOnlyDictionary<Guid, int> JobFamilyIds { get; init; } = new Dictionary<Guid, int>();
+    public IReadOnlyDictionary<Guid, int> WorkContextIds { get; init; } = new Dictionary<Guid, int>();
     public IReadOnlyDictionary<WorkMode, int> WorkModes { get; init; } = null!;
     public IReadOnlyDictionary<EngagementMode, int> EngagementModes { get; init; } = null!;
     public IReadOnlyDictionary<string, int> EducationLevelCounts { get; init; } = null!;
@@ -288,8 +296,10 @@ public sealed class JobSearchFacetCounts
 
 public sealed record JobSearchFilter(
     string? Query = null,
+    IReadOnlyCollection<Guid>? JobFamilyIds = null,
     IReadOnlyCollection<Guid>? RoleIds = null,
     IReadOnlyCollection<Guid>? SpecialisationIds = null,
+    IReadOnlyCollection<Guid>? WorkContextIds = null,
     IReadOnlyCollection<WorkMode>? WorkModes = null,
     IReadOnlyCollection<EngagementMode>? EngagementModes = null,
     decimal? MinMonthlySalary = null,
@@ -491,6 +501,10 @@ public static class JobSearchQueryEngine
 
             if (filter.SpecialisationIds != null && filter.SpecialisationIds.Count > 0)
                 query = query.Where(x => x.SpecialisationId.HasValue && filter.SpecialisationIds.Contains(x.SpecialisationId.Value));
+            if (filter.JobFamilyIds != null && filter.JobFamilyIds.Count > 0)
+                query = query.Where(x => x.JobFamilyId.HasValue && filter.JobFamilyIds.Contains(x.JobFamilyId.Value));
+            if (filter.WorkContextIds != null && filter.WorkContextIds.Count > 0)
+                query = query.Where(x => x.WorkContextId.HasValue && filter.WorkContextIds.Contains(x.WorkContextId.Value));
 
             if (filter.WorkModes != null && filter.WorkModes.Count > 0)
                 query = query.Where(x => filter.WorkModes.Contains(x.WorkMode));
@@ -585,6 +599,14 @@ public static class JobSearchQueryEngine
                                         .Select(x => x.SpecialisationId!.Value)
                                         .GroupBy(id => id)
                                         .ToDictionary(g => g.Key, g => g.Count()),
+            JobFamilyIds = filtered.Where(x => x.JobFamilyId.HasValue)
+                                  .Select(x => x.JobFamilyId!.Value)
+                                  .GroupBy(id => id)
+                                  .ToDictionary(g => g.Key, g => g.Count()),
+            WorkContextIds = filtered.Where(x => x.WorkContextId.HasValue)
+                                    .Select(x => x.WorkContextId!.Value)
+                                    .GroupBy(id => id)
+                                    .ToDictionary(g => g.Key, g => g.Count()),
             WorkModes = filtered.GroupBy(x => x.WorkMode)
                                 .ToDictionary(g => g.Key, g => g.Count()),
             EngagementModes = filtered.GroupBy(x => x.EngagementMode)

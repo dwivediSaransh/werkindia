@@ -277,6 +277,102 @@ public sealed class ExposeGraphQLTests : IClassFixture<WebApplicationFactory<Pro
         Assert.Equal("PartTime", engagement.GetProperty("key").GetString());
     }
 
+
+    [Fact]
+    public async Task JobSearchFacets_IncludeJobFamiliesAndWorkContexts()
+    {
+        var request = new
+        {
+            query = @"query {
+                jobSearchFacets(input: { first: 1 }) {
+                    jobFamilies { key label count }
+                    workContexts { key label count }
+                }
+            }"
+        };
+
+        var response = await _client.PostAsJsonAsync("/graphql", request);
+        response.EnsureSuccessStatusCode();
+
+        var content = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(content.TryGetProperty("data", out var data));
+        Assert.True(data.TryGetProperty("jobSearchFacets", out var facets));
+
+        var families = facets.GetProperty("jobFamilies").EnumerateArray()
+            .ToDictionary(bucket => bucket.GetProperty("key").GetString()!);
+        Assert.Equal(3, families.Count);
+        Assert.Equal(1, families["11111111-2222-3333-4444-555555555501"].GetProperty("count").GetInt32());
+        Assert.Equal(1, families["11111111-2222-3333-4444-555555555502"].GetProperty("count").GetInt32());
+        Assert.Equal(1, families["11111111-2222-3333-4444-555555555503"].GetProperty("count").GetInt32());
+
+        var contexts = facets.GetProperty("workContexts").EnumerateArray()
+            .ToDictionary(bucket => bucket.GetProperty("key").GetString()!);
+        Assert.Equal(2, contexts.Count);
+        Assert.Equal(2, contexts["aaaaaaaa-0000-0000-0000-000000000001"].GetProperty("count").GetInt32());
+        Assert.Equal(1, contexts["aaaaaaaa-0000-0000-0000-000000000002"].GetProperty("count").GetInt32());
+    }
+
+    [Fact]
+    public async Task JobSearch_FilterByJobFamilyAndWorkContext_ReturnsMatchingJobs()
+    {
+        var request = new
+        {
+            query = @"query {
+                jobSearch(input: {
+                    jobFamilyIds: [""11111111-2222-3333-4444-555555555501"", ""11111111-2222-3333-4444-555555555502""],
+                    workContextIds: [""aaaaaaaa-0000-0000-0000-000000000001""],
+                    first: 10
+                }) {
+                    totalCount
+                    items { id title }
+                }
+            }"
+        };
+
+        var response = await _client.PostAsJsonAsync("/graphql", request);
+        response.EnsureSuccessStatusCode();
+
+        var content = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(content.TryGetProperty("errors", out _));
+        var page = content.GetProperty("data").GetProperty("jobSearch");
+        Assert.Equal(2, page.GetProperty("totalCount").GetInt32());
+        var titles = page.GetProperty("items").EnumerateArray()
+            .Select(item => item.GetProperty("title").GetString())
+            .ToArray();
+        Assert.Contains("Senior Industrial Electrician", titles);
+        Assert.Contains("Trainee Welder Assistant", titles);
+    }
+
+    [Fact]
+    public async Task JobSearch_FilterByUnknownJobFamilyAndWorkContext_ReturnsEmptyPage()
+    {
+        var familyId = Guid.NewGuid();
+        var workContextId = Guid.NewGuid();
+        var request = new
+        {
+            query = @"query {
+                jobSearch(input: {
+                    jobFamilyIds: [""__FAMILY__""],
+                    workContextIds: [""__CONTEXT__""],
+                    first: 10
+                }) {
+                    totalCount
+                    items { id }
+                }
+            }".Replace("__FAMILY__", familyId.ToString()).Replace("__CONTEXT__", workContextId.ToString())
+        };
+
+        var response = await _client.PostAsJsonAsync("/graphql", request);
+        response.EnsureSuccessStatusCode();
+
+        var content = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.False(content.TryGetProperty("errors", out _));
+        var page = content.GetProperty("data").GetProperty("jobSearch");
+        Assert.Equal(0, page.GetProperty("totalCount").GetInt32());
+        Assert.Equal(0, page.GetProperty("items").GetArrayLength());
+    }
+
+
     [Fact]
     public async Task JobSearch_ReturnsError_WhenValidationFails()
     {
@@ -459,6 +555,10 @@ internal sealed class FakeJobSearchProjectionRepository : IJobSearchProjectionRe
             title: "Senior Industrial Electrician",
             engagementMode: EngagementMode.FullTime,
             workMode: WorkMode.Onsite,
+jobFamilyId: Guid.Parse("11111111-2222-3333-4444-555555555501"),
+            jobFamilyName: "Electrical",
+            workContextId: Guid.Parse("aaaaaaaa-0000-0000-0000-000000000001"),
+            workContextName: "Onsite",
             roleName: "Electrician",
             primaryCity: "Mumbai",
             primaryState: "Maharashtra",
@@ -482,6 +582,10 @@ internal sealed class FakeJobSearchProjectionRepository : IJobSearchProjectionRe
             title: "Trainee Welder Assistant",
             engagementMode: EngagementMode.FullTime,
             workMode: WorkMode.Onsite,
+jobFamilyId: Guid.Parse("11111111-2222-3333-4444-555555555502"),
+            jobFamilyName: "Manufacturing",
+            workContextId: Guid.Parse("aaaaaaaa-0000-0000-0000-000000000001"),
+            workContextName: "Onsite",
             roleName: "Welder",
             primaryCity: "Pune",
             primaryState: "Maharashtra",
@@ -505,6 +609,10 @@ internal sealed class FakeJobSearchProjectionRepository : IJobSearchProjectionRe
             title: "Remote Customer Support Associate",
             engagementMode: EngagementMode.PartTime,
             workMode: WorkMode.Remote,
+jobFamilyId: Guid.Parse("11111111-2222-3333-4444-555555555503"),
+            jobFamilyName: "Customer Support",
+            workContextId: Guid.Parse("aaaaaaaa-0000-0000-0000-000000000002"),
+            workContextName: "Remote",
             roleName: "Telecaller",
             primaryCity: "Bengaluru",
             primaryState: "Karnataka",
