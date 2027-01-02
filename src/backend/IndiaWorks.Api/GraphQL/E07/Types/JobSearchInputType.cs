@@ -12,6 +12,7 @@ public sealed record JobSearchInputType
 {
     public string? Query { get; init; }
     public IReadOnlyList<Guid>? JobFamilyIds { get; init; }
+    public IReadOnlyList<Guid>? WorkContextIds { get; init; }
     public IReadOnlyList<Guid>? RoleIds { get; init; }
     public IReadOnlyList<Guid>? SpecialisationIds { get; init; }
     public IReadOnlyList<string>? OrganisationIndustryCodes { get; init; }

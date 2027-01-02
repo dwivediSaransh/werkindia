@@ -48,6 +48,7 @@ public sealed record ExperienceFilterInput(
 public sealed record JobSearchInput(
     string? Query = null,
     IReadOnlyList<Guid>? JobFamilyIds = null,
+    IReadOnlyList<Guid>? WorkContextIds = null,
     IReadOnlyList<Guid>? RoleIds = null,
     IReadOnlyList<Guid>? SpecialisationIds = null,
     IReadOnlyList<string>? OrganisationIndustryCodes = null,

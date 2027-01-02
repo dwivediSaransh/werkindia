@@ -23,6 +23,10 @@ public sealed class EfJobPostingRepository(AppDbContext dbContext) : IJobPosting
     public async Task<JobPosting?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
         return await IncludeGeographyHierarchy(dbContext.JobPostings)
+            .Include(x => x.JobPostingRole)
+            .ThenInclude(x => x.Role).ThenInclude(r => r.JobFamily)
+            .Include(x => x.JobPostingRole).ThenInclude(x => x.Specialisation)
+            .Include(x => x.JobPostingRole).ThenInclude(x => x.WorkContext)
             .Include(x => x.JobCredentialRequirements).Include(x => x.JobEducationRequirements)
             .Include(x => x.JobSkillRequirements).Include(x => x.JobLanguageRequirements)
             .Include(x => x.JobScreeningQuestions).AsSplitQuery()
@@ -52,6 +56,9 @@ public sealed class EfJobPostingRepository(AppDbContext dbContext) : IJobPosting
     {
         var query = IncludeGeographyHierarchy(dbContext.JobPostings)
             .Include(x => x.JobPostingRole)
+            .ThenInclude(x => x.Role).ThenInclude(r => r.JobFamily)
+            .Include(x => x.JobPostingRole).ThenInclude(x => x.Specialisation)
+            .Include(x => x.JobPostingRole).ThenInclude(x => x.WorkContext)
             .Include(x => x.JobExperienceRequirements)
             .Include(x => x.JobSkillRequirements)
             .Include(x => x.JobLanguageRequirements)

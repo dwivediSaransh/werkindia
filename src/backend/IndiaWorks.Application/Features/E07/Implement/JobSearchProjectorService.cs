@@ -76,6 +76,10 @@ public sealed class JobSearchProjectorService(
         CompensationPackage? compensation = null)
     {
         var role = jobPosting.JobPostingRole.FirstOrDefault();
+        var roleEntity = role?.Role;
+        var jobFamily = roleEntity?.JobFamily;
+        var specialisation = role?.Specialisation;
+        var workContext = role?.WorkContext;
         var expReq = jobPosting.JobExperienceRequirements.FirstOrDefault();
         var eduReq = jobPosting.JobEducationRequirements.FirstOrDefault();
         var loc = jobPosting.GetPrimaryLocation();
@@ -93,9 +97,15 @@ public sealed class JobSearchProjectorService(
             : jobPosting.Description;
 
         Guid? roleGuid = role != null ? CreateGuidFromId(role.RoleId) : null;
-        Guid? specGuid = role?.SpecialisationId.HasValue == true 
-            ? CreateGuidFromId(role.SpecialisationId.Value) 
-            : null;
+        var familyId = jobFamily?.Id ?? roleEntity?.JobFamilyId;
+        Guid? familyGuid = familyId.HasValue ? CreateGuidFromId(familyId.Value) : null;
+        Guid? specGuid = specialisation != null
+            ? CreateGuidFromId(specialisation.Id)
+            : role?.SpecialisationId.HasValue == true
+                ? CreateGuidFromId(role.SpecialisationId.Value)
+                : null;
+        var workContextId = workContext?.Id ?? role?.WorkContextId;
+        Guid? workContextGuid = workContextId.HasValue ? CreateGuidFromId(workContextId.Value) : null;
 
         var projection = JobSearchProjection.Create(
             jobPostingId: jobPosting.Id,
@@ -114,7 +124,13 @@ public sealed class JobSearchProjectorService(
             descriptionSnippet: snippet,
             roleId: roleGuid,
             roleName: role != null ? role.Role?.CanonicalName ?? $"Role-{role.RoleId}" : null,
+            jobFamilyId: familyGuid,
+            jobFamilyName: jobFamily?.Name,
             specialisationId: specGuid,
+            specialisationName: specialisation?.Name,
+            workContext: workContext?.Name ?? workContext?.Code,
+            workContextId: workContextGuid,
+            workContextName: workContext?.Name,
             minExperienceMonths: expReq?.MinMonths,
             maxExperienceMonths: expReq?.MaxMonths,
             fresherFriendly: expReq?.MinMonths == 0,
